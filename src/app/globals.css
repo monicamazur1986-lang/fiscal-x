@@ -385,54 +385,84 @@
     }
 }
 
-/* react-big-calendar: alinha o visual padrão da lib com o resto do app (cantos
-   arredondados, cor primária, tipografia), sem reescrever todo o CSS dela. */
-.agenda-rbc-wrapper {
-    --rbc-today-bg: hsl(var(--primary) / 0.06);
-}
+/* react-big-calendar: grade leve, sem molduras — o calendário é fundo,
+   não cartão. Linhas em tom de papel, cabeçalho em texto pequeno. */
 .agenda-rbc-wrapper .rbc-calendar {
     font-family: inherit;
 }
 .agenda-rbc-wrapper .rbc-month-view,
-.agenda-rbc-wrapper .rbc-time-view,
-.agenda-rbc-wrapper .rbc-agenda-view table.rbc-agenda-table {
-    border-radius: 1.5rem;
-    overflow: hidden;
-    border-color: #E4DFD1;
+.agenda-rbc-wrapper .rbc-time-view {
+    border: 0;
+    border-top: 1px solid var(--linha);
+}
+.agenda-rbc-wrapper .rbc-month-row + .rbc-month-row,
+.agenda-rbc-wrapper .rbc-day-bg + .rbc-day-bg,
+.agenda-rbc-wrapper .rbc-header + .rbc-header,
+.agenda-rbc-wrapper .rbc-time-content > * + * > *,
+.agenda-rbc-wrapper .rbc-timeslot-group,
+.agenda-rbc-wrapper .rbc-time-header-content,
+.agenda-rbc-wrapper .rbc-time-content,
+.agenda-rbc-wrapper .rbc-day-slot .rbc-time-slot {
+    border-color: var(--linha-suave);
 }
 .agenda-rbc-wrapper .rbc-header {
-    padding: 10px 4px;
-    font-weight: 900;
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    color: #6B6659;
-    background-color: #FAF8F3;
-    border-color: #E4DFD1;
+    border-bottom: 0;
+    padding: 8px 4px 6px;
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: lowercase;
+    color: var(--pedra);
 }
 .agenda-rbc-wrapper .rbc-off-range-bg {
-    background-color: #FAF8F3;
+    background-color: transparent;
+}
+.agenda-rbc-wrapper .rbc-off-range {
+    color: var(--linha);
+}
+.agenda-rbc-wrapper .rbc-date-cell {
+    padding: 6px 8px 2px;
+    font-size: 12px;
+    color: var(--grafite);
 }
 .agenda-rbc-wrapper .rbc-today {
-    background-color: var(--rbc-today-bg);
+    background-color: transparent;
+}
+.agenda-rbc-wrapper .rbc-date-cell.rbc-now > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: var(--petroleo);
+    color: #fff;
+    font-weight: 600;
 }
 .agenda-rbc-wrapper .rbc-event {
-    border-radius: 0.5rem;
-    padding: 2px 6px;
-    font-size: 10px;
-    font-weight: 700;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
 }
+.agenda-rbc-wrapper .rbc-event:focus { outline: none; }
 .agenda-rbc-wrapper .rbc-event.rbc-selected {
-    box-shadow: 0 0 0 2px hsl(var(--primary));
+    box-shadow: 0 0 0 1.5px currentColor;
 }
 .agenda-rbc-wrapper .rbc-show-more {
-    font-weight: 900;
-    font-size: 9px;
-    text-transform: uppercase;
-    color: hsl(var(--primary));
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--grafite);
+    background: transparent;
 }
 .agenda-rbc-wrapper .rbc-slot-selection {
-    background-color: hsl(var(--primary) / 0.2);
+    background-color: color-mix(in srgb, var(--petroleo) 12%, transparent);
+}
+.agenda-rbc-wrapper .rbc-day-bg.rbc-selected-cell {
+    background-color: color-mix(in srgb, var(--petroleo) 6%, transparent);
+}
+.agenda-rbc-wrapper .rbc-time-view .rbc-label {
+    font-size: 11px;
+    color: var(--pedra);
 }
 
 /* Realce breve da seção de assinaturas ao clicar em "Falta sua assinatura". */

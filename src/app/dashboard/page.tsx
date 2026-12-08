@@ -157,7 +157,7 @@ export default function Dashboard() {
               tone="urgent"
               title={`Você tem ${agendaHoje.length} ${agendaHoje.length === 1 ? 'compromisso' : 'compromissos'} hoje`}
               description={proximoCompromisso ? `Próximo às ${format(new Date(proximoCompromisso.data), "HH:mm")} — ${proximoCompromisso.titulo}` : undefined}
-              href="/agenda"
+              href="/agenda/calendario"
             />
           )}
           {prazosVencendoHoje.length > 0 && (

@@ -56,12 +56,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   // Splash Screen apenas para áreas protegidas enquanto carrega
   if (loading && !isAuthPage) {
     return (
-      <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#020617]">
-        <div className="flex flex-col items-center gap-6">
-          <div className="h-12 w-12 border-4 border-blue-500/10 border-t-blue-500 rounded-full animate-spin"></div>
-          <p className="text-xs font-semibold text-white/40 animate-pulse">
-            Iniciando
-          </p>
+      <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-papel">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-9 w-9 border-[3px] border-petroleo/15 border-t-petroleo rounded-full animate-spin"></div>
+          <p className="text-xs font-medium text-pedra">Iniciando</p>
         </div>
       </div>
     );

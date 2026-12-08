@@ -103,7 +103,7 @@ service cloud.firestore {
           // ela que impede o próprio usuário de mexer em role, isAuthorized,
           // status ou municipioId — e impede QUALQUER UM de gravar a
           // assinatura de outro (só request.auth.uid == userId chega aqui).
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'fcmTokens', 'roteiroTextos', 'menuPreferences', 'roteirosPreferences', 'betaTermsAcceptedAt', 'assinaturaSalva', 'roteirosItensOcultos', 'dashboardFundo'])
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'fcmTokens', 'roteiroTextos', 'menuPreferences', 'roteirosPreferences', 'betaTermsAcceptedAt', 'assinaturaSalva', 'roteirosItensOcultos', 'dashboardFundo', 'agendaCapa', 'agendaFundo'])
         )
       );
 

@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
                 title: titulo,
                 body: `${insp.titulo} às ${dataInsp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`,
               },
-              webpush: { fcmOptions: { link: '/agenda' } },
+              webpush: { fcmOptions: { link: insp.tipoAgenda === 'programacao' ? '/agenda/programacao' : '/agenda/calendario' } },
             });
             notified++;
           } catch (err: any) {

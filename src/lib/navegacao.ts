@@ -40,7 +40,7 @@ const FORA_DA_TRILHA = ["/login", "/solicitar-acesso"];
 /** Rotas que existem, para achar o "pai" de uma rota sem trilha. */
 const ROTAS = [
   "/admin/configuracoes", "/admin/configuracoes/sistema", "/admin/suporte", "/admin/usuarios",
-  "/agenda", "/ajuda", "/biblioteca", "/consulta-anvisa", "/dashboard", "/docfacil",
+  "/agenda", "/agenda/calendario", "/agenda/prazos", "/agenda/programacao", "/ajuda", "/biblioteca", "/consulta-anvisa", "/dashboard", "/docfacil",
   "/extrator", "/intimacoes", "/intimacoes/compartilhadas", "/intimacoes/em-andamento",
   "/intimacoes/finalizadas", "/intimacoes/nova", "/legislacao", "/pas", "/rascunho", "/recados",
   "/risco-sanitario", "/roteiros", "/roteiros/compartilhados", "/roteiros/em-andamento",

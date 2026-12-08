@@ -19,9 +19,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { collection, onSnapshot, query, where } from "firebase/firestore"
-import { addDays, format, isSameDay, startOfDay } from "date-fns"
+import { addDays, addWeeks, endOfWeek, format, isSameMonth, startOfDay, startOfWeek } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { Bell, BellOff, CalendarClock, Check, Loader2, Plus, Trash2, Users } from "lucide-react"
+import { Bell, BellOff, CalendarClock, Check, Loader2, Trash2, Users } from "lucide-react"
 
 import { db } from "@/lib/firebase"
 import { useAuth } from "@/hooks/use-auth"
@@ -66,11 +66,16 @@ const primeiroNome = (nome?: string) => (nome || "").trim().split(/\s+/)[0] || "
 
 type Colega = { uid: string; nome: string }
 
+/** Pedido vindo da página: abrir o formulário vazio (sem id) ou o de um
+ *  item. `n` muda a cada pedido, para repetir o mesmo funcionar. */
+export type PedidoProgramacao = { n: number; id?: string }
+
 type Props = {
   inspecoes: Inspecao[]
   saveInspecao: (data: Partial<Inspecao>, id?: string) => Promise<{ id: string; synced: boolean }>
   compartilharInspecao: (id: string, colegas: Colega[], modo?: "editar" | "assinar") => Promise<unknown>
   deleteInspecao: (id: string) => Promise<unknown>
+  pedido?: PedidoProgramacao | null
 }
 
 /** Colegas do município (mesma consulta de compartilhar-edicao-dialog). */
@@ -93,7 +98,7 @@ function useColegas(ativo: boolean) {
   return colegas
 }
 
-export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInspecao, deleteInspecao }: Props) {
+export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInspecao, deleteInspecao, pedido }: Props) {
   const { profile } = useAuth()
   const { toast } = useToast()
   const [aba, setAba] = useState<"afazer" | "feitas">("afazer")
@@ -111,8 +116,11 @@ export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInsp
       const feitas = itens.filter(ehFeita).sort((a, b) => b.data.getTime() - a.data.getTime())
       return feitas.length ? [{ chave: "feitas", titulo: "Concluídas", atrasado: false, itens: feitas }] : []
     }
+    // Semana a semana (segunda a domingo); o que passou da data e não foi
+    // feito fica à parte, no topo.
     const hoje = startOfDay(new Date())
-    const amanha = addDays(hoje, 1)
+    const semanaAtual = startOfWeek(hoje, { weekStartsOn: 1 })
+    const proxima = addWeeks(semanaAtual, 1)
     const mapa = new Map<string, { chave: string; titulo: string; atrasado: boolean; itens: Inspecao[] }>()
     itens
       .filter((i) => !ehFeita(i))
@@ -121,9 +129,17 @@ export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInsp
         const dia = startOfDay(i.data)
         let chave: string, titulo: string, atrasado = false
         if (dia < hoje) { chave = "atrasadas"; titulo = "Atrasadas"; atrasado = true }
-        else if (isSameDay(dia, hoje)) { chave = "hoje"; titulo = "Hoje" }
-        else if (isSameDay(dia, amanha)) { chave = "amanha"; titulo = "Amanhã" }
-        else { chave = format(dia, "yyyy-MM-dd"); titulo = format(dia, "EEEE, d 'de' MMMM", { locale: ptBR }) }
+        else {
+          const ini = startOfWeek(dia, { weekStartsOn: 1 })
+          const fim = endOfWeek(dia, { weekStartsOn: 1 })
+          chave = format(ini, "yyyy-MM-dd")
+          const periodo = isSameMonth(ini, fim)
+            ? `${format(ini, "d")} a ${format(fim, "d 'de' MMMM", { locale: ptBR })}`
+            : `${format(ini, "d 'de' MMM", { locale: ptBR })} a ${format(fim, "d 'de' MMM", { locale: ptBR })}`
+          titulo = ini.getTime() === semanaAtual.getTime() ? `Esta semana · ${periodo}`
+            : ini.getTime() === proxima.getTime() ? `Próxima semana · ${periodo}`
+            : `Semana de ${periodo}`
+        }
         if (!mapa.has(chave)) mapa.set(chave, { chave, titulo, atrasado, itens: [] })
         mapa.get(chave)!.itens.push(i)
       })
@@ -150,22 +166,20 @@ export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInsp
     }
   }
 
-  const abrirNova = () => { setEditando(null); setFormAberto(true) }
+  useEffect(() => {
+    if (!pedido) return
+    const alvo = pedido.id ? inspecoes.find((i) => i.id === pedido.id) : null
+    if (alvo && ehFeita(alvo)) setAba("feitas")
+    setEditando(alvo || null)
+    setFormAberto(true)
+    // Só reage a um pedido novo, não a cada mudança da lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido?.n])
 
   return (
-    <div className="flex-1 overflow-y-auto bg-papel p-3 sm:p-6 lg:p-8">
-      <div className="max-w-3xl mx-auto w-full pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-          <div>
-            <h2 className="font-serif text-xl text-tinta">Programação de inspeções</h2>
-            <p className="text-sm text-grafite">Visitas planejadas com os colegas. Todos veem, marcam como feita e remarcam.</p>
-          </div>
-          <Button onClick={abrirNova} className="h-10 rounded-lg gap-1.5">
-            <Plus className="h-4 w-4" /> Programar
-          </Button>
-        </div>
-
-        <div className="inline-flex items-center gap-1 rounded-lg border border-linha bg-white p-1 mb-6" role="tablist">
+    <div className="w-full">
+      <div className="max-w-2xl mx-auto w-full pb-16">
+        <div className="flex items-center gap-4 mb-5 text-[13px]" role="tablist">
           {([
             ["afazer", "A fazer", totalAFazer],
             ["feitas", "Feitas", totalFeitas],
@@ -177,44 +191,37 @@ export function ProgramacaoInspecoes({ inspecoes, saveInspecao, compartilharInsp
               aria-selected={aba === id}
               onClick={() => setAba(id)}
               className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors",
-                aba === id ? "bg-petroleo text-white" : "text-pedra hover:text-grafite",
+                "transition-colors",
+                aba === id ? "text-tinta font-semibold" : "text-pedra hover:text-grafite",
               )}
             >
-              {rotulo} <span className="tabular-nums opacity-70">{n}</span>
+              {rotulo} <span className="tabular-nums font-normal text-pedra">{n}</span>
             </button>
           ))}
         </div>
 
         {grupos.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-linha bg-white/60 px-6 py-14 text-center">
-            <p className="text-sm text-grafite">
-              {aba === "afazer" ? "Nenhuma inspeção programada." : "Nenhuma inspeção marcada como feita ainda."}
-            </p>
-            {aba === "afazer" && (
-              <Button variant="outline" onClick={abrirNova} className="mt-4 h-9 rounded-lg gap-1.5">
-                <Plus className="h-4 w-4" /> Programar a primeira
-              </Button>
-            )}
-          </div>
+          <p className="py-20 text-center text-sm text-pedra">
+            {aba === "afazer" ? "Nenhuma inspeção programada. Use “Programar” para combinar uma visita com um colega." : "Nenhuma inspeção feita ainda."}
+          </p>
         ) : (
-          <div className="space-y-7">
+          <div className="space-y-8">
             {grupos.map((g) => (
               <section key={g.chave}>
                 <h3 className={cn(
-                  "mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider first-letter:uppercase",
+                  "mb-1 text-xs font-medium first-letter:uppercase",
                   g.atrasado ? "text-rose-700" : "text-pedra",
                 )}>
-                  {g.titulo} <span className="tabular-nums font-normal">· {g.itens.length}</span>
+                  {g.titulo}
                 </h3>
-                <ul className="divide-y divide-linha-suave rounded-xl border border-linha bg-white shadow-folha overflow-hidden">
+                <ul className="divide-y divide-linha-suave">
                   {g.itens.map((i) => (
                     <LinhaProgramacao
                       key={i.id}
                       item={i}
                       meuUid={profile?.uid}
                       atrasado={g.atrasado}
-                      mostrarData={g.chave === "atrasadas" || g.chave === "feitas"}
+                      mostrarData
                       onFeito={() => alternarFeito(i)}
                       onRemarcar={() => setRemarcando(i)}
                       onAbrir={() => { setEditando(i); setFormAberto(true) }}
@@ -262,7 +269,7 @@ function LinhaProgramacao({
   ].filter(Boolean).map(primeiroNome)
 
   return (
-    <li className={cn("group flex items-start gap-3 px-3 py-3 sm:px-4 transition-colors hover:bg-papel-claro", feita && "bg-papel-claro/60")}>
+    <li className="group flex items-start gap-3 py-3">
       <button
         type="button"
         onClick={onFeito}
@@ -279,7 +286,7 @@ function LinhaProgramacao({
       <button type="button" onClick={onAbrir} className="min-w-0 flex-1 text-left">
         <div className="flex items-baseline gap-2">
           <span className={cn("text-xs font-semibold tabular-nums shrink-0", atrasado ? "text-rose-700" : "text-grafite")}>
-            {mostrarData && format(item.data, "dd/MM ", { locale: ptBR })}
+            {mostrarData && <span className="capitalize">{format(item.data, "EEE dd/MM · ", { locale: ptBR })}</span>}
             {format(item.data, "HH:mm")}
           </span>
           <span className={cn("truncate text-[15px] font-semibold text-tinta", feita && "line-through decoration-pedra/60 text-grafite")}>
@@ -288,7 +295,7 @@ function LinhaProgramacao({
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-grafite">
           <span><span aria-hidden>{emojiDe(item.atividade)}</span> {item.atividade || OUTRA}</span>
-          {item.motivo && <span className="rounded bg-papel px-1.5 py-0.5 text-[11px] text-grafite">{item.motivo}</span>}
+          {item.motivo && <span>{item.motivo}</span>}
           {outros.length > 0 && (
             <span className="inline-flex items-center gap-1 text-colega">
               <Users className="h-3 w-3" /> com {outros.join(", ")}
@@ -309,7 +316,7 @@ function LinhaProgramacao({
         <button
           type="button"
           onClick={onRemarcar}
-          className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-grafite hover:bg-papel hover:text-tinta transition-colors"
+          className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-pedra opacity-100 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-papel hover:text-tinta transition"
           aria-label={`Remarcar ${item.titulo}`}
         >
           <CalendarClock className="h-4 w-4" />

@@ -9,7 +9,7 @@ import { opcaoDoFundo, urlPaisagem, type FundoDashboard } from "@/lib/fundos-das
  * quem pediu ao sistema menos movimento (regra prefers-reduced-motion em
  * globals.css).
  */
-export function FundoDashboardCamada({ fundo }: { fundo: FundoDashboard }) {
+export function FundoDashboardCamada({ fundo, contido = false }: { fundo: FundoDashboard; contido?: boolean }) {
   const opcao = opcaoDoFundo(fundo)
 
   let conteudo: React.ReactNode = null
@@ -31,7 +31,8 @@ export function FundoDashboardCamada({ fundo }: { fundo: FundoDashboard }) {
   }
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden" style={estilo}>
+    // contido: dentro de um elemento (capa da Agenda) em vez de preso à janela.
+    <div aria-hidden className={`pointer-events-none ${contido ? "absolute" : "fixed z-0"} inset-0 overflow-hidden`} style={estilo}>
       {conteudo}
     </div>
   )

@@ -16,14 +16,14 @@ const GRUPOS: { tipo: OpcaoFundo["tipo"]; titulo: string; nota?: string }[] = [
   { tipo: "paisagem", titulo: "Paisagens", nota: "Fotos do Unsplash via Lorem Picsum, de uso livre." },
 ]
 
-async function enviarImagem(arquivo: File): Promise<string> {
+async function enviarImagem(arquivo: File, nome: string): Promise<string> {
   const usuario = auth.currentUser
   if (!usuario) throw new Error("Sessão expirada. Faça login novamente.")
   const token = await usuario.getIdToken().catch(() => null) || await usuario.getIdToken(true)
   // Fundo de tela: 1920px de lado maior basta e cabe folgado no limite de 5 MB.
   const comprimida = await compressImage(arquivo, 1920, 0.82)
   const dados = new FormData()
-  dados.append("file", new File([comprimida], "fundo-inicio.jpg", { type: "image/jpeg" }))
+  dados.append("file", new File([comprimida], nome, { type: "image/jpeg" }))
   const resp = await fetch("/api/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: dados })
   const json = await resp.json().catch(() => ({}))
   if (!resp.ok || !json.url) throw new Error(json.message || "Não foi possível enviar a imagem.")
@@ -35,11 +35,17 @@ export function PersonalizarInicioDialog({
   onAbertoChange,
   fundo,
   onEscolher,
+  titulo = "Personalizar início",
+  descricao = "Escolha o fundo da sua tela inicial. Vale em todos os aparelhos em que você entrar.",
+  nomeArquivo = "fundo-inicio.jpg",
 }: {
   aberto: boolean
   onAbertoChange: (v: boolean) => void
   fundo: FundoDashboard
   onEscolher: (f: FundoDashboard) => Promise<boolean>
+  titulo?: string
+  descricao?: string
+  nomeArquivo?: string
 }) {
   const { toast } = useToast()
   const [enviando, setEnviando] = useState(false)
@@ -58,9 +64,9 @@ export function PersonalizarInicioDialog({
     if (!arquivo) return
     setEnviando(true)
     try {
-      const url = await enviarImagem(arquivo)
+      const url = await enviarImagem(arquivo, nomeArquivo)
       await escolher({ tipo: "foto", id: "foto", url })
-      toast({ title: "Foto de fundo aplicada" })
+      toast({ title: "Foto aplicada" })
     } catch (err) {
       toast({ variant: "destructive", title: "Não foi possível usar esta foto", description: (err as Error).message })
     } finally {
@@ -74,8 +80,8 @@ export function PersonalizarInicioDialog({
     <Dialog open={aberto} onOpenChange={onAbertoChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Personalizar início</DialogTitle>
-          <DialogDescription>Escolha o fundo da sua tela inicial. Vale em todos os aparelhos em que você entrar.</DialogDescription>
+          <DialogTitle>{titulo}</DialogTitle>
+          <DialogDescription>{descricao}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">

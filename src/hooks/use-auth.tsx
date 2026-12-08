@@ -60,6 +60,10 @@ interface UserProfile {
   menuPreferences?: { order: string[]; favoritos: string[] };
   /** Fundo escolhido para a tela inicial (ver src/lib/fundos-dashboard.ts). */
   dashboardFundo?: import("@/lib/fundos-dashboard").FundoDashboard;
+  /** Capa da tela inicial da Agenda — mesmo catálogo do fundo do início. */
+  agendaCapa?: import("@/lib/fundos-dashboard").FundoDashboard;
+  /** Papel de parede atrás da capa da Agenda. */
+  agendaFundo?: import("@/lib/fundos-dashboard").FundoDashboard;
   /**
    * Mesma ideia do menuPreferences acima, mas para o catálogo de Roteiros
    * (checklists técnicos) — chaveado pelo `id` de cada roteiro em vez de

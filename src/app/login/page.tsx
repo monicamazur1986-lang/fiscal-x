@@ -4,22 +4,11 @@ import { useAuth, getLastUsedEmail } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Loader2,
-  User,
-  Lock,
-  Eye,
-  EyeOff,
-  ChevronRight,
-  ShieldCheck
-} from "lucide-react";
+import { Loader2, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { SentinelaMascot } from "@/components/brand-logo";
-import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { isConfigReady } from "@/firebase/config";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Mail } from "lucide-react";
 
 export default function LoginPage() {
   const { user, profile, loginWithEmailPassword, resetPassword, isAuthorized, loading: authLoading } = useAuth();
@@ -58,12 +47,12 @@ export default function LoginPage() {
     if (!isAuthorized && profile?.status === 'rejected') {
       toast({
         variant: "destructive",
-        title: "Acesso Negado",
+        title: "Acesso negado",
         description: profile.adminFeedback || "Seu cadastro foi recusado pelo gestor municipal."
       });
     } else if (!isAuthorized) {
       toast({
-        title: "Login Realizado",
+        title: "Login realizado",
         description: "Sua conta ainda está aguardando aprovação do gestor municipal."
       });
     }
@@ -80,7 +69,7 @@ export default function LoginPage() {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Falha no Acesso",
+        title: "Não foi possível entrar",
         description: error.message || "E-mail ou senha incorretos."
       });
     } finally {
@@ -101,14 +90,14 @@ export default function LoginPage() {
     try {
       await resetPassword(resetEmail);
       toast({
-        title: "Verifique seu E-mail",
+        title: "Verifique seu e-mail",
         description: "Se este e-mail estiver cadastrado, você vai receber um link para redefinir a senha em instantes."
       });
       setIsResetOpen(false);
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Não foi Possível Enviar",
+        title: "Não foi possível enviar",
         description: error.message || "Tente novamente mais tarde."
       });
     } finally {
@@ -116,171 +105,154 @@ export default function LoginPage() {
     }
   };
 
+  const ocupado = localLoading || authLoading;
+  const campo =
+    "w-full h-12 pl-11 pr-4 rounded-lg border border-linha bg-white text-[15px] text-tinta placeholder:text-pedra/60 outline-none transition-[border-color,box-shadow] focus:border-petroleo/60 focus:ring-4 focus:ring-petroleo/10";
+  const iconeCampo =
+    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-pedra transition-colors group-focus-within:text-petroleo";
+
   return (
-    <div className="min-h-screen bg-[#F5F2EA] flex items-center justify-center p-4 sm:p-6 lg:p-10 font-sans relative overflow-hidden">
-      <div className="w-full max-w-[980px] relative z-10 animate-in fade-in duration-300">
-        <div className="lg:flex rounded-xl sm:rounded-xl overflow-hidden shadow-flutuante border border-[#E4DFD1] bg-white">
+    <div className="min-h-screen bg-papel flex items-center justify-center p-4 sm:p-6 lg:p-10 font-sans">
+      <div className="w-full max-w-[920px] animate-in fade-in duration-300">
+        <div className="lg:flex overflow-hidden rounded-2xl border border-linha bg-white shadow-flutuante">
 
-          {/* Painel institucional — só desktop; a imagem cheia do mascote
-              carrega a marca sozinha, sem texto competindo com ela. */}
-          <div className="hidden lg:flex lg:w-[44%] flex-col items-center justify-center gap-7 p-10 relative overflow-hidden bg-petroleo text-white text-center">
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px]" />
+          {/* Painel da marca — só no computador. A arte do mascote já traz o
+              nome "Fiscal-X"; aqui fica só ela e uma assinatura curta. */}
+          <div className="relative hidden lg:flex lg:w-[44%] flex-col items-center justify-center gap-8 overflow-hidden bg-petroleo p-12 text-center">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_35%,rgba(255,255,255,0.10),transparent_70%)]" />
+
+            <div className="relative rounded-full bg-white p-1.5 ring-1 ring-white/20 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]">
+              <SentinelaMascot width={208} height={208} />
             </div>
 
-            {/* Moldura redonda acompanhando o selo. Era um quadrado de cantos
-                arredondados, que deixava quatro sobras brancas em volta da
-                arte circular. O anel sutil substitui a borda dura de antes. */}
-            <div className="relative z-10 rounded-full bg-white p-2 shadow-flutuante ring-1 ring-white/20">
-              <SentinelaMascot width={220} height={220} />
-            </div>
-
-            <div className="relative z-10">
-              {/* A própria arte já traz "Fiscal-X — vigilância sanitária
-                  inteligente". Repetir o nome logo abaixo era eco; fica só a
-                  assinatura curta. */}
-              <p className="text-xs font-semibold text-white/50">Vigilância Sanitária Inteligente</p>
-            </div>
-
-            <div className="relative z-10 pt-6 mt-1 border-t border-white/10 w-full flex items-center justify-center">
-              <ShieldCheck className="h-4 w-4 text-white/40" />
+            <div className="relative flex flex-col items-center gap-3">
+              <span className="h-px w-10 bg-dourado/70" />
+              <p className="font-serif text-lg italic text-white/85">Vigilância Sanitária Inteligente</p>
             </div>
           </div>
 
           {/* Formulário */}
-          <div className="w-full lg:w-[56%] p-7 sm:p-10 lg:p-12 relative">
-            <div className="flex lg:hidden flex-col items-center mb-8">
-              <div className="rounded-full bg-white p-1.5 shadow-[0_10px_30px_-8px_rgba(38,36,32,0.25)] ring-1 ring-[#E4DFD1] mb-4">
-                <SentinelaMascot width={96} height={96} simplified />
+          <div className="w-full lg:w-[56%] px-7 py-10 sm:px-12 sm:py-12 lg:px-14 lg:py-14 flex flex-col justify-center">
+            <div className="mb-8 flex flex-col items-center lg:hidden">
+              <div className="rounded-full bg-white p-1 ring-1 ring-linha shadow-folha">
+                <SentinelaMascot width={88} height={88} simplified />
               </div>
-              <p className="text-[11px] font-semibold text-[#A39D8C]">Vigilância Sanitária Inteligente</p>
+              <p className="mt-3 font-serif text-sm italic text-grafite">Vigilância Sanitária Inteligente</p>
             </div>
 
-            {(localLoading || authLoading) && (
-              <div className="absolute inset-0 z-20 bg-white/85 backdrop-blur-md flex flex-col items-center justify-center">
-                <Loader2 className="h-12 w-12 animate-spin text-[#0E4A44]" />
-                <p className="text-[11px] font-semibold mt-4 text-[#6B6659]">Verificando Credenciais</p>
-              </div>
-            )}
+            <header className="mb-8 text-center lg:text-left">
+              <h1 className="font-serif text-[1.75rem] leading-tight text-tinta">Entrar</h1>
+              <p className="mt-1 text-sm text-grafite">Use o e-mail cadastrado pela sua prefeitura.</p>
+            </header>
 
-            <form onSubmit={handleLogin} className="space-y-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-[#6B6659] ml-2">E-mail</Label>
+            <form onSubmit={handleLogin} className="space-y-5" aria-busy={ocupado}>
+              <div className="space-y-1.5">
+                <label htmlFor="login-email" className="text-[13px] font-medium text-grafite">E-mail</label>
                 <div className="relative group">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A39D8C] group-focus-within:text-[#0E4A44] transition-colors">
-                    <User className="w-full h-full" />
-                  </div>
+                  <Mail className={iconeCampo} />
                   <input
+                    id="login-email"
                     type="email"
+                    inputMode="email"
+                    autoComplete="username"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    placeholder="exemplo@municipio.pr.gov.br"
-                    className="w-full h-14 pl-12 pr-4 bg-[#FAF8F3] border border-[#E4DFD1] rounded-xl outline-none focus:bg-white focus:border-[#0E4A44]/50 focus:ring-4 focus:ring-[#0E4A44]/10 transition-all text-sm font-semibold shadow-[inset_0_1px_2px_rgba(38,36,32,0.03)]"
+                    placeholder="nome@municipio.pr.gov.br"
+                    className={campo}
                     required
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-[#6B6659] ml-2">Senha</Label>
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between">
+                  <label htmlFor="login-senha" className="text-[13px] font-medium text-grafite">Senha</label>
+                  <button
+                    type="button"
+                    onClick={handleOpenReset}
+                    className="text-[13px] text-pedra hover:text-petroleo transition-colors"
+                  >
+                    Esqueci a senha
+                  </button>
+                </div>
                 <div className="relative group">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A39D8C] group-focus-within:text-[#0E4A44] transition-colors">
-                    <Lock className="w-full h-full" />
-                  </div>
+                  <Lock className={iconeCampo} />
                   <input
+                    id="login-senha"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-14 pl-12 pr-12 bg-[#FAF8F3] border border-[#E4DFD1] rounded-xl outline-none focus:bg-white focus:border-[#0E4A44]/50 focus:ring-4 focus:ring-[#0E4A44]/10 transition-all text-sm font-semibold shadow-[inset_0_1px_2px_rgba(38,36,32,0.03)]"
+                    className={`${campo} pr-12`}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center rounded-full text-[#A39D8C] hover:text-[#0E4A44] hover:bg-[#E4EEEC] transition-all"
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-pedra hover:bg-papel hover:text-tinta transition-colors"
                   >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-                <div className="text-right">
-                  <button
-                    type="button"
-                    onClick={handleOpenReset}
-                    className="text-xs font-semibold text-[#A39D8C] hover:text-[#0E4A44] transition-colors"
-                  >
-                    Esqueci minha senha
+                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                   </button>
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-3 pt-2">
-              <label className="flex items-center gap-3 rounded-xl border border-[#E4DFD1] bg-[#FAF8F3] px-4 py-3 text-xs font-semibold text-[#6B6659]">
+              <label className="flex w-fit cursor-pointer select-none items-center gap-2.5 text-[13px] text-grafite">
                 <input
                   type="checkbox"
                   checked={keepConnected}
                   onChange={(e) => setKeepConnected(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#C9C2AC] text-[#0E4A44] focus:ring-[#0E4A44]"
+                  className="h-4 w-4 rounded border-linha accent-[var(--petroleo)]"
                 />
-                Manter conectado neste dispositivo
+                Manter conectado neste aparelho
               </label>
 
-              <Button
-                type="submit"
-                disabled={localLoading}
-                className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl shadow-[0_12px_30px_-10px_rgba(14,74,68,0.45)] text-sm transition-all"
-              >
-                Login <ChevronRight className="w-4 h-4 ml-2" />
+              <Button type="submit" disabled={ocupado} className="h-12 w-full gap-2 rounded-lg text-[15px] font-semibold">
+                {ocupado ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> {localLoading ? "Verificando…" : "Carregando…"}</>
+                ) : (
+                  <>Entrar <ArrowRight className="h-4 w-4" /></>
+                )}
               </Button>
-            </div>
-
-            <div className="text-center pt-4 border-t border-[#F1EEE4] mt-6">
-              <Link href="/solicitar-acesso" className="text-xs font-semibold text-[#6B6659] hover:text-[#0E4A44] transition-colors">
-                Solicitar Credencial Municipal
-              </Link>
-            </div>
             </form>
-          </div>
-        </div>
 
-        <div className="flex lg:hidden items-center justify-center mt-6 opacity-80 select-none">
-          <ShieldCheck className="h-5 w-5 text-[#0E4A44]/70" />
+            <p className="mt-8 border-t border-linha-suave pt-6 text-center text-[13px] text-grafite">
+              Ainda não tem acesso?{" "}
+              <Link href="/solicitar-acesso" className="font-semibold text-petroleo underline-offset-4 hover:underline">
+                Solicitar credencial
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
 
       <Dialog open={isResetOpen} onOpenChange={setIsResetOpen}>
-        <DialogContent className="rounded-xl sm:max-w-md">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl text-[#262420]">Redefinir Senha</DialogTitle>
+            <DialogTitle className="font-serif text-xl text-tinta">Redefinir senha</DialogTitle>
             <DialogDescription>Informe o e-mail cadastrado. Vamos enviar um link para você criar uma nova senha.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSendReset} className="space-y-5 py-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-semibold text-[#6B6659] ml-2">E-mail</Label>
+          <form onSubmit={handleSendReset} className="space-y-5 pt-1">
+            <div className="space-y-1.5">
+              <label htmlFor="reset-email" className="text-[13px] font-medium text-grafite">E-mail</label>
               <div className="relative group">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A39D8C] group-focus-within:text-[#0E4A44] transition-colors">
-                  <Mail className="w-full h-full" />
-                </div>
+                <Mail className={iconeCampo} />
                 <input
+                  id="reset-email"
                   type="email"
+                  autoComplete="username"
                   value={resetEmail}
                   onChange={e => setResetEmail(e.target.value)}
-                  placeholder="exemplo@municipio.pr.gov.br"
-                  className="w-full h-14 pl-12 pr-4 bg-[#FAF8F3] border border-[#E4DFD1] rounded-xl outline-none focus:bg-white focus:border-[#0E4A44]/50 focus:ring-4 focus:ring-[#0E4A44]/10 transition-all text-sm font-semibold"
+                  placeholder="nome@municipio.pr.gov.br"
+                  className={campo}
                   required
                   autoFocus
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button
-                type="submit"
-                disabled={isSendingReset}
-                className="w-full h-12 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl text-sm"
-              >
-                {isSendingReset ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar Link de Redefinição"}
+              <Button type="submit" disabled={isSendingReset} className="h-11 w-full rounded-lg font-semibold">
+                {isSendingReset ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar link"}
               </Button>
             </DialogFooter>
           </form>

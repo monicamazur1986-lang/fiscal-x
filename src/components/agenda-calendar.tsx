@@ -5,7 +5,7 @@ import { Calendar, dateFnsLocalizer, Views, type SlotInfo, type ToolbarProps, ty
 import withDragAndDrop, { type EventInteractionArgs } from "react-big-calendar/lib/addons/dragAndDrop"
 import { format, parse, startOfWeek, getDay } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Inspecao } from "@/lib/types"
 
@@ -23,55 +23,49 @@ export interface AgendaEvent {
   resource: Inspecao;
 }
 
-const STATUS_COLORS: Record<Inspecao['status'], string> = {
-  pendente: '#10b981',
-  prazo: '#f59e0b',
-  concluido: '#06b6d4',
-  arquivado: '#94a3b8',
-  cancelada: '#f43f5e',
-  rascunho: '#94a3b8',
-};
+/** Cor de cada tipo de compromisso — só tons da paleta, aplicados como
+ *  fundo claro + texto, nunca como bloco de cor cheia. */
+export function corDoCompromisso(i: Inspecao): string {
+  if (i.tipoAgenda === 'programacao') return i.status === 'concluido' ? 'var(--pedra)' : 'var(--colega)';
+  if (i.status === 'prazo') return 'var(--dourado)';
+  if (i.status === 'concluido' || i.status === 'arquivado' || i.status === 'rascunho') return 'var(--pedra)';
+  if (i.status === 'cancelada') return '#be123c';
+  return 'var(--petroleo)';
+}
 
-const VIEW_LABELS: Record<string, string> = {
-  month: 'Mês',
-  week: 'Semana',
-  day: 'Dia',
-  agenda: 'Agenda',
-};
+const VIEW_LABELS: Record<string, string> = { month: 'Mês', week: 'Semana' };
 
 function CustomToolbar({ label, view, views, onNavigate, onView }: ToolbarProps<AgendaEvent>) {
   const viewList = Array.isArray(views) ? views : Object.keys(views);
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 no-print">
-      <div className="flex items-center gap-2 bg-[#FAF8F3] p-1 rounded-xl border border-[#E4DFD1]">
-        <button type="button" onClick={() => onNavigate('PREV')} className="h-9 w-9 rounded-xl hover:bg-white flex items-center justify-center text-[#A39D8C] transition-all">
+    <div className="flex items-center justify-between gap-3 mb-3 no-print">
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={() => onNavigate('PREV')} aria-label="Anterior" className="h-8 w-8 rounded-md flex items-center justify-center text-pedra hover:bg-papel hover:text-tinta transition-colors">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="font-serif text-sm text-[#262420] px-4 min-w-[140px] text-center">{label}</span>
-        <button type="button" onClick={() => onNavigate('NEXT')} className="h-9 w-9 rounded-xl hover:bg-white flex items-center justify-center text-[#A39D8C] transition-all">
+        <span className="font-serif text-lg text-tinta px-1 min-w-[9.5rem] text-center first-letter:uppercase">{label}</span>
+        <button type="button" onClick={() => onNavigate('NEXT')} aria-label="Próximo" className="h-8 w-8 rounded-md flex items-center justify-center text-pedra hover:bg-papel hover:text-tinta transition-colors">
           <ChevronRight className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => onNavigate('TODAY')} className="ml-1 h-8 px-2.5 rounded-md text-[13px] text-grafite hover:bg-papel hover:text-tinta transition-colors">
+          Hoje
         </button>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => onNavigate('TODAY')} className="h-9 px-4 rounded-xl border border-[#E4DFD1] text-sm font-semibold text-[#6B6659] hover:bg-[#FAF8F3] flex items-center gap-1.5">
-          <CalendarDays className="h-3.5 w-3.5" /> Hoje
-        </button>
-        <div className="flex items-center gap-1 bg-[#FAF8F3] p-1 rounded-xl border border-[#E4DFD1]">
-          {viewList.map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => onView(v as View)}
-              className={cn(
-                "h-9 px-4 rounded-xl text-sm font-semibold transition-all",
-                view === v ? "bg-primary text-white shadow-sm" : "text-[#A39D8C] hover:text-[#6B6659]"
-              )}
-            >
-              {VIEW_LABELS[v] || v}
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center text-[13px]">
+        {viewList.map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onView(v as View)}
+            className={cn(
+              "h-8 px-2.5 rounded-md transition-colors",
+              view === v ? "text-tinta font-semibold" : "text-pedra hover:text-grafite"
+            )}
+          >
+            {VIEW_LABELS[v] || v}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -98,7 +92,7 @@ export function AgendaCalendar({ events, date, onNavigateDate, onSelectSlot, onS
         date={date}
         onNavigate={onNavigateDate}
         defaultView={Views.MONTH}
-        views={[Views.MONTH, Views.WEEK, Views.DAY, Views.AGENDA]}
+        views={[Views.MONTH, Views.WEEK]}
         selectable
         popup
         onSelectSlot={onSelectSlot}
@@ -106,14 +100,18 @@ export function AgendaCalendar({ events, date, onNavigateDate, onSelectSlot, onS
         onEventDrop={onEventDrop}
         style={{ height: '100%' }}
         components={{ toolbar: CustomToolbar }}
-        eventPropGetter={(event) => ({
-          style: {
-            backgroundColor: STATUS_COLORS[event.resource.status] || STATUS_COLORS.pendente,
-            border: 'none',
-          },
-        })}
+        eventPropGetter={(event) => {
+          const cor = corDoCompromisso(event.resource);
+          return {
+            style: {
+              backgroundColor: `color-mix(in srgb, ${cor} 13%, white)`,
+              color: cor,
+              border: 'none',
+            },
+          };
+        }}
         messages={{
-          noEventsInRange: 'Sem registros neste período.',
+          noEventsInRange: 'Nada marcado neste período.',
           showMore: (total: number) => `+${total} mais`,
         }}
       />
