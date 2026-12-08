@@ -29,7 +29,7 @@ const navItems: { href: string; icon: typeof Home; label: string; emDesenvolvime
   { href: "/agenda", icon: CalendarDays, label: "Agenda" },
   { href: "/roteiros", icon: ClipboardList, label: "Roteiros" },
   { href: "/pas", icon: Scale, label: "PAS" },
-  { href: "/legislacao", icon: Library, label: "Biblioteca" },
+  { href: "/biblioteca", icon: Library, label: "Biblioteca" },
   { href: "/risco-sanitario", icon: ShieldAlert, label: "Risco Sanitário" },
 ]
 

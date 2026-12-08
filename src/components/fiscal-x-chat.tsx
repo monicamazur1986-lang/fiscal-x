@@ -22,10 +22,10 @@ interface Mensagem {
   isError?: boolean;
 }
 
-const SUGESTOES = [
-  "Encontrei um cigarro eletrônico à venda numa loja de conveniência — o que a legislação diz sobre isso?",
-  "O estabelecimento não tem responsável técnico presente. Isso já é motivo de auto de infração?",
-  "Qual o prazo de defesa depois de lavrado um Auto de Infração?",
+const SUGESTOES: { emoji: string; cor: string; texto: string }[] = [
+  { emoji: "🚬", cor: "#A34E6E", texto: "Encontrei um cigarro eletrônico à venda numa loja de conveniência — o que a legislação diz sobre isso?" },
+  { emoji: "🧑‍⚕️", cor: "#2F6690", texto: "O estabelecimento não tem responsável técnico presente. Isso já é motivo de auto de infração?" },
+  { emoji: "⏳", cor: "#9C7A3C", texto: "Qual o prazo de defesa depois de lavrado um Auto de Infração?" },
 ];
 
 /**
@@ -126,25 +126,21 @@ export function FiscalXChat() {
       <CardContent className="p-5 sm:p-8 space-y-4">
       <div className="space-y-4 pb-2 max-h-[55vh] overflow-y-auto">
         {mensagens.length === 0 && (
-          <div className="bg-white border border-[#E4DFD1] rounded-lg p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#0E4A441A' }}>
-                <span className="text-[22px] leading-none" role="img" aria-hidden="true">❓</span>
-              </div>
-              <div>
-                <p className="font-serif text-[15px] text-[#262420]">Descreva a situação ou faça uma pergunta</p>
-                <p className="text-xs text-[#A39D8C]">A resposta usa só a legislação sanitária já indexada no sistema — nunca inventa lei ou artigo.</p>
-              </div>
-            </div>
-            <div className="space-y-1.5">
+          <div className="space-y-3">
+            <p className="font-serif text-lg text-tinta">Por onde começar</p>
+            <div className="grid gap-3 sm:grid-cols-3">
               {SUGESTOES.map((s) => (
                 <button
-                  key={s}
+                  key={s.texto}
                   type="button"
-                  onClick={() => enviar(s)}
-                  className="w-full text-left text-xs text-[#6B6659] bg-[#FAF8F3] hover:bg-[#F1EEE4] border border-[#E4DFD1] rounded-lg px-3 py-2 transition-colors"
+                  onClick={() => enviar(s.texto)}
+                  className="group flex flex-col gap-3 rounded-xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-folha"
+                  style={{ backgroundColor: `${s.cor}0F`, borderColor: `${s.cor}2E` }}
                 >
-                  {s}
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white shadow-folha">
+                    <span className="text-[22px] leading-none" aria-hidden>{s.emoji}</span>
+                  </span>
+                  <span className="text-[13px] leading-snug text-tinta">{s.texto}</span>
                 </button>
               ))}
             </div>
@@ -268,32 +264,34 @@ export function FiscalXChat() {
           3 ações, a principal preenchida e as outras com cor cheia também
           (não só contorno claro — ficava apagado demais pra ver de longe). */}
       <CardFooter className="bg-[#FAF8F3]/50 p-5 border-t border-[#F1EEE4]">
-        <div className="grid grid-cols-3 gap-2 w-full">
+        <div className="flex w-full items-center gap-2">
           <Button
             type="button"
             onClick={() => enviar()}
             disabled={loading || !input.trim()}
-            className="h-16 flex-col gap-1 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-[11px] uppercase tracking-wide shadow-md"
+            className="order-last ml-auto h-11 gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white shadow-md hover:bg-primary/90"
           >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Enviar
           </Button>
           <Button
             type="button"
             onClick={refazerUltima}
             disabled={loading || !ultimaPergunta}
-            className="h-16 flex-col gap-1 rounded-xl bg-[#E4DFD1] hover:bg-[#D8D0BC] text-[#262420] font-bold text-[11px] uppercase tracking-wide"
+            variant="ghost"
+            className="h-10 gap-1.5 rounded-full px-3 text-[13px] text-grafite hover:bg-papel hover:text-tinta"
           >
-            <RotateCcw className="h-5 w-5" />
+            <RotateCcw className="h-4 w-4" />
             Refazer
           </Button>
           <Button
             type="button"
             onClick={limparConversa}
             disabled={loading || mensagens.length === 0}
-            className="h-16 flex-col gap-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] uppercase tracking-wide"
+            variant="ghost"
+            className="h-10 gap-1.5 rounded-full px-3 text-[13px] text-grafite hover:bg-rose-50 hover:text-rose-700"
           >
-            <Trash2 className="h-5 w-5" />
+            <Trash2 className="h-4 w-4" />
             Apagar
           </Button>
         </div>

@@ -57,7 +57,8 @@ export default function Dashboard() {
 
   const agendaHoje = useMemo(() => {
     return inspecoes
-      .filter(i => isSameDay(new Date(i.data), new Date()) && i.status !== 'arquivado')
+      // Só compromisso em aberto: vistoria de roteiro e o que já foi feito não contam.
+      .filter(i => isSameDay(new Date(i.data), new Date()) && i.status !== 'arquivado' && i.status !== 'concluido' && i.status !== 'cancelada' && !i.checklistData && !i.deleted)
       .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime())
   }, [inspecoes])
 

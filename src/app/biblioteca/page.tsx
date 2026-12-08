@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect, useRef, useCallback, Suspense } from "react"
+import { ListaNormas, MaisConsultados } from "@/components/biblioteca/lista-normas"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   Search,
@@ -623,15 +624,37 @@ function BibliotecaJuridicaConteudo() {
     )
   }
 
-  return (
-    <div className="flex-1 bg-[#F5F2EA]">
-      <DocfacilTopbar
-        title="Biblioteca Jurídica"
-        subtitle={isRoot ? (selectedMunicipioForRoot || "Todos os municípios") : "Legislação e normas aplicáveis"}
-        actions={isRoot ? (
-          <Popover open={municipioPickerOpen} onOpenChange={setMunicipioPickerOpen}>
+  // Cor de cada categoria — tons sóbrios, ancorados no petróleo e no
+  // dourado oficiais; servem de fundo leve do ladrilho e da faixa da pasta.
+  const temaCor: Record<Tema, string> = {
+    'Normas Gerais e Institucionais': '#0E4A44',
+    'Alimentos e Bebidas': '#1F7A5C',
+    'Farmácias e Medicamentos': '#2F6690',
+    'Laboratórios e Serviços de Diagnóstico': '#2B7A8C',
+    'Serviços de Saúde (Assistência)': '#6B4C80',
+    'Cosméticos, Perfumaria, Higiene e Saneantes': '#A34E6E',
+    'Produtos e Equipamentos para Saúde': '#3D5A73',
+    'Estética, Beleza e Bem-estar': '#B0577E',
+    'Educação Infantil': '#C2853A',
+    'Hospedagem e Turismo': '#9C7A3C',
+    'Serviços Funerários': '#5E5A55',
+    'Saneamento, Resíduos e Meio Ambiente': '#3F7D3A',
+    'Produtos Agropecuários e Veterinária': '#7A6A2E',
+    'Controle de Pragas e Desinfestação': '#8C5A2E',
+    'Radiação Ionizante e Produtos Químicos de Uso em Saúde': '#B5862A',
+  };
+
+  // Sugestões da busca: termos que o fiscal mais procura em campo.
+  const SUGESTOES = ["Boas práticas", "Licença sanitária", "Código de Saúde", "Infrações", "Odontologia"];
+
+  const emojiDoTema = (t: string) => temaEmoji[t as Tema] || "📄";
+  const pastaAberta = selectedTema as string | null;
+  const temasComDocs = TEMA_ORDER.filter((t) => (docsByTema[t]?.length || 0) > 0);
+
+  const seletorMunicipio = isRoot ? (
+    <Popover open={municipioPickerOpen} onOpenChange={setMunicipioPickerOpen}>
             <PopoverTrigger asChild>
-              <button className="flex items-center gap-1.5 text-xs font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors">
+              <button className="flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1.5 text-xs font-medium text-white ring-1 ring-white/20 hover:bg-white/20 transition-colors">
                 <Building2 className="h-3.5 w-3.5" />
                 {selectedMunicipioForRoot || "Selecionar município"}
                 <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />
@@ -670,141 +693,147 @@ function BibliotecaJuridicaConteudo() {
               </Command>
             </PopoverContent>
           </Popover>
-        ) : undefined}
-      />
+  ) : null;
 
-      <div className="max-w-6xl mx-auto w-full p-4 sm:p-8 space-y-8 pb-40">
-      <div className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A39D8C]" />
-          <Input
-              placeholder="Pesquise por tema ou palavra-chave..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10 rounded-md border-[#E4DFD1] bg-white text-sm"
+  return (
+    <div className="flex-1">
+      <div className="max-w-6xl mx-auto w-full space-y-8 pb-32">
+
+      {/* CABEÇALHO — petróleo oficial, título em serifa e a busca em destaque. */}
+      <section className="relative overflow-hidden rounded-2xl bg-petroleo px-5 pb-7 pt-7 text-white shadow-flutuante sm:px-10 sm:pb-10 sm:pt-9">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_120%_at_100%_0%,rgba(255,255,255,0.12),transparent_60%)]" />
+        <span aria-hidden className="pointer-events-none absolute -right-4 -top-16 select-none font-serif text-[15rem] leading-none text-white/[0.07] sm:-top-20 sm:text-[19rem]">§</span>
+
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8D9B0]">Legislação sanitária</p>
+            <h1 className="mt-1.5 font-serif text-[2rem] leading-tight sm:text-[2.6rem]">Biblioteca</h1>
+            <div className="mt-2 h-[2px] w-12 rounded-full bg-dourado" />
+          </div>
+          {seletorMunicipio}
+        </div>
+
+        <div className="relative mt-6 max-w-2xl">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-petroleo" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Busque por número, assunto ou palavra — ex.: RDC 216, açougue"
+            className="h-14 w-full rounded-xl border-0 bg-white pl-12 pr-4 text-[15px] text-tinta shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] outline-none placeholder:text-pedra focus:ring-4 focus:ring-dourado/50"
           />
         </div>
 
-        {!isSearching && selectedTema && (
-          <button
-            type="button"
-            onClick={() => setSelectedTema(null)}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Todas as pastas
-          </button>
-        )}
-      </div>
+        <div className="relative mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-white/60">Sugestões:</span>
+          {SUGESTOES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSearch(s)}
+              className="rounded-full bg-white/[0.12] px-3 py-1 text-xs text-white/90 ring-1 ring-white/15 transition-colors hover:bg-white/20"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {error && (
-        <div className="col-span-full py-16 flex flex-col items-center justify-center text-center gap-4 bg-rose-50 border border-rose-200 rounded-lg">
-            <h3 className="text-sm font-semibold text-rose-800">⚠️ Erro 404: Arquivo Não Encontrado</h3>
-            <p className="font-mono text-xs text-rose-700 bg-rose-100 p-3 rounded-md max-w-3xl">{error}</p>
-            <div className="text-left mt-2 p-5 bg-stone-900 text-white rounded-lg max-w-3xl w-full">
-              <p className="font-mono text-xs text-stone-300"><span className="text-yellow-400">COMO RESOLVER:</span><br/>O servidor não encontrou um arquivo essencial. Garanta que sua estrutura de pastas seja esta:</p>
-              <pre className="mt-3 text-xs text-stone-400 bg-stone-950 p-3 rounded-md overflow-x-auto">
-                {`SeuProjeto/
-└── public/
-    ├── documentos-biblioteca/
-    │   ├── manifest.json  <-- O erro provavelmente está aqui
-    │   └── seu-arquivo.pdf
-    └── pdf.worker.min.js`}
-              </pre>
-            </div>
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
+          <p className="font-semibold">Não foi possível carregar o acervo.</p>
+          <p className="mt-1 font-mono text-xs">{error}</p>
         </div>
       )}
 
       {loading ? (
-          <div className="py-32 flex flex-col items-center justify-center gap-4">
-              <Loader2 className="h-6 w-6 animate-spin text-[#0E4A44]" />
-              <p className="text-sm text-[#6B6659]">{loadingMessage}</p>
+          <div className="py-24 flex flex-col items-center justify-center gap-4">
+              <Loader2 className="h-6 w-6 animate-spin text-petroleo" />
+              <p className="text-sm text-grafite">{loadingMessage}</p>
           </div>
-      ) : !isSearching && selectedTema === null ? (
-          <div className="bg-white border border-[#E4DFD1] rounded-lg divide-y divide-[#F1EEE4] overflow-hidden shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
-            {TEMA_ORDER.map((tema) => {
-                const count = docsByTema[tema]?.length || 0;
-                const palette = paletteByGroup[tema];
-                const vazio = count === 0;
-                return (
-                  <button
-                    key={tema}
-                    type="button"
-                    disabled={vazio}
-                    onClick={() => setSelectedTema(tema)}
-                    className={cn(
-                      "group w-full flex items-center justify-between gap-4 px-4 py-3.5 text-left transition-all duration-200",
-                      vazio ? "opacity-50 cursor-not-allowed" : cn("hover:bg-[#FAF8F3]", `bg-gradient-to-r ${palette.glow}`)
-                    )}
-                  >
-                    <div className="min-w-0 flex-1 flex items-center gap-4">
-                      <div className={cn("h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200", !vazio && "group-hover:scale-[1.02]", vazio ? "bg-[#EDE9DB]" : palette.icon)}>
-                        <span className={cn("text-[22px] leading-none", vazio && "opacity-40")} role="img" aria-hidden="true">{temaEmoji[tema]}</span>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-serif text-[15px] text-[#262420] leading-snug">{tema}</p>
-                        <span className={cn("inline-block mt-1 text-[11px] font-semibold rounded-md px-2 py-0.5", vazio ? "bg-[#EDE9DB] text-[#A39D8C]" : palette.badge)}>
-                          {count} {count === 1 ? 'documento' : 'documentos'}
-                        </span>
-                      </div>
-                    </div>
-                    {!vazio && <ChevronRight className="h-4 w-4 text-[#C9C2AC] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />}
-                  </button>
-                );
-            })}
+      ) : isSearching ? (
+          // Busca: procura em tudo, ignora a categoria.
+          <ListaNormas docs={filteredResults} temas={TEMA_ORDER} emojiDoTema={emojiDoTema} onAbrir={(d) => setViewingDoc(d)} />
+      ) : pastaAberta ? (
+          <div className="space-y-6">
+            <button
+              type="button"
+              onClick={() => setSelectedTema(null)}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-grafite hover:text-petroleo transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" /> Todas as categorias
+            </button>
+            {pastaAberta === 'todos' ? (
+              <h2 className="font-serif text-2xl text-tinta">Todos os documentos</h2>
+            ) : (
+              <div
+                className="flex items-center gap-4 rounded-2xl px-5 py-4"
+                style={{ backgroundColor: `${temaCor[pastaAberta as Tema] || '#0E4A44'}14` }}
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-folha">
+                  <span className="text-[30px] leading-none" aria-hidden>{emojiDoTema(pastaAberta)}</span>
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-serif text-2xl leading-tight text-tinta">{pastaAberta}</h2>
+                  <p className="text-sm text-grafite">{docsByTema[pastaAberta as Tema]?.length || 0} documentos</p>
+                </div>
+              </div>
+            )}
+            <ListaNormas
+              docs={pastaAberta === 'todos' ? documents : (docsByTema[pastaAberta as Tema] || [])}
+              temas={TEMA_ORDER}
+              emojiDoTema={emojiDoTema}
+              mostrarTema={pastaAberta === 'todos'}
+              onAbrir={(d) => setViewingDoc(d)}
+            />
           </div>
       ) : (
-          <div className="space-y-8">
-            {groupedResults.map((group) => {
-                const palette = paletteByGroup[group.nome] ?? paletteByGroup['Normas Gerais e Institucionais'];
-                return (
-                  <div key={group.nome} className="space-y-2">
-                    <h2 className={cn("flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide", palette.badge)}>{group.nome}</h2>
-                    <div className="bg-white border border-[#E4DFD1] rounded-lg divide-y divide-[#F1EEE4] overflow-hidden shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
-                        {group.docs.map((doc) => {
-                            const subjectEmoji = getSubjectEmoji(doc);
-                            return (
-                              <button
-                                  key={doc.id}
-                                  type="button"
-                                  onClick={() => setViewingDoc(doc)}
-                                  className={cn(
-                                      "group flex items-center justify-between gap-4 px-4 py-3 text-left transition-all duration-200 hover:bg-[#F5F5F4] hover:shadow-[0_2px_8px_rgba(38,36,32,0.02)]",
-                                      `bg-gradient-to-r ${palette.glow}`
-                                  )}
-                              >
-                                  <div className="min-w-0 flex-1 flex items-center gap-4">
-                                      <div className={cn("h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200", palette.icon)}>
-                                          <span className="text-[22px] leading-none" role="img" aria-hidden="true">{subjectEmoji}</span>
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                          <p className="font-serif text-[15px] text-[#262420] leading-snug line-clamp-2">{doc.titulo}</p>
-                                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                                              <span className={cn("text-[11px] font-semibold rounded-md px-2 py-0.5", palette.badge)}>{doc.esfera}</span>
-                                              <span className={cn("text-[11px] rounded-md px-2 py-0.5 font-medium", palette.chip)}>{doc.categoria}</span>
-                                          </div>
-                                      </div>
-                                  </div>
-                                  <Search className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform duration-200 group-hover:translate-x-0.5" />
-                              </button>
-                            );
-                        })}
-                    </div>
-                  </div>
-                );
-            })}
+          <div className="space-y-9">
+            <MaisConsultados docs={documents} emojiDoTema={emojiDoTema} onAbrir={(d) => setViewingDoc(d)} />
 
-            {groupedResults.length === 0 && !loading && !error && (
-                <div className="py-32 flex flex-col items-center justify-center">
-                    <Button
-                      onClick={() => { setSearch(""); setSelectedTema(null); }}
-                      variant="outline"
-                      size="sm"
-                      className="h-9 rounded-md px-4 text-xs font-medium border-[#E4DFD1] bg-white text-[#0E4A44] hover:bg-[#E4EEEC]"
+            <section>
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="text-[13px] font-semibold text-grafite">Categorias</h2>
+                <span className="text-xs text-pedra">{documents.length} documentos no acervo</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {temasComDocs.map((tema) => {
+                  const cor = temaCor[tema];
+                  const n = docsByTema[tema].length;
+                  return (
+                    <button
+                      key={tema}
+                      type="button"
+                      onClick={() => setSelectedTema(tema)}
+                      className="group relative flex min-h-[8.5rem] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-flutuante"
+                      style={{ backgroundColor: `${cor}12`, borderColor: `${cor}2E` }}
                     >
-                        Limpar Filtros
-                    </Button>
-                </div>
-            )}
+                      <span className="pointer-events-none absolute -bottom-6 -right-6 h-24 w-24 rounded-full opacity-60 transition-transform duration-300 group-hover:scale-125" style={{ backgroundColor: `${cor}14` }} />
+                      <span className="relative flex items-start justify-between gap-2">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-folha">
+                          <span className="text-[26px] leading-none" aria-hidden>{temaEmoji[tema]}</span>
+                        </span>
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white" style={{ backgroundColor: cor }}>{n}</span>
+                      </span>
+                      <span className="relative mt-3 block font-serif text-[15px] leading-snug text-tinta sm:text-base">{tema}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setSelectedTema('todos' as Tema)}
+                  className="group flex min-h-[8.5rem] flex-col justify-between rounded-2xl bg-petroleo p-4 text-left text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-flutuante"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+                    <span className="text-[26px] leading-none" aria-hidden>📚</span>
+                  </span>
+                  <span className="mt-3 flex items-center justify-between gap-2">
+                    <span className="font-serif text-base">Ver todos</span>
+                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+              </div>
+            </section>
           </div>
       )}
       </div>

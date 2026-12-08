@@ -122,6 +122,13 @@ export default function AgendamentosPage() {
    *  da Programação ou o compromisso comum. */
   const abrir = useCallback((insp: Inspecao) => {
     if (insp.origemHref) { router.push(insp.origemHref); return; }
+    // Vistoria de roteiro abre no roteiro — no formulário de compromisso,
+    // salvar sobrescreveria título, data e situação da vistoria.
+    const roteiroId = (insp as any).checklistData?.roteiroId;
+    if (insp.checklistData) {
+      if (roteiroId) router.push(`/roteiros/${roteiroId}?inspecaoId=${insp.id}`);
+      return;
+    }
     if (ehProgramacao(insp)) { router.push(`/agenda/programacao?abrir=${insp.id}`); return; }
     setEditingInspecao(insp);
     setIsDialogOpen(true);
@@ -334,6 +341,8 @@ export default function AgendamentosPage() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="0">Na hora marcada</SelectItem>
+                    {/* 10 min: opção antiga — compromissos gravados com ela precisam aparecer. */}
+                    <SelectItem value="10">10 minutos antes</SelectItem>
                     <SelectItem value="15">15 minutos antes</SelectItem>
                     <SelectItem value="30">30 minutos antes</SelectItem>
                     <SelectItem value="60">1 hora antes</SelectItem>

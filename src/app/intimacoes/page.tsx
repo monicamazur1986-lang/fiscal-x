@@ -70,5 +70,5 @@ export default function AutuacoesHubPage() {
     },
   ];
 
-  return <MenuHub cartoes={cartoes} />;
+  return <MenuHub titulo="Autuações" cartoes={cartoes} />;
 }

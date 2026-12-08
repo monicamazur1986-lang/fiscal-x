@@ -1,15 +1,6 @@
-"use client"
+import { redirect } from "next/navigation"
 
-import React from 'react';
-import { AppHeader } from '@/components/app-header'; // Importe o AppHeader se for usado aqui
-
+/** Endereço antigo: a legislação mora na Biblioteca. */
 export default function LegislacaoPage() {
-  return (
-    <>
-      {/* <AppHeader /> */} {/* Se você quiser o cabeçalho nesta página */}
-      <div>
-        <h1>Página de Legislação</h1>
-      </div>
-    </>
-  );
+  redirect("/biblioteca")
 }

@@ -53,7 +53,7 @@ export default function AgendaCapaPage() {
     const ini = startOfWeek(hoje, { weekStartsOn: 1 })
     const fim = endOfWeek(hoje, { weekStartsOn: 1 })
     const vivas = inspecoes.filter((i) => !i.deleted && i.status !== "arquivado" && i.status !== "cancelada")
-    const deHoje = vivas.filter((i) => isSameDay(i.data, hoje) && i.status !== "rascunho").length
+    const deHoje = vivas.filter((i) => isSameDay(i.data, hoje) && !i.checklistData && i.status !== "concluido").length
     const daSemana = vivas.filter((i) => i.tipoAgenda === "programacao" && i.status !== "concluido" && i.data >= ini && i.data <= fim).length
     const vencidos = [...prazosDeRelatorios(inspecoes), ...prazosDeAutuacoes(intimacoes), ...prazosDePas(processos)]
       .filter((p) => p.situacao === "vencido").length

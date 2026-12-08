@@ -34,7 +34,7 @@ export default function RoteirosHubPage() {
   const cartoes: CartaoHub[] = [
     {
       href: "/roteiros/nova-inspecao",
-      label: "Roteiros",
+      label: "Nova Inspeção",
       descricao: "Escolha o roteiro da atividade e comece a vistoria.",
       icon: ClipboardList,
       emoji: "📋",
@@ -70,5 +70,5 @@ export default function RoteirosHubPage() {
     },
   ];
 
-  return <MenuHub cartoes={cartoes} />;
+  return <MenuHub titulo="Roteiros de inspeção" cartoes={cartoes} />;
 }

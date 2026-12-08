@@ -27,9 +27,27 @@ const DATASET_EMOJI: Record<string, string> = {
   tabaco: "🚬",
 };
 
-function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
+// Cor de cada base — tons sóbrios, mesma família das categorias da Biblioteca.
+const DATASET_COR: Record<string, string> = {
+  empresas: "#0E4A44",
+  'produtos-saude': "#2F6690",
+  medicamentos: "#3D5A73",
+  saneantes: "#2B7A8C",
+  alimentos: "#1F7A5C",
+  cosmeticos: "#B0577E",
+  'ensaios-clinicos': "#6B4C80",
+  cannabis: "#3F7D3A",
+  tabaco: "#8C5A2E",
+};
+
+function DatasetPanel({ dataset, query, setQuery, gatilho }: {
+  dataset: AnvisaDataset
+  query: string
+  setQuery: (v: string) => void
+  /** Muda a cada clique em "Buscar" no cabeçalho. */
+  gatilho: number
+}) {
   const { toast } = useToast()
-  const [query, setQuery] = useState("")
   const [isSearching, setIsSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [rows, setRows] = useState<Record<string, string>[]>([])
@@ -42,6 +60,12 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
   useEffect(() => {
     getAnvisaSyncMeta(dataset.key).then(setSyncMeta).catch(() => setSyncMeta(null));
   }, [dataset.key]);
+
+  // A busca é disparada pelo campo do cabeçalho.
+  useEffect(() => {
+    if (gatilho > 0) handleSearch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gatilho]);
 
   const handleSearch = async () => {
     if (!query.trim()) return;
@@ -69,8 +93,6 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-[#6B6659]">{dataset.description}</p>
-
       {/* A data dos dados é informação de trabalho, não rodapé: o fiscal
           precisa saber de quando é a base antes de concluir que um produto
           não tem registro. */}
@@ -95,21 +117,6 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
           </span>
         </div>
       )}
-
-      <div className="space-y-3">
-        <div className="flex gap-2">
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={dataset.searchPlaceholder}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
-            className="h-12 rounded-xl border-2 border-primary/30 bg-primary/5 text-[#262420] font-medium placeholder:text-[#6B6659] focus:border-primary/60 focus:bg-white transition-colors"
-          />
-          <Button onClick={handleSearch} disabled={!query.trim() || isSearching} className="h-12 px-6 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold uppercase text-[11px] gap-2 shadow-md shrink-0">
-            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Buscar
-          </Button>
-        </div>
-      </div>
 
       {/* NADA ENCONTRADO — e o que isso quer dizer.
           Este aviso existe por um motivo jurídico, não estético: "não
@@ -180,73 +187,94 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
 export default function ConsultaAnvisaPage() {
   const [activeTab, setActiveTab] = useState(ANVISA_DATASETS[0].key);
   const activeDataset = ANVISA_DATASETS.find((dataset) => dataset.key === activeTab) ?? ANVISA_DATASETS[0];
+  const [query, setQuery] = useState("");
+  const [gatilho, setGatilho] = useState(0);
+  const cor = DATASET_COR[activeDataset.key] || "#0E4A44";
+
+  const buscar = () => { if (query.trim()) setGatilho((n) => n + 1); };
 
   return (
-    <div className="max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6 pb-40">
-      <header className="flex flex-wrap items-center gap-4 bg-white p-4 md:p-6 rounded-xl border border-[#E4DFD1] shadow-sm">
-        <div className="h-14 w-14 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#2F66681A' }}>
-          <span className="text-[28px] leading-none" role="img" aria-hidden="true">🏛️</span>
+    <div className="max-w-6xl mx-auto w-full space-y-6 pb-40">
+      {/* CABEÇALHO — petróleo, busca em destaque, bases como botões. */}
+      <section className="relative overflow-hidden rounded-2xl bg-petroleo px-5 pb-6 pt-7 text-white shadow-flutuante sm:px-10 sm:pb-8 sm:pt-9">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_120%_at_100%_0%,rgba(255,255,255,0.12),transparent_60%)]" />
+        <span aria-hidden className="pointer-events-none absolute -right-6 -top-14 select-none font-serif text-[14rem] leading-none text-white/[0.07] sm:-top-20 sm:text-[18rem]">®</span>
+
+        <div className="relative">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8D9B0]">Regularização na ANVISA</p>
+          <h1 className="mt-1.5 font-serif text-[2rem] leading-tight sm:text-[2.6rem]">Consulta ANVISA</h1>
+          <div className="mt-2 h-[2px] w-12 rounded-full bg-dourado" />
         </div>
-        <div>
-          <h1 className="font-serif text-xl md:text-2xl font-bold text-[#262420] leading-tight">Consulta ANVISA</h1>
-          <p className="text-xs font-bold text-[#A39D8C] mt-0.5">Empresas (AFE) e produtos regularizados</p>
-        </div>
-      </header>
 
-      <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-50 border border-blue-100 text-blue-700">
-        <Info className="h-4 w-4 shrink-0 mt-0.5" />
-        <p className="text-xs leading-relaxed">
-          Os dados vêm dos arquivos públicos da ANVISA (<span className="font-mono">dados.anvisa.gov.br</span>), sincronizados periodicamente para um índice próprio — a busca aqui é instantânea, sem precisar baixar nem carregar arquivo nenhum.
-        </p>
-      </div>
-
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-[#E4DFD1] shadow-sm">
-        <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="rounded-xl border border-[#E4DFD1] bg-[#FAF8F3] p-2">
-            <div className="mb-2 flex items-center justify-between gap-2 px-2 pt-1">
-              <p className="text-xs font-semibold text-[#A39D8C]">Objeto da pesquisa</p>
-              <span className="rounded-full bg-[#E4EEEC] px-2 py-1 text-[11px] font-bold text-[#0E4A44]">
-                {activeDataset.label}
-              </span>
-            </div>
-
-            <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1 custom-scrollbar">
-              {ANVISA_DATASETS.map(ds => {
-                const selected = activeTab === ds.key;
-
-                return (
-                  <button
-                    key={ds.key}
-                    type="button"
-                    onClick={() => setActiveTab(ds.key)}
-                    className={cn(
-                      "w-full flex items-start gap-3 rounded-xl border px-3 py-3 text-left transition-all",
-                      selected
-                        ? "border-[#0E4A44]/40 bg-white shadow-sm"
-                        : "border-transparent bg-transparent hover:border-[#E4DFD1] hover:bg-white/60"
-                    )}
+        {/* Bases. */}
+        <div className="relative mt-6">
+          <p className="mb-2 text-xs text-white/60">O que você quer consultar?</p>
+          <div className="flex flex-wrap gap-2">
+            {ANVISA_DATASETS.map((ds) => {
+              const ativo = activeTab === ds.key;
+              return (
+                <button
+                  key={ds.key}
+                  type="button"
+                  onClick={() => setActiveTab(ds.key)}
+                  aria-pressed={ativo}
+                  className={cn(
+                    "inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-4 text-[13px] font-medium transition-all",
+                    ativo
+                      ? "bg-white text-tinta shadow-[0_8px_20px_-10px_rgba(0,0,0,0.55)]"
+                      : "bg-white/[0.08] text-white/90 ring-1 ring-white/15 hover:bg-white/[0.15]"
+                  )}
+                >
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-full"
+                    style={{ backgroundColor: ativo ? `${DATASET_COR[ds.key] || "#0E4A44"}1F` : "rgba(255,255,255,0.12)" }}
                   >
-                    <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: selected ? '#0E4A441A' : '#A39D8C1A' }}>
-                      <span className="text-[18px] leading-none" role="img" aria-hidden="true">{DATASET_EMOJI[ds.key] || "📄"}</span>
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-semibold text-[#262420]">
-                        {ds.label}
-                      </span>
-                      <p className="mt-1 text-[10px] leading-relaxed text-[#6B6659]">
-                        {ds.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
-
-          <div className="min-w-0 rounded-xl border border-[#E4DFD1] bg-[#FAF8F3]/60 p-3 md:p-5">
-            <DatasetPanel dataset={activeDataset} />
+                    <span className="text-[15px] leading-none" aria-hidden>{DATASET_EMOJI[ds.key] || "📄"}</span>
+                  </span>
+                  {ds.label}
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {/* Busca. */}
+        <div className="relative mt-5 flex max-w-3xl gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: cor }} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") buscar(); }}
+              placeholder={activeDataset.searchPlaceholder}
+              className="h-14 w-full rounded-xl border-0 bg-white pl-12 pr-4 text-[15px] text-tinta shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] outline-none placeholder:text-pedra focus:ring-4 focus:ring-dourado/50"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={buscar}
+            disabled={!query.trim()}
+            className="h-14 shrink-0 rounded-xl bg-dourado px-5 text-[15px] font-semibold text-tinta shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] transition-colors hover:brightness-105 disabled:opacity-60 sm:px-7"
+          >
+            Buscar
+          </button>
+        </div>
+        <p className="relative mt-3 max-w-3xl text-xs leading-relaxed text-white/65">{activeDataset.description}</p>
+      </section>
+
+      {/* Resultados. A chave reinicia o painel ao trocar de base. */}
+      <div className="rounded-2xl border bg-white p-4 shadow-folha sm:p-6" style={{ borderColor: `${cor}2E` }}>
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${cor}17` }}>
+            <span className="text-[22px] leading-none" aria-hidden>{DATASET_EMOJI[activeDataset.key] || "📄"}</span>
+          </span>
+          <div>
+            <h2 className="font-serif text-xl leading-tight text-tinta">{activeDataset.label}</h2>
+            <p className="text-xs text-pedra">Dados públicos da ANVISA (dados.anvisa.gov.br), num índice próprio — busca instantânea.</p>
+          </div>
+        </div>
+        <DatasetPanel key={activeDataset.key} dataset={activeDataset} query={query} setQuery={setQuery} gatilho={gatilho} />
       </div>
     </div>
   );

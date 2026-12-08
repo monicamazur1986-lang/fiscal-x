@@ -98,6 +98,9 @@ export function AgendaCalendar({ events, date, onNavigateDate, onSelectSlot, onS
         onSelectSlot={onSelectSlot}
         onSelectEvent={onSelectEvent}
         onEventDrop={onEventDrop}
+        // Só compromisso e programação se arrastam: a data de uma vistoria é
+        // a da inspeção, e a de um lembrete de prazo vem do processo.
+        draggableAccessor={(e) => !e.resource.checklistData && !e.resource.origemHref}
         style={{ height: '100%' }}
         components={{ toolbar: CustomToolbar }}
         eventPropGetter={(event) => {
