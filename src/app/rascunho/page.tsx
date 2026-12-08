@@ -27,7 +27,7 @@ export default function RascunhoPage() {
                 </div>
                 <div className="min-w-0">
                     <h1 className="font-serif text-2xl sm:text-3xl text-[#262420] leading-tight">Fiscal AI</h1>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#A39D8C]">
+                    <p className="text-xs font-bold text-[#A39D8C]">
                         Assistente inteligente da legislação sanitária
                     </p>
                 </div>
@@ -36,7 +36,7 @@ export default function RascunhoPage() {
             <Tabs defaultValue="gerar" className="w-full">
                 {/* Aba ativa em cheio na cor do sistema: no print anterior as duas
                     ficavam quase iguais e não dava pra saber onde se estava. */}
-                <TabsList className="grid w-full max-w-lg grid-cols-2 h-auto bg-white border border-[#E4DFD1] rounded-2xl p-1.5 gap-1.5 shadow-sm">
+                <TabsList className="grid w-full max-w-lg grid-cols-2 h-auto bg-white border border-[#E4DFD1] rounded-xl p-1.5 gap-1.5 shadow-sm">
                     <TabsTrigger
                         value="gerar"
                         className="gap-2 rounded-xl px-3 py-2.5 text-[12px] font-black uppercase tracking-wide text-[#6B6659] transition-colors hover:bg-[#F1EEE4] data-[state=active]:bg-[#0E4A44] data-[state=active]:text-white data-[state=active]:shadow-sm"

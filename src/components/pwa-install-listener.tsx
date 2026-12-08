@@ -41,12 +41,12 @@ export function PwaInstallListener() {
   };
 
   return (
-    <div className="no-print fixed bottom-3 left-3 z-[100] flex items-center gap-2 bg-white border border-zinc-200 rounded-2xl shadow-lg p-2 pl-4">
-      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Instalar como app?</span>
-      <Button type="button" size="sm" onClick={handleInstall} className="h-9 px-3 rounded-xl gap-1.5 bg-primary text-white text-[9px] font-black uppercase tracking-widest">
+    <div className="no-print fixed bottom-3 left-3 z-[100] flex items-center gap-2 bg-white border border-stone-200 rounded-xl shadow-lg p-2 pl-4">
+      <span className="text-xs font-semibold text-stone-600">Instalar como app?</span>
+      <Button type="button" size="sm" onClick={handleInstall} className="h-9 px-3 rounded-xl gap-1.5 bg-primary text-white text-sm font-semibold">
         <Download className="h-3.5 w-3.5" /> Instalar
       </Button>
-      <button type="button" onClick={() => setDismissed(true)} className="h-9 w-9 flex items-center justify-center text-zinc-300 hover:text-zinc-500">
+      <button type="button" onClick={() => setDismissed(true)} className="h-9 w-9 flex items-center justify-center text-stone-300 hover:text-stone-500">
         <X className="h-4 w-4" />
       </button>
     </div>

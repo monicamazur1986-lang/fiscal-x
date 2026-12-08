@@ -202,89 +202,151 @@ function dividirBlocoPorLinha(el: HTMLElement, alturaDisponivelPx: number): { an
 }
 
 /**
- * Corta UM bloco (seção inteira) em pedaços pequenos o bastante para caber
- * em qualquer página, cortando sempre numa borda de linha. Trabalha numa
- * cópia isolada, fora da tela — nunca no documento real, que continua
- * editável por trás da geração do PDF.
+ * Área de trabalho fora do documento real, com o MESMO contexto de estilo da
+ * folha (.document-paper: fonte Times, quebra de palavra) mas sem margem nem
+ * largura A4 — sem isto o texto era medido na fonte padrão da página, mais
+ * larga, e o corte por linha caía no lugar errado.
+ *
+ * `visivel`: caretRangeFromPoint só acha texto sob coordenadas realmente
+ * visíveis na janela, então a bancada de CORTE fica no canto da tela com
+ * opacidade quase zero; a de MEDIÇÃO pode ficar fora da tela.
  */
-function dividirBlocoEmPaginas(original: HTMLElement, larguraReferenciaPx: number, janelaDeCortePx: number): HTMLElement[] | null {
-  const bancada = document.createElement('div');
-  bancada.style.position = 'fixed';
-  // PRECISA estar dentro da janela visível (não em left:-99999px como o
-  // resto da geração de PDF usa) — caretRangeFromPoint só encontra posição
-  // de texto sob coordenadas de tela REALMENTE visíveis; fora da janela ele
-  // simplesmente não acha nada, e a divisão falha silenciosamente. Opacidade
-  // quase zero mantém isto imperceptível; z-index alto evita que outro
-  // elemento da própria página "tampe" o ponto que estamos testando.
-  bancada.style.top = '0';
-  bancada.style.left = '0';
-  bancada.style.zIndex = '999999';
-  bancada.style.opacity = '0.0001';
-  bancada.style.width = `${larguraReferenciaPx}px`;
-  document.body.appendChild(bancada);
+function criarBancada(larguraPx: number, visivel: boolean): HTMLDivElement {
+  const b = document.createElement('div');
+  b.className = 'document-paper';
+  Object.assign(b.style, {
+    position: 'fixed', top: '0', left: visivel ? '0' : '-99999px',
+    width: `${larguraPx}px`, minWidth: '0', padding: '0', margin: '0',
+    boxShadow: 'none', borderRadius: '0', zIndex: '999999',
+    opacity: visivel ? '0.0001' : '1', pointerEvents: 'none',
+  } as Partial<CSSStyleDeclaration>);
+  document.body.appendChild(b);
+  return b;
+}
 
+/**
+ * Divide UM bloco em duas partes: a primeira com no máximo
+ * `alturaPrimeiraPx` (o espaço que sobra na folha atual), cortando numa
+ * borda de linha; a segunda com o resto. Mesma bancada de dividirBlocoEmPaginas.
+ */
+function dividirBlocoEmDuas(original: HTMLElement, larguraReferenciaPx: number, alturaPrimeiraPx: number): [HTMLElement, HTMLElement] | null {
+  const bancada = criarBancada(larguraReferenciaPx, true);
+  // Sobe a bancada para a linha de corte cair no meio da janela: numa tela
+  // baixa (celular) um corte perto do fim da folha ficaria abaixo da área
+  // visível, onde caretRangeFromPoint não enxerga texto.
+  bancada.style.top = `${Math.min(0, Math.round(window.innerHeight / 2 - alturaPrimeiraPx))}px`;
   try {
-    const restante = original.cloneNode(true) as HTMLElement;
-    restante.style.marginTop = '0';
-    bancada.appendChild(restante);
-
-    const pedacos: HTMLElement[] = [];
-    let guarda = 0;
-    // Limite de segurança: um bloco sem nenhuma linha detectável (ex.: uma
-    // imagem isolada maior que a página) nunca converge — sem o guarda, o
-    // laço rodaria para sempre em vez de desistir e manter o comportamento
-    // antigo (folha sob medida, ver "precisaPaginaAlta" em renderDocumentIntoPdf).
-    while (restante.offsetHeight > janelaDeCortePx && guarda < 60) {
-      guarda++;
-      const corte = dividirBlocoPorLinha(restante, janelaDeCortePx);
-      if (!corte) break;
-
-      const parte = restante.cloneNode(false) as HTMLElement;
-      parte.innerHTML = corte.antes;
-      pedacos.push(parte);
-
-      restante.innerHTML = corte.depois;
-    }
-    pedacos.push(restante.cloneNode(true) as HTMLElement);
-
-    return pedacos.length > 1 ? pedacos : null;
+    const copia = original.cloneNode(true) as HTMLElement;
+    copia.style.marginTop = '0';
+    bancada.appendChild(copia);
+    const corte = dividirBlocoPorLinha(copia, alturaPrimeiraPx);
+    if (!corte) return null;
+    const primeira = copia.cloneNode(false) as HTMLElement;
+    primeira.innerHTML = corte.antes;
+    const resto = copia.cloneNode(false) as HTMLElement;
+    resto.innerHTML = corte.depois;
+    // A parte que continua na folha seguinte não abre com borda de cima
+    // duplicada nem com margem — é continuação da mesma caixa.
+    resto.setAttribute('data-pdf-continuacao', '');
+    // Confere: o corte por coordenada pode errar por uma linha em fontes
+    // atípicas; se a primeira parte não couber, desiste (o bloco vai inteiro).
+    bancada.innerHTML = '';
+    bancada.appendChild(primeira);
+    const cabe = primeira.offsetHeight <= alturaPrimeiraPx + 1;
+    bancada.innerHTML = '';
+    return cabe ? [primeira, resto] : null;
   } finally {
     bancada.remove();
   }
 }
 
 /**
- * QUEBRA DE PÁGINA POR LINHA.
- *
- * `computePageGroups` só decide para qual página um bloco INTEIRO vai — nunca
- * olha pra dentro dele. Um relato de fatos mais longo que uma página cheia
- * (comum em autos de infração com narrativa extensa) não tinha pra onde ir:
- * ficava sozinho na própria página e, mesmo assim, estourava — daí a folha
- * "sob medida" (ver `precisaPaginaAlta`), que evita cortar texto às custas de
- * gerar uma página fora do tamanho A4 padrão.
- *
- * Aqui, ANTES de agrupar, qualquer bloco maior que a maior janela disponível
- * é dividido em pedaços do tamanho da MENOR janela (a da 1ª página, mais
- * apertada) — pequenos o bastante pra caber em qualquer página — sempre numa
- * borda de linha. Os pedaços voltam a ser filhos comuns: o agrupador normal
- * decide onde cada um entra, inclusive juntando mais de um pedaço pequeno na
- * mesma página quando sobra espaço.
+ * Espaço mínimo que precisa sobrar na folha para valer dividir um bloco ali —
+ * abaixo disso o título da seção ficaria sozinho (ou com uma linha) no pé da
+ * página, o que é pior do que começar a seção na folha seguinte.
  */
-function expandirBlocosAltosDemais(
+const MINIMO_PARA_DIVIDIR_PT = 70;
+
+export type PedacoPaginado = { el: HTMLElement; indiceOriginal: number; continuacao: boolean };
+
+/**
+ * PAGINAÇÃO QUE PREENCHE A FOLHA.
+ *
+ * Igual a computePageGroups, com uma diferença: um bloco marcado com
+ * `data-pdf-divisivel` (texto corrido: fundamentação, relato, prazo) que não
+ * cabe no espaço que sobra não é mais empurrado INTEIRO para a folha
+ * seguinte — ele é cortado numa borda de linha, preenche o fim da folha atual
+ * e continua na próxima. Era isso que deixava meia página em branco antes de
+ * cada seção longa. Tabelas e assinaturas continuam indivisíveis.
+ *
+ * Usada pelo PDF e pela prévia na tela (intimacao-form.tsx), para as duas
+ * concordarem sobre o número de folhas.
+ */
+export function paginarPreenchendo(
   filhos: HTMLElement[],
-  larguraReferenciaPx: number,
   firstPageWindowPx: number,
-  continuationWindowPx: number
-): HTMLElement[] {
-  const janelaMaiorPx = Math.max(firstPageWindowPx, continuationWindowPx);
-  const janelaMenorPx = Math.min(firstPageWindowPx, continuationWindowPx);
-  const resultado: HTMLElement[] = [];
-  for (const filho of filhos) {
-    if (filho.offsetHeight <= janelaMaiorPx) { resultado.push(filho); continue; }
-    const pedacos = dividirBlocoEmPaginas(filho, larguraReferenciaPx, janelaMenorPx);
-    resultado.push(...(pedacos ?? [filho]));
+  continuationWindowPx: number,
+  larguraReferenciaPx: number,
+  pxPorPt: number
+): PedacoPaginado[][] {
+  // Partes criadas pelo corte não estão no documento; ficam aqui só para
+  // terem altura medível (elemento solto mede 0 e "caberia" em qualquer folha).
+  const medicao = criarBancada(larguraReferenciaPx, false);
+  try {
+  const paginas: PedacoPaginado[][] = [[]];
+  let usado = 0;
+  let margemBaseAnterior = 0;
+  const minimoPx = MINIMO_PARA_DIVIDIR_PT * pxPorPt;
+  const janela = () => (paginas.length === 1 ? firstPageWindowPx : continuationWindowPx);
+  const novaPagina = () => { paginas.push([]); usado = 0; margemBaseAnterior = 0; };
+
+  filhos.forEach((filho, indiceOriginal) => {
+    let atual: HTMLElement = filho;
+    let continuacao = false;
+    let guarda = 0;
+    while (guarda++ < 80) {
+      const abre = paginas[paginas.length - 1].length === 0;
+      const medida = alturaOcupada(atual, abre, margemBaseAnterior);
+      const sobra = janela() - usado;
+      if (medida.altura <= sobra) {
+        paginas[paginas.length - 1].push({ el: atual, indiceOriginal, continuacao });
+        usado += medida.altura;
+        margemBaseAnterior = medida.margemBase;
+        return;
+      }
+      // Divide texto corrido; qualquer outro bloco só se nem uma folha
+      // inteira o comporta (último recurso, como antes).
+      if (atual.hasAttribute('data-pdf-divisivel') || (abre && medida.altura > janela())) {
+        const topo = abre ? 0 : Math.max(0, (parseFloat(getComputedStyle(atual).marginTop) || 0) - margemBaseAnterior);
+        const espaco = sobra - topo;
+        if (espaco >= minimoPx) {
+          const partes = dividirBlocoEmDuas(atual, larguraReferenciaPx, espaco);
+          if (partes) {
+            medicao.appendChild(partes[0]);
+            medicao.appendChild(partes[1]);
+            paginas[paginas.length - 1].push({ el: partes[0], indiceOriginal, continuacao });
+            novaPagina();
+            atual = partes[1];
+            continuacao = true;
+            continue;
+          }
+        }
+      }
+      if (abre) {
+        // Abre a folha e mesmo assim não cabe nem se divide: vai assim mesmo
+        // (o desenho cria uma folha sob medida, nunca corta texto).
+        paginas[paginas.length - 1].push({ el: atual, indiceOriginal, continuacao });
+        usado += medida.altura;
+        margemBaseAnterior = medida.margemBase;
+        return;
+      }
+      novaPagina();
+    }
+  });
+  return paginas.filter(p => p.length > 0);
+  } finally {
+    medicao.remove();
   }
-  return resultado;
 }
 
 /**
@@ -376,8 +438,9 @@ export async function renderDocumentIntoPdf(
   const bodyChildren = Array.from(bodyContainer.children).filter(
     (el) => !el.hasAttribute('data-live-page-header')
   ) as HTMLElement[];
-  const bodyChildrenDivididos = expandirBlocosAltosDemais(bodyChildren, bodyContainer.offsetWidth, firstPageWindowPx, continuationWindowPx);
-  const pages = computePageGroups(bodyChildrenDivididos, firstPageWindowPx, continuationWindowPx);
+  const pxPorPt = pxPerMm * PT_PARA_MM;
+  const pages = paginarPreenchendo(bodyChildren, firstPageWindowPx, continuationWindowPx, bodyContainer.offsetWidth, pxPorPt)
+    .map(pagina => pagina.map(p => p.el));
 
   for (let i = 0; i < pages.length; i++) {
     const pageEl = document.createElement('div');

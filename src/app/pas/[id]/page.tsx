@@ -517,7 +517,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     instauracao: { rotulo: 'Instauração', texto: 'text-sky-700', barra: 'bg-sky-400', fundo: 'bg-sky-50' },
     instrucao: { rotulo: 'Instrução', texto: 'text-amber-700', barra: 'bg-amber-400', fundo: 'bg-amber-50' },
     julgamento: { rotulo: 'Julgamento', texto: 'text-violet-700', barra: 'bg-violet-400', fundo: 'bg-violet-50' },
-    posTip: { rotulo: 'Recursal / Arquivamento', texto: 'text-zinc-600', barra: 'bg-zinc-300', fundo: 'bg-zinc-50' },
+    posTip: { rotulo: 'Recursal / Arquivamento', texto: 'text-stone-600', barra: 'bg-stone-300', fundo: 'bg-stone-50' },
   };
 
   const etapasParaDownload = useMemo(() => {
@@ -733,7 +733,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         console.warn('PAS excluído, mas não foi possível liberar o Auto de Infração de origem:', e);
       }
       toast({ title: "Processo excluído" });
-      router.push('/pas');
+      router.replace('/pas');
     } catch (e) {
       console.error('Erro ao excluir o PAS:', e);
       toast({ variant: "destructive", title: "Erro ao excluir", description: descreverErro(e) });
@@ -900,11 +900,11 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   };
 
   if (loadingPas || loadingPecas) {
-    return <div className="min-h-screen bg-[#F5F2EA] flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#A39D8C]" /></div>;
+    return <div className="flex-1 bg-[#F5F2EA] flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#A39D8C]" /></div>;
   }
   if (!pas) {
     return (
-      <div className="min-h-screen bg-[#F5F2EA]">
+      <div className="flex-1 bg-[#F5F2EA]">
         <DocfacilTopbar title="PAS" backHref="/pas" />
         <p className="text-center text-sm text-[#6B6659] py-20">Processo não encontrado.</p>
       </div>
@@ -1571,7 +1571,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         destaque
         title={`PAS nº ${pas.numeroProcesso}`}
@@ -1588,7 +1588,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               type="button"
               onClick={() => { setNovoNumero(pas.numeroProcesso); setIsEditarNumeroOpen(true); }}
               title="Editar número do processo"
-              className="h-9 px-3 rounded-xl flex items-center gap-1.5 border border-[#0E4A44]/30 bg-white text-[#0E4A44] hover:bg-[#0E4A44] hover:text-white hover:border-[#0E4A44] transition-colors text-xs font-semibold shrink-0"
+              className="h-9 px-3 rounded-xl flex items-center gap-1.5 border border-[#0E4A44]/30 bg-white text-[#0E4A44] hover:bg-[#0E4A44] hover:text-white hover:border-[#0E4A44] transition-colors text-sm font-semibold shrink-0"
             >
               <Pencil className="h-3.5 w-3.5" /> Editar nº
             </button>
@@ -1604,14 +1604,14 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </AlertDialogTrigger>
-                <AlertDialogContent className="rounded-[2rem]">
+                <AlertDialogContent className="rounded-xl">
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="font-black uppercase tracking-tighter text-xl italic">Excluir este PAS?</AlertDialogTitle>
+                    <AlertDialogTitle className="font-semibold text-xl">Excluir este PAS?</AlertDialogTitle>
                     <AlertDialogDescription>Isso apaga o processo e todas as suas peças permanentemente (não é uma lixeira). O Auto de Infração volta a ficar disponível pra abrir um PAS novo.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="rounded-xl font-black uppercase text-[10px] tracking-widest">Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleExcluirPas} disabled={isExcluindoPas} className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-rose-600 hover:bg-rose-700">
+                    <AlertDialogCancel className="rounded-xl font-semibold text-xs">Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleExcluirPas} disabled={isExcluindoPas} className="rounded-xl font-semibold text-xs bg-rose-600 hover:bg-rose-700">
                       {isExcluindoPas ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Excluir
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -1653,9 +1653,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             <div key={step.key} className="flex items-center flex-1 last:flex-none">
               <div className="flex flex-col items-center gap-1.5 shrink-0">
                 <span className={cn(
-                  "rounded-full flex items-center justify-center font-black shrink-0 transition-all",
+                  "rounded-full flex items-center justify-center font-semibold shrink-0 transition-all",
                   i === roadmapIndexAtual ? "h-9 w-9 text-sm" : "h-7 w-7 text-[11px]",
-                  i < roadmapIndexAtual ? "bg-[#E3F1EA] text-[#1F7A5C]" : i === roadmapIndexAtual ? "bg-[#0E4A44] text-white shadow-md shadow-[#0E4A44]/30" : "bg-[#F1EEE4] text-[#A39D8C]"
+                  i < roadmapIndexAtual ? "bg-[#E3F1EA] text-[#1F7A5C]" : i === roadmapIndexAtual ? "bg-[#0E4A44] text-white shadow-md" : "bg-[#F1EEE4] text-[#A39D8C]"
                 )}>
                   {i < roadmapIndexAtual ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
                 </span>
@@ -1665,7 +1665,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 <span className={cn(
                   "uppercase whitespace-nowrap",
                   i === roadmapIndexAtual
-                    ? "text-[12px] font-black text-[#0E4A44] tracking-wide"
+                    ? "text-[12px] font-semibold text-[#0E4A44] tracking-wide"
                     : "text-[10px] font-bold text-[#A39D8C]"
                 )}>{step.label}</span>
               </div>
@@ -1678,13 +1678,13 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
 
 
         {/* Ações da fase atual */}
-        <div className="rounded-2xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
+        <div className="rounded-xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
                 <span className="text-[14px] leading-none" role="img" aria-hidden="true">🎯</span>
               </div>
-              <h2 className="text-xs font-black uppercase tracking-wide text-[#9C7A3C]">Próxima ação</h2>
+              <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Próxima ação</h2>
             </div>
             <div className="flex items-center gap-3">
               {/* Escape hatch pra quando o processo ficou preso numa fase sem
@@ -1743,7 +1743,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             podeAgirNoPas ? (
               <div className="space-y-5">
                 <div className={cn("flex items-start gap-3 pb-4", !temDocumentoOrigem && "border-b border-[#F1EEE4]")}>
-                  <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temDocumentoOrigem ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+                  <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDocumentoOrigem ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
                     {temDocumentoOrigem ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -1771,7 +1771,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">2</span>
+                  <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">2</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-[#262420]">Despacho de instauração</p>
                     <div className="flex items-center gap-2 mt-2">
@@ -1798,7 +1798,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           {pas.fase === 'instrucao' && (
             <div className="space-y-5">
               <div className={cn("flex items-start gap-3 pb-4", !temRelatorioInstrucao && "border-b border-[#F1EEE4]")}>
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temDespachoInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDespachoInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
                   {temDespachoInstrucao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -1828,7 +1828,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               </div>
 
               <div className={cn("flex items-start gap-3 pb-4", (!temDefesaOuInformacao) && "border-b border-[#F1EEE4]")}>
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temRelatorioInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temRelatorioInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
                   {temRelatorioInstrucao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "2"}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -1914,7 +1914,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                                 // Também apaga o rascunho salvo (se houver) — senão um
                                 // recarregamento da página trazia o texto "limpo" de
                                 // volta, restaurado do rascunho que continuava lá.
-                                <button type="button" onClick={() => { setFatos(""); limparRascunhoPeca('relatorio_instrucao'); }} className="text-[10px] font-bold uppercase tracking-widest text-[#A39D8C] hover:text-rose-600 transition-colors">
+                                <button type="button" onClick={() => { setFatos(""); limparRascunhoPeca('relatorio_instrucao'); }} className="text-xs font-bold text-[#A39D8C] hover:text-rose-600 transition-colors">
                                   Limpar
                                 </button>
                               )}
@@ -2012,7 +2012,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               </div>
 
               <div className="flex items-start gap-3 pb-4 border-b border-[#F1EEE4]">
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temDefesaOuInformacao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDefesaOuInformacao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
                   {temDefesaOuInformacao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "3"}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -2049,7 +2049,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               </div>
 
               <div className="flex items-start gap-3">
-                <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">4</span>
+                <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">4</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-[#262420]">Encerramento da Instrução</p>
@@ -2074,17 +2074,17 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             redigir a fundamentação pode começar a qualquer momento, do
             mesmo jeito que o Relatório Técnico já funciona. */}
         {pas.fase !== 'arquivamento' && (
-        <div className="rounded-2xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
+        <div className="rounded-xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
               <span className="text-[14px] leading-none" role="img" aria-hidden="true">⚖️</span>
             </div>
-            <h2 className="text-xs font-black uppercase tracking-wide text-[#9C7A3C]">Julgamento</h2>
+            <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Julgamento</h2>
             <PasDica chave="julgamento" />
           </div>
 
           <div className="flex items-start gap-3 pb-4 border-b border-[#F1EEE4]">
-            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temJulgamento ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temJulgamento ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
               {temJulgamento ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
             </span>
             <div className="flex-1 min-w-0">
@@ -2162,7 +2162,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           </div>
 
           <div className="flex items-start gap-3">
-            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5", temTip ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
+            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temTip ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
               {temTip ? <CheckCircle2 className="h-3.5 w-3.5" /> : "2"}
             </span>
             <div className="flex-1 min-w-0">
@@ -2223,7 +2223,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
                 <span className="text-[14px] leading-none" role="img" aria-hidden="true">📁</span>
               </div>
-              <h2 className="text-xs font-black uppercase tracking-wide text-[#9C7A3C]">Autos do processo</h2>
+              <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Autos do processo</h2>
             </div>
             {/* UMA ação à vista, o resto atrás de um menu.
 
@@ -2342,11 +2342,11 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               {etapasParaDownload.map((etapa) => {
                 const cor = CORES_ETAPA[etapa.key] || CORES_ETAPA.posTip;
                 return (
-                <div key={etapa.key} className="rounded-2xl border border-[#E4DFD1] bg-white overflow-hidden shadow-sm">
+                <div key={etapa.key} className="rounded-xl border border-[#E4DFD1] bg-white overflow-hidden shadow-sm">
                   <div className={cn("flex items-center justify-between gap-2 px-4 py-2", cor.fundo)}>
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={cn("h-3 w-1 rounded-full shrink-0", cor.barra)} />
-                      <h3 className={cn("text-[11px] font-black uppercase tracking-widest truncate", cor.texto)}>{cor.rotulo}</h3>
+                      <h3 className={cn("text-[11px] font-semibold truncate", cor.texto)}>{cor.rotulo}</h3>
                       <span className="text-[10px] font-bold tabular-nums text-[#A39D8C] shrink-0">{etapa.pecas.length}</span>
                     </div>
                     <button
@@ -2368,7 +2368,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 return (
                 <details key={peca.id} className="group">
                   <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none">
-                    <span className="h-6 w-6 rounded-full bg-[#F5F2EA] text-[#6B6659] text-[11px] font-black flex items-center justify-center shrink-0">{peca.numero}</span>
+                    <span className="h-6 w-6 rounded-full bg-[#F5F2EA] text-[#6B6659] text-[11px] font-semibold flex items-center justify-center shrink-0">{peca.numero}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-medium text-[#262420] truncate">{peca.titulo}</p>
@@ -2699,9 +2699,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       </Dialog>
 
       <AlertDialog open={!!pecaParaExcluir} onOpenChange={(aberto) => { if (!aberto && !isExcluindoPeca) setPecaParaExcluir(null); }}>
-        <AlertDialogContent className="rounded-[2rem]">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-black uppercase tracking-tighter text-xl italic">Excluir a peça nº {pecaParaExcluir?.numero}?</AlertDialogTitle>
+            <AlertDialogTitle className="font-semibold text-xl">Excluir a peça nº {pecaParaExcluir?.numero}?</AlertDialogTitle>
             <AlertDialogDescription>
               {pecaParaExcluir?.titulo} — juntada por {pecaParaExcluir?.criadoPorNome}.
               {' '}Use isso só para documento errado ou duplicado: a peça é apagada de vez (não é lixeira) e as seguintes são renumeradas.
@@ -2713,11 +2713,11 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isExcluindoPeca} className="rounded-xl font-black uppercase text-[10px] tracking-widest">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={isExcluindoPeca} className="rounded-xl font-semibold text-xs">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); handleExcluirPeca(); }}
               disabled={isExcluindoPeca}
-              className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-rose-600 hover:bg-rose-700"
+              className="rounded-xl font-semibold text-xs bg-rose-600 hover:bg-rose-700"
             >
               {isExcluindoPeca ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Excluir
             </AlertDialogAction>
@@ -2753,7 +2753,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 tamanho="pdf"
               />
             </div>
-            <div className="text-[9pt] mt-2 pt-2 border-t border-zinc-200">
+            <div className="text-[9pt] mt-2 pt-2 border-t border-stone-200">
               <p><strong>Processo Administrativo Sanitário nº:</strong> {pas.numeroProcesso}</p>
               <p><strong>Autuado:</strong> {pas.estabelecimento.fantasia}{pas.estabelecimento.cnpj ? ` — CNPJ: ${pas.estabelecimento.cnpj}` : ''}</p>
             </div>
@@ -2769,9 +2769,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             <div data-pdf-doc>
               <div data-pdf-block className="text-center" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
                 <p className="text-[19pt] font-black uppercase tracking-tight mt-6">Processo Administrativo Sanitário</p>
-                <p className="text-[14pt] font-bold mt-1.5 text-zinc-700">Nº {pas.numeroProcesso}</p>
-                <p className="text-[9.5pt] uppercase tracking-widest mt-1 text-zinc-400">{nomeArquivoBaixar}</p>
-                <div className="w-16 h-px bg-zinc-300 mx-auto mt-8" />
+                <p className="text-[14pt] font-bold mt-1.5 text-stone-700">Nº {pas.numeroProcesso}</p>
+                <p className="text-[9.5pt] uppercase tracking-widest mt-1 text-stone-400">{nomeArquivoBaixar}</p>
+                <div className="w-16 h-px bg-stone-300 mx-auto mt-8" />
                 {/* Rótulo à direita, discreto; valor à esquerda, é o que se lê —
                     antes os dois eram negrito+maiúsculo, competindo pela
                     atenção; e o espaçamento (py-2 largo, sem linha entre as
@@ -2779,14 +2779,14 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                     que o conteúdo justificava. */}
                 <table className="w-full max-w-[360px] mx-auto border-collapse mt-8 text-[10pt]">
                   <tbody>
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Autuado</td><td className="py-1.5 text-left font-medium">{pas.estabelecimento.fantasia}</td></tr>
-                    {pas.estabelecimento.cnpj && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">CNPJ</td><td className="py-1.5 text-left">{pas.estabelecimento.cnpj}</td></tr>)}
-                    {pas.estabelecimento.endereco && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Endereço</td><td className="py-1.5 text-left">{pas.estabelecimento.endereco}</td></tr>)}
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Auto de Infração</td><td className="py-1.5 text-left">nº {autoInfracao?.numeroProcesso || pas.numeroProcesso}</td></tr>
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Autuante</td><td className="py-1.5 text-left">{pas.autuanteNome}</td></tr>
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Instauração</td><td className="py-1.5 text-left">{format(new Date(pas.dataCienciaAI), "dd/MM/yyyy")}</td></tr>
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Fase atual</td><td className="py-1.5 text-left">{PAS_FASE_LABEL[pas.fase]}</td></tr>
-                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Peças neste volume</td><td className="py-1.5 text-left">{pecasParaBaixar[0].numero} a {pecasParaBaixar[pecasParaBaixar.length - 1].numero}</td></tr>
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Autuado</td><td className="py-1.5 text-left font-medium">{pas.estabelecimento.fantasia}</td></tr>
+                    {pas.estabelecimento.cnpj && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">CNPJ</td><td className="py-1.5 text-left">{pas.estabelecimento.cnpj}</td></tr>)}
+                    {pas.estabelecimento.endereco && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Endereço</td><td className="py-1.5 text-left">{pas.estabelecimento.endereco}</td></tr>)}
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Auto de Infração</td><td className="py-1.5 text-left">nº {autoInfracao?.numeroProcesso || pas.numeroProcesso}</td></tr>
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Autuante</td><td className="py-1.5 text-left">{pas.autuanteNome}</td></tr>
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Instauração</td><td className="py-1.5 text-left">{format(new Date(pas.dataCienciaAI), "dd/MM/yyyy")}</td></tr>
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Fase atual</td><td className="py-1.5 text-left">{PAS_FASE_LABEL[pas.fase]}</td></tr>
+                    <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Peças neste volume</td><td className="py-1.5 text-left">{pecasParaBaixar[0].numero} a {pecasParaBaixar[pecasParaBaixar.length - 1].numero}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2877,7 +2877,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             className="pt-2 mt-4 border-t border-black/20 text-center text-[8pt] text-black"
             style={{ fontFamily: "'Times New Roman', Times, serif" }}
           >
-            {config.footerRichText && <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
+            {config.footerRichText && <div className="rodape-municipal" dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
             <p className="text-[6.5pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
             <p data-pdf-pagenum className="mt-1">Página 1 de 1</p>
           </div>
@@ -2903,22 +2903,22 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
 
           <div data-pdf-block className="mt-8 text-center" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
             <p className="text-[19pt] font-black uppercase tracking-tight">Processo Administrativo Sanitário</p>
-            <p className="text-[14pt] font-bold mt-1.5 text-zinc-700">Nº {pas?.numeroProcesso}</p>
-            <div className="w-16 h-px bg-zinc-300 mx-auto mt-6" />
+            <p className="text-[14pt] font-bold mt-1.5 text-stone-700">Nº {pas?.numeroProcesso}</p>
+            <div className="w-16 h-px bg-stone-300 mx-auto mt-6" />
           </div>
 
           {pas && (
             <div data-pdf-block className="mt-8 mx-auto max-w-[360px] text-[10pt]" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
               <table className="w-full border-collapse">
                 <tbody>
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Autuado</td><td className="py-1.5 text-left font-medium">{pas.estabelecimento.fantasia}</td></tr>
-                  {pas.estabelecimento.cnpj && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">CNPJ</td><td className="py-1.5 text-left">{pas.estabelecimento.cnpj}</td></tr>)}
-                  {pas.estabelecimento.endereco && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Endereço</td><td className="py-1.5 text-left">{pas.estabelecimento.endereco}</td></tr>)}
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Auto de Infração</td><td className="py-1.5 text-left">nº {autoInfracao?.numeroProcesso || pas.numeroProcesso}</td></tr>
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Autuante</td><td className="py-1.5 text-left">{pas.autuanteNome}</td></tr>
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Instauração</td><td className="py-1.5 text-left">{format(new Date(pas.dataCienciaAI), "dd/MM/yyyy")}</td></tr>
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Fase atual</td><td className="py-1.5 text-left">{PAS_FASE_LABEL[pas.fase]}</td></tr>
-                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-zinc-500">Volume</td><td className="py-1.5 text-left">1</td></tr>
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Autuado</td><td className="py-1.5 text-left font-medium">{pas.estabelecimento.fantasia}</td></tr>
+                  {pas.estabelecimento.cnpj && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">CNPJ</td><td className="py-1.5 text-left">{pas.estabelecimento.cnpj}</td></tr>)}
+                  {pas.estabelecimento.endereco && (<tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Endereço</td><td className="py-1.5 text-left">{pas.estabelecimento.endereco}</td></tr>)}
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Auto de Infração</td><td className="py-1.5 text-left">nº {autoInfracao?.numeroProcesso || pas.numeroProcesso}</td></tr>
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Autuante</td><td className="py-1.5 text-left">{pas.autuanteNome}</td></tr>
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Instauração</td><td className="py-1.5 text-left">{format(new Date(pas.dataCienciaAI), "dd/MM/yyyy")}</td></tr>
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Fase atual</td><td className="py-1.5 text-left">{PAS_FASE_LABEL[pas.fase]}</td></tr>
+                  <tr><td className="py-1.5 pr-4 text-right align-top whitespace-nowrap text-stone-500">Volume</td><td className="py-1.5 text-left">1</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2929,7 +2929,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             className="pt-2 mt-4 border-t border-black/20 text-center text-[8pt] text-black"
             style={{ fontFamily: "'Times New Roman', Times, serif" }}
           >
-            {config.footerRichText && <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
+            {config.footerRichText && <div className="rodape-municipal" dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
             <p className="text-[6.5pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
             <p data-pdf-pagenum className="mt-1">Página 1 de 1</p>
           </div>

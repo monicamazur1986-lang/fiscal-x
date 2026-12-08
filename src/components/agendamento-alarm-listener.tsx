@@ -56,12 +56,12 @@ export function AgendamentoAlarmListener() {
 
   return (
     <AlertDialog open={!!alarme} onOpenChange={(o) => !o && dispensar()}>
-      <AlertDialogContent className="rounded-[2rem]">
+      <AlertDialogContent className="rounded-xl">
         <AlertDialogHeader>
           <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-600 animate-pulse">
             <BellRing className="h-7 w-7" />
           </div>
-          <AlertDialogTitle className="text-center font-black uppercase tracking-tighter text-xl italic">
+          <AlertDialogTitle className="text-center font-semibold text-xl">
             {alarme?.title}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-center">
@@ -69,7 +69,7 @@ export function AgendamentoAlarmListener() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={dispensar} className="w-full rounded-xl font-black uppercase text-[10px] tracking-widest bg-emerald-600 hover:bg-emerald-700">
+          <AlertDialogAction onClick={dispensar} className="w-full rounded-xl font-semibold text-xs bg-emerald-600 hover:bg-emerald-700">
             Dispensar
           </AlertDialogAction>
         </AlertDialogFooter>

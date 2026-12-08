@@ -190,13 +190,26 @@ export function conclusaoDoDesfecho(
   return conclusaoDePrazo;
 }
 
-/** Roteiros sem entrada própria caem na chave "default". */
+/**
+ * Roteiro que substituiu outro e herda os textos dele. O roteiro de
+ * odontologia da RDC nº 1.002/2025 entrou no lugar do antigo "odontologia"
+ * (Res. SESA 0414/2001), cujo texto padrão — inclusive o que fiscais e
+ * municípios já personalizaram — já citava a RDC 1002/25. Sem isso, quem
+ * tinha texto próprio para odontologia voltaria ao texto genérico.
+ */
+const TEXTO_HERDADO_DE: Record<string, string> = {
+  'rdc-1002-2025-odontologia': 'odontologia',
+};
+
+/** Roteiros sem entrada própria caem na do roteiro de origem e depois na chave "default". */
 export function getDefaultIntroHtml(roteiroId: string): string {
-  return DEFAULT_INTRO_HTML[roteiroId] || DEFAULT_INTRO_HTML.default;
+  const origem = TEXTO_HERDADO_DE[roteiroId];
+  return DEFAULT_INTRO_HTML[roteiroId] || (origem && DEFAULT_INTRO_HTML[origem]) || DEFAULT_INTRO_HTML.default;
 }
 
 export function getDefaultConclusaoHtml(roteiroId: string): string {
-  return DEFAULT_CONCLUSAO_HTML[roteiroId] || DEFAULT_CONCLUSAO_HTML.default;
+  const origem = TEXTO_HERDADO_DE[roteiroId];
+  return DEFAULT_CONCLUSAO_HTML[roteiroId] || (origem && DEFAULT_CONCLUSAO_HTML[origem]) || DEFAULT_CONCLUSAO_HTML.default;
 }
 
 /** Textos padrão por id de roteiro — mesmo formato no perfil do fiscal e na
@@ -221,9 +234,12 @@ export function resolverIntroHtml(
   textosDoFiscal?: RoteiroTextos,
   textosDoMunicipio?: RoteiroTextos
 ): string {
+  const origem = TEXTO_HERDADO_DE[roteiroId];
   return (
     textosDoFiscal?.[roteiroId]?.introducaoHtml ||
     textosDoMunicipio?.[roteiroId]?.introducaoHtml ||
+    (origem && textosDoFiscal?.[origem]?.introducaoHtml) ||
+    (origem && textosDoMunicipio?.[origem]?.introducaoHtml) ||
     getDefaultIntroHtml(roteiroId)
   );
 }
@@ -233,9 +249,12 @@ export function resolverConclusaoHtml(
   textosDoFiscal?: RoteiroTextos,
   textosDoMunicipio?: RoteiroTextos
 ): string {
+  const origem = TEXTO_HERDADO_DE[roteiroId];
   return (
     textosDoFiscal?.[roteiroId]?.conclusaoHtml ||
     textosDoMunicipio?.[roteiroId]?.conclusaoHtml ||
+    (origem && textosDoFiscal?.[origem]?.conclusaoHtml) ||
+    (origem && textosDoMunicipio?.[origem]?.conclusaoHtml) ||
     getDefaultConclusaoHtml(roteiroId)
   );
 }
@@ -244,8 +263,7 @@ export function resolverConclusaoHtml(
  * configuração municipal (src/app/admin/configuracoes/page.tsx), sem
  * precisar importar a lista completa (com ícones) de src/app/roteiros/page.tsx. */
 export const ROTEIRO_TEXTO_OPTIONS: { id: string; label: string }[] = [
-  { id: 'odontologia', label: 'Odontologia' },
-  { id: 'odontologia-prudentopolis', label: 'Odontologia (Prudentópolis)' },
+  { id: 'rdc-1002-2025-odontologia', label: 'Odontologia (RDC 1.002/2025)' },
   { id: 'clinica-estetica-prudentopolis', label: 'Clínica de Estética (Prudentópolis)' },
   { id: 'alimentacao', label: 'Serviços de Alimentação' },
   { id: 'farmacia', label: 'Farmácias e Drogarias' },

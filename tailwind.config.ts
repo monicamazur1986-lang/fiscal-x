@@ -23,6 +23,14 @@ const config = {
         serif: ["var(--font-serif)", "Georgia", "serif"],
       },
       colors: {
+        petroleo: { DEFAULT: "var(--petroleo)", escuro: "var(--petroleo-escuro)", claro: "var(--petroleo-claro)" },
+        dourado: { DEFAULT: "var(--dourado)", claro: "var(--dourado-claro)" },
+        tinta: "var(--tinta)",
+        grafite: "var(--grafite)",
+        pedra: "var(--pedra)",
+        linha: { DEFAULT: "var(--linha)", suave: "var(--linha-suave)" },
+        papel: { DEFAULT: "var(--papel)", claro: "var(--papel-claro)" },
+        colega: "var(--colega)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -68,6 +76,12 @@ const config = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        // Sombras em tom de tinta (nunca preto puro nem colorido): uma linha
+        // de contato e um esfumado curto — o suficiente para separar do papel.
+        folha: "0 1px 2px rgba(38,36,32,0.05), 0 4px 12px -6px rgba(38,36,32,0.10)",
+        flutuante: "0 2px 4px rgba(38,36,32,0.06), 0 12px 28px -10px rgba(38,36,32,0.22)",
       },
       keyframes: {
         "accordion-down": {

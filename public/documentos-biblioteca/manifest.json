@@ -1,5 +1,5 @@
 {
-  "version": "2.15.0",
+  "version": "2.16.0",
   "documents": [
     {
       "id": "codigo-sanitario-estadual-pr",
@@ -20,6 +20,16 @@
       "tema": "Serviços de Saúde (Assistência)",
       "descricao": "Resolução da Diretoria Colegiada da ANVISA que estabelece requisitos de boas práticas para serviços de assistência odontológica e laboratórios de prótese dentária em todo o país.",
       "keywords": "rdc 1002, anvisa, odontologia, boas praticas, biosseguranca, clinica odontologica, protese dentaria"
+    },
+    {
+      "id": "rdc-1002-2025-norma-comentada",
+      "titulo": "RDC nº 1.002/2025 — Norma Comentada (ANVISA, versão 1, nov/2026)",
+      "path": "/documentos-biblioteca/rdc-1002-2025-norma-comentada.pdf",
+      "esfera": "federal",
+      "categoria": "RDC",
+      "tema": "Serviços de Saúde (Assistência)",
+      "descricao": "Versão comentada da RDC nº 1.002/2025 publicada pela ANVISA: material orientativo que complementa a norma, artigo por artigo, com a interpretação esperada dos requisitos de boas práticas em serviços odontológicos e laboratórios de prótese dentária.",
+      "keywords": "rdc 1002, norma comentada, anvisa, odontologia, boas praticas, interpretacao, orientacao, clinica odontologica, protese dentaria"
     },
     {
       "id": "rdc-216-2004-alimentacao",

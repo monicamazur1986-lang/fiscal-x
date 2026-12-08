@@ -65,9 +65,9 @@ export function EscolherEnquadramento({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="rounded-[2rem] sm:max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="rounded-xl sm:max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="font-black uppercase tracking-tighter text-xl italic flex items-center gap-2">
+          <DialogTitle className="font-semibold text-xl flex items-center gap-2">
             <Scale className="h-5 w-5 text-[#0E4A44]" /> Escolher o enquadramento
           </DialogTitle>
           <DialogDescription>
@@ -118,7 +118,7 @@ export function EscolherEnquadramento({
                   className="mt-0.5 h-4 w-4 rounded border-[#C9C2AC] data-[state=checked]:bg-[#0E4A44] data-[state=checked]:border-[#0E4A44]"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-black uppercase tracking-wide text-[#0E4A44]">{inciso.label}</p>
+                  <p className="text-[12px] font-semibold tracking-wide text-[#0E4A44]">{inciso.label}</p>
                   <p className="text-xs text-[#3F3B33] leading-snug mt-0.5">{inciso.texto}</p>
                 </div>
               </label>
@@ -135,14 +135,14 @@ export function EscolherEnquadramento({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="rounded-xl font-black uppercase text-[10px] tracking-widest"
+            className="rounded-xl font-semibold text-xs"
           >
             Cancelar
           </Button>
           <Button
             onClick={() => { onConfirmar(marcados); onOpenChange(false); }}
             disabled={marcados.length === 0}
-            className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-[#0E4A44] hover:bg-[#0B3A35]"
+            className="rounded-xl font-semibold text-xs bg-[#0E4A44] hover:bg-[#0B3A35]"
           >
             <Check className="h-4 w-4 mr-2" />
             Usar {marcados.length > 0 ? `${marcados.length} ` : ""}

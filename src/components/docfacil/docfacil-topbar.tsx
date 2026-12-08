@@ -1,13 +1,15 @@
 "use client"
 
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
+import { registrarVoltarLocal } from "@/lib/navegacao"
 
 interface DocfacilTopbarProps {
-  /** Navega para uma rota. Use isto OU onBack, nunca os dois. */
+  /** Mantido por compatibilidade: o destino do voltar agora vem da trilha
+   *  do cabeçalho (src/lib/navegacao.ts), que já cai neste mesmo "pai". */
   backHref?: string;
-  /** Troca de visão sem navegar (ex.: sair do relatório e voltar pra edição). */
+  /** Troca de visão sem navegar (ex.: sair da revisão e voltar pra edição):
+   *  atendido pelo Voltar do cabeçalho enquanto esta barra estiver na tela. */
   onBack?: () => void;
   title: string;
   subtitle?: string;
@@ -31,29 +33,27 @@ interface DocfacilTopbarProps {
  * a partir de uma tela de detalhe). Sem nenhum dos dois, o botão nem
  * aparece, evitando duplicar a mesma ação de voltar em cada tela.
  */
-export function DocfacilTopbar({ backHref, onBack, title, subtitle, actions, destaque = false }: DocfacilTopbarProps) {
-  const showBack = Boolean(backHref || onBack);
-  const backButton = (
-    <span className="flex items-center gap-1.5 text-sm font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors">
-      <ArrowLeft className="h-4 w-4" /> Voltar
-    </span>
-  );
+export function DocfacilTopbar({ onBack, title, subtitle, actions, destaque = false }: DocfacilTopbarProps) {
+  // Um só "Voltar" na tela, o do cabeçalho do app. Esta barra tinha o
+  // próprio, logo abaixo dele e às vezes com outro destino — dois botões
+  // iguais empilhados, que confundiam mais do que ajudavam.
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const temOnBack = !!onBack;
+  useEffect(() => {
+    if (!temOnBack) return;
+    return registrarVoltarLocal(() => {
+      if (!onBackRef.current) return false;
+      onBackRef.current();
+      return true;
+    });
+  }, [temOnBack]);
 
   return (
     <header className={cn(
       "flex items-center gap-4 border-b border-[#E4DFD1] bg-[#F5F2EA] px-4 sm:px-6 no-print",
       destaque ? "h-16 sm:h-[4.5rem]" : "h-14"
     )}>
-      {showBack && (
-        <>
-          {backHref ? (
-            <Link href={backHref} className="shrink-0">{backButton}</Link>
-          ) : (
-            <button type="button" onClick={onBack} className="shrink-0">{backButton}</button>
-          )}
-          <div className="h-5 w-px bg-[#E4DFD1] shrink-0" />
-        </>
-      )}
       <div className="min-w-0 flex-1">
         <p className={cn(
           "font-serif truncate",

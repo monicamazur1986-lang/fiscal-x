@@ -260,11 +260,11 @@ export function GerarAutuacaoDialog({
 
   return (
     <Dialog open={aberto} onOpenChange={fechar}>
-      <DialogContent className="rounded-[2rem] sm:max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="rounded-xl sm:max-w-2xl max-h-[90vh] flex flex-col">
         {criado ? (
           <>
             <DialogHeader>
-              <DialogTitle className="font-black uppercase tracking-tighter text-xl italic flex items-center gap-2">
+              <DialogTitle className="font-semibold text-xl flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" /> {rotuloTipo} nº {criado.numero} criado
               </DialogTitle>
               <DialogDescription>
@@ -275,13 +275,13 @@ export function GerarAutuacaoDialog({
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => fechar(false)} className="rounded-xl font-black uppercase text-[10px] tracking-widest">
+              <Button variant="outline" onClick={() => fechar(false)} className="rounded-xl font-semibold text-xs">
                 Continuar no relatório
               </Button>
               <Button
                 onClick={() => router.push(`/intimacoes/${criado.id}`)}
                 disabled={!criado.id}
-                className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-[#0E4A44] hover:bg-[#0B3A35]"
+                className="rounded-xl font-semibold text-xs bg-[#0E4A44] hover:bg-[#0B3A35]"
               >
                 <FileText className="h-4 w-4 mr-2" /> Abrir termo agora
               </Button>
@@ -290,7 +290,7 @@ export function GerarAutuacaoDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="font-black uppercase tracking-tighter text-xl italic flex items-center gap-2">
+              <DialogTitle className="font-semibold text-xl flex items-center gap-2">
                 <ScrollText className="h-5 w-5 text-[#0E4A44]" /> Gerar Autuação
               </DialogTitle>
               <DialogDescription>
@@ -301,7 +301,7 @@ export function GerarAutuacaoDialog({
 
             <div className="flex-1 overflow-y-auto space-y-5 pr-1">
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase text-[#6B6659]">Tipo de documento</Label>
+                <Label className="text-xs font-semibold text-[#6B6659]">Tipo de documento</Label>
                 <Select value={tipo} onValueChange={(v) => setTipo(v as TipoAutuacao)}>
                   <SelectTrigger className="h-10 rounded-xl bg-[#FAF8F3] border-[#E4DFD1] font-bold">
                     <SelectValue />
@@ -317,11 +317,11 @@ export function GerarAutuacaoDialog({
               {estrutura.prazo && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-[#6B6659]">Prazo (dias)</Label>
+                    <Label className="text-xs font-semibold text-[#6B6659]">Prazo (dias)</Label>
                     <Input type="number" min="1" value={prazoDias} onChange={e => setPrazoDias(e.target.value)} className="h-10 rounded-xl bg-[#FAF8F3] border-[#E4DFD1] font-bold" />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-[10px] font-black uppercase text-[#6B6659]">Base legal do prazo</Label>
+                    <Label className="text-xs font-semibold text-[#6B6659]">Base legal do prazo</Label>
                     <Input value={baseLegal} onChange={e => setBaseLegal(e.target.value)} placeholder="Ex.: Lei Municipal nº 0000/0000" className="h-10 rounded-xl bg-[#FAF8F3] border-[#E4DFD1] font-bold" />
                   </div>
                 </div>
@@ -335,7 +335,7 @@ export function GerarAutuacaoDialog({
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#9C7A3C]">
+                  <p className="text-xs font-semibold text-[#9C7A3C]">
                     {rotuloSecaoItens} ({totalSelecionado} de {todosIds.length})
                   </p>
                   <button
@@ -349,7 +349,7 @@ export function GerarAutuacaoDialog({
 
                 {grupos.map((grupo) => (
                   <div key={grupo.label} className="space-y-1.5">
-                    <p className="text-[11px] font-black uppercase text-[#6B6659]">{grupo.label}</p>
+                    <p className="text-[11px] font-semibold text-[#6B6659]">{grupo.label}</p>
                     {grupo.itens.map((item) => (
                       <label
                         key={item.id}
@@ -364,7 +364,7 @@ export function GerarAutuacaoDialog({
                           className="mt-0.5 h-4 w-4 rounded border-[#C9C2AC] data-[state=checked]:bg-[#0E4A44] data-[state=checked]:border-[#0E4A44]"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
-                          <Badge className={cn("text-[9px] font-black uppercase px-1.5 h-4", CLASSE_CRIT[item.crit])}>
+                          <Badge className={cn("text-[11px] font-semibold px-1.5 h-4", CLASSE_CRIT[item.crit])}>
                             {ROTULO_CRIT[item.crit]}
                           </Badge>
                           <p className="text-xs text-[#262420] leading-snug">{item.text}</p>
@@ -377,13 +377,13 @@ export function GerarAutuacaoDialog({
             </div>
 
             <DialogFooter className="gap-2 border-t border-[#F1EEE4] pt-4">
-              <Button variant="outline" onClick={() => fechar(false)} disabled={salvando} className="rounded-xl font-black uppercase text-[10px] tracking-widest">
+              <Button variant="outline" onClick={() => fechar(false)} disabled={salvando} className="rounded-xl font-semibold text-xs">
                 Cancelar
               </Button>
               <Button
                 onClick={gerar}
                 disabled={salvando || totalSelecionado === 0}
-                className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-[#0E4A44] hover:bg-[#0B3A35]"
+                className="rounded-xl font-semibold text-xs bg-[#0E4A44] hover:bg-[#0B3A35]"
               >
                 {salvando ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ScrollText className="h-4 w-4 mr-2" />}
                 Criar {rotuloTipo.toLowerCase()} com {totalSelecionado} {totalSelecionado === 1 ? 'item' : 'itens'}

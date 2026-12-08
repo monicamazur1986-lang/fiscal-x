@@ -210,5 +210,5 @@ export const PAS_FASE_COR: Record<string, string> = {
   aguardando_julgamento: 'bg-violet-50 text-violet-700',
   julgamento: 'bg-violet-50 text-violet-700',
   recursal: 'bg-orange-50 text-orange-700',
-  arquivamento: 'bg-zinc-100 text-zinc-600',
+  arquivamento: 'bg-stone-100 text-stone-600',
 };

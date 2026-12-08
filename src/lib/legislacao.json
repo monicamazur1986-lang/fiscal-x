@@ -1230,7 +1230,7 @@
   "ODONTOLOGIA": {
     "titulo": "Serviços de Odontologia",
     "descricao": "Clínicas, Consultórios e Processamento de Materiais",
-    "linkOficial": "https://www.saude.pr.gov.br/Pagina/Vigilancia-Sanitaria-Servicos-de-Saude",
+    "linkOficial": "https://www.gov.br/anvisa/pt-br",
     "biblioteca": {
       "esfera": "federal",
       "categoria": "RDC",
@@ -1238,10 +1238,10 @@
     },
     "artigos": [
       {
-        "id": "sesa-442-12",
-        "label": "Resolução SESA nº 442/2012",
-        "texto": "Normatiza as condições de funcionamento dos Serviços de Odontologia no Estado do Paraná.",
-        "keywords": "dente dente dentista consultório autoclave esterilização"
+        "id": "rdc-1002-25",
+        "label": "RDC ANVISA nº 1.002/2025",
+        "texto": "Dispõe sobre os requisitos de boas práticas de funcionamento para serviços odontológicos e laboratórios de prótese dentária.",
+        "keywords": "dente dentista odontologia consultório clínica odontológica autoclave esterilização prótese dentária biossegurança"
       },
       {
         "id": "rdc-63-11",

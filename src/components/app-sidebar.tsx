@@ -69,11 +69,11 @@ export function AppSidebar() {
                         <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 lg:hidden" />
                       )}
                     </span>
-                    <span className="hidden min-w-0 truncate text-[9px] font-black uppercase tracking-[0.16em] text-current lg:inline lg:text-[10px]">
+                    <span className="hidden min-w-0 truncate text-[11px] font-semibold text-current lg:inline lg:text-[10px]">
                       {item.label}
                     </span>
                     {item.emDesenvolvimento && (
-                      <span className="hidden shrink-0 rounded-full bg-amber-100 px-1.5 py-[2px] text-[7px] font-black uppercase tracking-[0.1em] leading-none text-amber-700 lg:inline">
+                      <span className="hidden shrink-0 rounded-full bg-amber-100 px-1.5 py-[2px] text-[11px] font-semibold leading-none text-amber-700 lg:inline">
                         em dev
                       </span>
                     )}
@@ -83,7 +83,7 @@ export function AppSidebar() {
           </nav>
         </div>
         <div className="mt-auto border-t bg-card/50 p-2 lg:p-4">
-          <p className="text-[8px] text-muted-foreground text-center uppercase tracking-[0.16em] font-black opacity-40 lg:text-[9px]">
+          <p className="text-[11px] text-muted-foreground text-center font-semibold opacity-40 lg:text-[9px]">
             Vigilância Sanitária PR
           </p>
         </div>

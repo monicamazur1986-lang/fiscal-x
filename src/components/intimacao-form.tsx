@@ -26,7 +26,7 @@ import { format } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
-import { cn } from "@/lib/utils"
+import { cn, ehMinhaAssinatura } from "@/lib/utils"
 import { useIntimacoes } from "@/hooks/use-intimacoes"
 import { CompartilharEdicaoDialog, type ColegaCompartilhado } from "@/components/compartilhar-edicao-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -48,7 +48,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog"
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "./ui/alert-dialog"
 import { DocumentoOficialBody, type IntimacaoFormValues, type SignatureTargetType } from "./documento-oficial-body"
-import { renderDocumentIntoPdf, computePageGroups, alturaUtilDaFolha } from "@/lib/generate-intimacao-pdf"
+import { renderDocumentIntoPdf, paginarPreenchendo, alturaUtilDaFolha } from "@/lib/generate-intimacao-pdf"
 
 const TIPOS_QUE_GERAM_AUTO_INFRACAO = ["TERMO DE APREENSÃO", "TERMO DE INTERDIÇÃO"];
 // Muitos fiscais começam a autuação direto pelo Auto de Infração (em vez de
@@ -107,12 +107,17 @@ function useLivePagination(containerRef: React.RefObject<HTMLDivElement>, header
       const bodyChildren = Array.from(bodyContainer.children).filter(
         (child) => !child.hasAttribute('data-live-page-header')
       ) as HTMLElement[];
-      const groups = computePageGroups(bodyChildren, firstPageWindowPx, continuationWindowPx);
+      const groups = paginarPreenchendo(bodyChildren, firstPageWindowPx, continuationWindowPx, bodyContainer.offsetWidth, pxPerMm * PT_TO_MM);
 
       const next: LivePageBreak[] = [];
       groups.forEach((group, idx) => {
         if (idx === 0) return;
-        const sectionIndexAttr = group[0]?.getAttribute('data-section-index');
+        // Folha que começa no MEIO de um texto dividido (fundamentação,
+        // prazo): o divisor da prévia só entra entre blocos, então essa
+        // quebra não aparece desenhada — mas a contagem de páginas das
+        // seguintes continua igual à do PDF.
+        if (group[0]?.continuacao) return;
+        const sectionIndexAttr = group[0]?.el.getAttribute('data-section-index');
         const beforeIndex = sectionIndexAttr != null ? parseInt(sectionIndexAttr, 10) : NaN;
         if (!Number.isNaN(beforeIndex)) {
           next.push({ beforeIndex, pageNumber: idx + 1, totalPages: groups.length });
@@ -277,16 +282,61 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
     // ANTES de continuar digitando — do contrário os dois textos se alternam
     // a cada salvamento e ninguém entende o que aconteceu.
     const carimboDoColega = gravada?.updatedBy && gravada.updatedBy !== profile?.uid ? String(gravada.updatedAt || '') : '';
+    // O carimbo que já estava gravado quando a tela abriu NÃO é alteração
+    // "enquanto você estava aqui": o formulário foi carregado justamente
+    // dessa versão. Sem essa linha de base, o colega que abria só para
+    // assinar já dava de cara com o aviso de conflito (o último a salvar
+    // tinha sido o autor).
+    const carimboInicialRef = useRef<string | null>(null);
+    if (gravada && carimboInicialRef.current === null) carimboInicialRef.current = carimboDoColega;
     useEffect(() => {
         if (!carimboDoColega || travaEdicaoCompleta) return;
+        if (carimboDoColega === carimboInicialRef.current) return;
+        const nome = gravada?.updatedByName || 'Um colega';
+
+        // Assinatura nunca se perde: o que o colega assinou entra no
+        // formulário daqui, decida a pessoa o que decidir sobre o resto.
+        const atuais = methods.getValues('autoridades') || [];
+        const doServidor: any[] = (gravada as any)?.autoridades || [];
+        let entrouAssinatura = false;
+        const mescladas = atuais.map((a: any) => {
+            if (a?.signature) return a;
+            const par = doServidor.find(s => s?.signature && ehMinhaAssinatura(s?.nome, a?.nome));
+            if (!par) return a;
+            entrouAssinatura = true;
+            return { ...a, signature: par.signature };
+        });
+        if (entrouAssinatura) methods.setValue('autoridades', mescladas);
+
+        // Compartilhado em "somente assinar": o colega não tem como mexer em
+        // mais nada, então a assinatura é a alteração inteira — já mesclada
+        // acima. Um aviso curto basta, sem travar nada.
+        if (gravada?.modoCompartilhamento === 'assinar') {
+            if (entrouAssinatura) toast({ title: `✍️ ${nome} assinou` });
+            return;
+        }
+
         const quando = (() => {
             const d = new Date(carimboDoColega);
             return isNaN(d.getTime()) ? 'agora há pouco' : `às ${format(d, "HH:mm")}`;
         })();
         bloqueiaAutosaveRef.current = true;
-        setAlteracaoDoColega({ nome: gravada?.updatedByName || 'Um colega', quando });
+        setAlteracaoDoColega({ nome, quando });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [carimboDoColega, travaEdicaoCompleta]);
+
+    // Lembrete discreto para quem recebeu a autuação de um colega e ainda
+    // não assinou a própria linha — no lugar de qualquer quadro na frente.
+    const autoridadesNaTela = watch('autoridades') || [];
+    const faltaMinhaAssinatura = !souOAutor && !isFinalized
+        && autoridadesNaTela.some((a: any) => !a?.signature && ehMinhaAssinatura(a?.nome, profile?.displayName));
+    const irParaAssinatura = () => {
+        const alvo = mainDocumentRef.current?.querySelector('[data-ciencia-digital]') as HTMLElement | null;
+        if (!alvo) return;
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        alvo.classList.add('destaque-assinatura');
+        setTimeout(() => alvo.classList.remove('destaque-assinatura'), 1800);
+    };
 
     useEffect(() => {
         const handleResize = () => setWindowWidth(window.innerWidth);
@@ -1001,32 +1051,23 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                         />
                     </FolhaEscalada>
 
+                    {/* Discreto de propósito: uma pílula no rodapé da tela, em vez
+                        do quadro que ocupava a largura da folha. O autosave
+                        continua parado até a pessoa escolher. */}
                     {alteracaoDoColega && (
-                        <div className="no-print max-w-[210mm] mx-auto my-8 px-5 py-4 rounded-2xl border-2 border-amber-300 bg-amber-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="font-serif text-base text-amber-900">{alteracaoDoColega.nome} alterou esta autuação {alteracaoDoColega.quando}</p>
-                                <p className="text-xs text-amber-800 mt-1">
-                                    O salvamento automático está parado para não apagar o que ele escreveu. Recarregue para ver a versão dele — o que você digitou e ainda não salvou será perdido — ou mantenha a sua e salve por cima.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => { bloqueiaAutosaveRef.current = false; setAlteracaoDoColega(null); }}
-                                    className="rounded-xl font-black uppercase text-[10px] tracking-widest h-11 px-4 border-amber-300 text-amber-900 hover:bg-amber-100"
-                                >
-                                    Manter a minha
-                                </Button>
-                                <Button
-                                    type="button"
-                                    onClick={() => window.location.reload()}
-                                    className="rounded-xl font-black uppercase text-[10px] tracking-widest h-11 px-4 bg-amber-600 hover:bg-amber-700 text-white"
-                                >
-                                    Recarregar
-                                </Button>
-                            </div>
+                        <div role="status" className="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-2rem)] flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border border-amber-200 bg-white/95 backdrop-blur shadow-md text-[11px] text-[#6B6659]">
+                            <span className="truncate">✎ {alteracaoDoColega.nome} alterou {alteracaoDoColega.quando}</span>
+                            <button type="button" onClick={() => window.location.reload()} className="shrink-0 px-2 py-0.5 rounded-full font-bold text-amber-800 hover:bg-amber-50" title="Ver a versão do colega (o que você digitou e não salvou é descartado)">Atualizar</button>
+                            <button type="button" onClick={() => { bloqueiaAutosaveRef.current = false; setAlteracaoDoColega(null); }} className="shrink-0 px-2 py-0.5 rounded-full text-[#A39D8C] hover:bg-stone-100" title="Manter o que está na sua tela e voltar a salvar">Manter a minha</button>
                         </div>
+                    )}
+
+                    {/* Lembrete de assinatura para quem recebeu a autuação de um
+                        colega: pequeno, no canto, e leva direto à linha. */}
+                    {faltaMinhaAssinatura && !isReadOnlyRender && !alteracaoDoColega && (
+                        <button type="button" onClick={irParaAssinatura} className="no-print fixed bottom-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#7A4F9C]/30 bg-white/95 backdrop-blur shadow-md text-[11px] font-semibold text-[#7A4F9C] hover:bg-[#F6F1FB]">
+                            <span aria-hidden="true">✍️</span> Falta sua assinatura
+                        </button>
                     )}
 
                     {/* Edição a quatro mãos: o fiscal que começa o auto em campo
@@ -1036,15 +1077,15 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                         motivo. */}
                     {!isReadOnlyRender && (
                         <div className={cn(
-                            "no-print max-w-[210mm] mx-auto my-8 px-5 py-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors",
+                            "no-print max-w-[210mm] mx-auto my-8 px-5 py-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors",
                             // Roxo, e não o verde do sistema: o cartão de
                             // vinculação logo abaixo já usa o verde em destaque, e
                             // dois blocos gritando na mesma cor deixam de ser
                             // destaque. O roxo é o mesmo da pasta "Compartilhadas
                             // Comigo", então a cor já quer dizer "colega".
                             compartilhadoCom.length > 0
-                                ? "border-2 border-[#7A4F9C]/50 bg-[#F6F1FB] ring-4 ring-[#7A4F9C]/10"
-                                : "border-2 border-[#7A4F9C]/35 bg-white ring-4 ring-[#7A4F9C]/5"
+                                ? "border-2 border-[#7A4F9C]/50 bg-[#F6F1FB] ring-2 ring-[#7A4F9C]/10"
+                                : "border-2 border-[#7A4F9C]/35 bg-white ring-2 ring-[#7A4F9C]/5"
                         )}>
                             <div className="min-w-0 flex items-start gap-3">
                                 <div className="h-11 w-11 shrink-0 rounded-full bg-[#F0E9F7] flex items-center justify-center">
@@ -1076,7 +1117,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                     type="button"
                                     onClick={abrirCompartilhar}
                                     disabled={abrindoCompartilhar || isFinalized}
-                                    className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 h-12 px-6 shrink-0 bg-[#7A4F9C] text-white shadow-md hover:bg-[#693F8A]"
+                                    className="rounded-xl font-semibold text-sm gap-2 h-12 px-6 shrink-0 bg-[#7A4F9C] text-white shadow-md hover:bg-[#693F8A]"
                                 >
                                     {abrindoCompartilhar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
                                     {compartilhadoCom.length === 0 ? 'Compartilhar' : 'Gerenciar'}
@@ -1086,7 +1127,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                     )}
 
                     {mostraCardAutoInfracao && (
-                        <div className="no-print max-w-[210mm] mx-auto my-8 p-6 rounded-2xl border-2 border-primary/50 bg-white shadow-[0_10px_28px_-16px_rgba(38,36,32,0.45)] ring-4 ring-primary/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="no-print max-w-[210mm] mx-auto my-8 p-6 rounded-xl border-2 border-primary/50 bg-white shadow-[0_10px_28px_-16px_rgba(38,36,32,0.45)] ring-2 ring-primary/10 flex flex-col sm:flex-row items-center justify-between gap-4">
                             {!hasAnexo ? (
                                 tipoTermoAtual === TIPO_QUE_GERA_INTERDICAO_OU_APREENSAO ? (
                                     <>
@@ -1100,10 +1141,10 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                             </div>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                            <Button type="button" onClick={() => handleGerarAnexo('TERMO DE INTERDIÇÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-black uppercase text-xs tracking-widest gap-2 h-12 px-5 bg-primary text-white">
+                                            <Button type="button" onClick={() => handleGerarAnexo('TERMO DE INTERDIÇÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-semibold text-sm gap-2 h-12 px-5 bg-primary text-white">
                                                 <Lock className="h-4 w-4" /> Gerar Interdição
                                             </Button>
-                                            <Button type="button" onClick={() => handleGerarAnexo('TERMO DE APREENSÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-black uppercase text-xs tracking-widest gap-2 h-12 px-5 bg-primary text-white">
+                                            <Button type="button" onClick={() => handleGerarAnexo('TERMO DE APREENSÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-semibold text-sm gap-2 h-12 px-5 bg-primary text-white">
                                                 <PackageX className="h-4 w-4" /> Gerar Apreensão
                                             </Button>
                                         </div>
@@ -1119,7 +1160,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                                 <p className="text-xs text-[#6B6659] mt-1">Gera um Auto de Infração com os mesmos dados do estabelecimento, autoridades e fundamentação, para assinatura própria e exportação em um único PDF.</p>
                                             </div>
                                         </div>
-                                        <Button type="button" onClick={() => handleGerarAnexo('AUTO DE INFRAÇÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-black uppercase text-xs tracking-widest gap-2 h-12 px-6 bg-primary text-white shrink-0">
+                                        <Button type="button" onClick={() => handleGerarAnexo('AUTO DE INFRAÇÃO')} disabled={travaEdicaoCompleta} className="rounded-xl font-semibold text-sm gap-2 h-12 px-6 bg-primary text-white shrink-0">
                                             <FileText className="h-4 w-4" /> Gerar Auto de Infração Vinculado
                                         </Button>
                                     </>
@@ -1133,7 +1174,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                         <p className="font-serif text-base text-[#262420] pt-2.5">{tipoAnexoAtual} Vinculado <span className="whitespace-nowrap">Nº {anexoMethods.watch('numeroProcesso')}</span></p>
                                     </div>
                                     {!anexoIsFinalized && !travaEdicaoCompleta && (
-                                        <Button type="button" variant="outline" onClick={handleRemoverAnexo} className="rounded-xl font-black uppercase text-xs tracking-widest gap-2 h-10 px-4 text-rose-600 border-rose-300 shrink-0">
+                                        <Button type="button" variant="outline" onClick={handleRemoverAnexo} className="rounded-xl font-semibold text-sm gap-2 h-10 px-4 text-rose-600 border-rose-300 shrink-0">
                                             <Trash2 className="h-4 w-4" /> Remover
                                         </Button>
                                     )}
@@ -1189,14 +1230,14 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                        abreviar. */
                     <div className="fixed bottom-0 left-0 right-0 z-[100] no-print border-t border-[#E4DFD1] bg-white/95 px-3 py-3 backdrop-blur-xl sm:px-6">
                         {!isPreviewMode && lastAutoSavedAt && (
-                            <p className="mx-auto mb-2 max-w-4xl text-center text-[9px] font-bold uppercase tracking-widest text-[#A39D8C]">
+                            <p className="mx-auto mb-2 max-w-4xl text-center text-[11px] font-bold text-[#A39D8C]">
                                 Salvo automaticamente às {format(lastAutoSavedAt, "HH:mm")}
                             </p>
                         )}
 
                         {isPreviewMode ? (
                             <div className="mx-auto max-w-4xl">
-                                <Button type="button" onClick={() => setIsPreviewMode(false)} className="h-14 w-full gap-2 rounded-2xl bg-primary text-[11px] font-black uppercase tracking-widest text-white shadow-lg hover:bg-primary/90">
+                                <Button type="button" onClick={() => setIsPreviewMode(false)} className="h-14 w-full gap-2 rounded-xl bg-primary text-sm font-semibold text-white shadow-lg hover:bg-primary/90">
                                     <Pencil className="h-5 w-5" /> Voltar a Editar
                                 </Button>
                             </div>
@@ -1206,7 +1247,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                     type="button"
                                     onClick={() => setIsPreviewMode(true)}
                                     variant="outline"
-                                    className="h-16 flex-col gap-1 rounded-2xl border-[#E4DFD1] text-[#6B6659] font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-md"
+                                    className="h-16 flex-col gap-1 rounded-xl border-[#E4DFD1] text-[#6B6659] font-semibold text-sm sm:text-[11px] shadow-md"
                                 >
                                     <Eye className="h-5 w-5" />
                                     Visualizar
@@ -1217,7 +1258,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                     onClick={() => setShowClearDraftConfirm(true)}
                                     disabled={isApagandoRascunho}
                                     variant="outline"
-                                    className="h-16 flex-col gap-1 rounded-2xl border-rose-200 text-rose-600 font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-md hover:bg-rose-50 hover:text-rose-700"
+                                    className="h-16 flex-col gap-1 rounded-xl border-rose-200 text-rose-600 font-semibold text-sm sm:text-[11px] shadow-md hover:bg-rose-50 hover:text-rose-700"
                                 >
                                     {isApagandoRascunho ? <Loader2 className="h-5 w-5 animate-spin" /> : <Trash2 className="h-5 w-5" />}
                                     Apagar
@@ -1228,7 +1269,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                     onClick={() => handleSaveDraft()}
                                     disabled={isSavingDraft || isSaving}
                                     variant="outline"
-                                    className="h-16 flex-col gap-1 rounded-2xl border-[#E4DFD1] text-[#6B6659] font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-md"
+                                    className="h-16 flex-col gap-1 rounded-xl border-[#E4DFD1] text-[#6B6659] font-semibold text-sm sm:text-[11px] shadow-md"
                                 >
                                     {isSavingDraft ? <Loader2 className="animate-spin h-5 w-5" /> : <Save className="h-5 w-5" />}
                                     Salvar
@@ -1238,7 +1279,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                     type="button"
                                     onClick={() => setShowFinalizeConfirm(true)}
                                     disabled={isSaving || isSavingDraft}
-                                    className="h-16 flex-col gap-1 rounded-2xl bg-primary text-white font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-2xl transition-all hover:bg-primary/90 active:scale-95"
+                                    className="h-16 flex-col gap-1 rounded-xl bg-primary text-white font-semibold text-sm sm:text-[11px] shadow-flutuante transition-all hover:bg-primary/90"
                                 >
                                     {isSaving ? <Loader2 className="animate-spin h-5 w-5" /> : <FileCheck2 className="h-5 w-5" />}
                                     Finalizar
@@ -1257,7 +1298,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                 onClick={handleDownloadPdf}
                                 disabled={isGeneratingPdf || isSharingPdf}
                                 variant="outline"
-                                className="h-16 flex-col gap-1 rounded-2xl border-[#E4DFD1] text-[#6B6659] font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-md"
+                                className="h-16 flex-col gap-1 rounded-xl border-[#E4DFD1] text-[#6B6659] font-semibold text-sm sm:text-[11px] shadow-md"
                             >
                                 {isGeneratingPdf && !isSharingPdf ? <Loader2 className="animate-spin h-5 w-5" /> : <Download className="h-5 w-5" />}
                                 Baixar PDF
@@ -1267,7 +1308,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                 type="button"
                                 onClick={handleSharePdf}
                                 disabled={isGeneratingPdf || isSharingPdf}
-                                className="h-16 flex-col gap-1 rounded-2xl bg-primary text-white font-black uppercase text-[10px] sm:text-[11px] tracking-widest shadow-2xl transition-all hover:bg-primary/90 active:scale-95"
+                                className="h-16 flex-col gap-1 rounded-xl bg-primary text-white font-semibold text-sm sm:text-[11px] shadow-flutuante transition-all hover:bg-primary/90"
                             >
                                 {isSharingPdf ? <Loader2 className="animate-spin h-5 w-5" /> : <Share2 className="h-5 w-5" />}
                                 Compartilhar
@@ -1280,7 +1321,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                         variant="outline"
                                         disabled={isCriandoRetificacaoOuCopia}
                                         aria-label="Mais opções"
-                                        className="h-16 w-16 rounded-2xl border-[#E4DFD1] text-[#6B6659] shadow-md"
+                                        className="h-16 w-16 rounded-xl border-[#E4DFD1] text-[#6B6659] shadow-md"
                                     >
                                         {isCriandoRetificacaoOuCopia ? <Loader2 className="h-5 w-5 animate-spin" /> : <MoreVertical className="h-5 w-5" />}
                                     </Button>
@@ -1355,8 +1396,8 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="rounded-xl font-black uppercase text-[10px] tracking-widest">Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => { setShowFinalizeConfirm(false); handleSubmit(handleFinalize)(); }} className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-primary hover:bg-primary/90">Finalizar</AlertDialogAction>
+                        <AlertDialogCancel className="rounded-xl font-semibold text-xs">Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => { setShowFinalizeConfirm(false); handleSubmit(handleFinalize)(); }} className="rounded-xl font-semibold text-xs bg-primary hover:bg-primary/90">Finalizar</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -1374,8 +1415,8 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="rounded-xl font-black uppercase text-[10px] tracking-widest">Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleClearDraft} className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-rose-600 hover:bg-rose-700">
+                        <AlertDialogCancel className="rounded-xl font-semibold text-xs">Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleClearDraft} className="rounded-xl font-semibold text-xs bg-rose-600 hover:bg-rose-700">
                             {mainIdRef.current ? "Excluir" : "Apagar"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
@@ -1385,12 +1426,12 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
             <SignaturePad isOpen={!!signatureTarget} onOpenChange={(o) => !o && setSignatureTarget(null)} onSave={handleSignatureSave} title="Assinatura Digital Oficial" />
 
             <Dialog open={!!editingFiscal} onOpenChange={(o) => !o && setEditingFiscal(null)}>
-                <DialogContent className="rounded-lg sm:max-w-md"><DialogHeader><DialogTitle className="font-serif text-xl text-[#262420]">Editar Autoridade</DialogTitle></DialogHeader>{editingFiscal && (<div className="space-y-5 py-4"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-[#A39D8C] ml-1">Nome Completo</Label><Input value={editingFiscal.data.nome} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, nome: e.target.value}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-[#A39D8C] ml-1">Cargo</Label><Input value={editingFiscal.data.cargo} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, cargo: e.target.value}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-[#A39D8C] ml-1">Identidade</Label><Input value={editingFiscal.data.rg} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, rg: e.target.value.toUpperCase()}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div></div>)}<DialogFooter><Button onClick={() => { if (editingFiscal) { const upd = editingFiscal.doc === 'main' ? update : anexoUpdate; upd(editingFiscal.index, { ...editingFiscal.data, municipioId: editingFiscal.data.municipioId || '', signature: editingFiscal.data.signature || '' }); setEditingFiscal(null); toast({ title: "Dados Atualizados" }); } }} className="w-full h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-lg">Salvar Alterações</Button></DialogFooter></DialogContent>
+                <DialogContent className="rounded-lg sm:max-w-md"><DialogHeader><DialogTitle className="font-serif text-xl text-[#262420]">Editar Autoridade</DialogTitle></DialogHeader>{editingFiscal && (<div className="space-y-5 py-4"><div className="space-y-1.5"><Label className="text-[11px] font-semibold text-[#A39D8C] ml-1">Nome Completo</Label><Input value={editingFiscal.data.nome} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, nome: e.target.value}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div><div className="space-y-1.5"><Label className="text-[11px] font-semibold text-[#A39D8C] ml-1">Cargo</Label><Input value={editingFiscal.data.cargo} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, cargo: e.target.value}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div><div className="space-y-1.5"><Label className="text-[11px] font-semibold text-[#A39D8C] ml-1">Identidade</Label><Input value={editingFiscal.data.rg} onChange={(e) => setEditingFiscal({...editingFiscal, data: {...editingFiscal.data, rg: e.target.value.toUpperCase()}})} className="h-12 rounded-lg bg-[#FAF8F3] border-none font-bold text-xs" /></div></div>)}<DialogFooter><Button onClick={() => { if (editingFiscal) { const upd = editingFiscal.doc === 'main' ? update : anexoUpdate; upd(editingFiscal.index, { ...editingFiscal.data, municipioId: editingFiscal.data.municipioId || '', signature: editingFiscal.data.signature || '' }); setEditingFiscal(null); toast({ title: "Dados Atualizados" }); } }} className="w-full h-12 rounded-xl bg-primary text-white font-semibold text-sm shadow-lg">Salvar Alterações</Button></DialogFooter></DialogContent>
             </Dialog>
         </FormProvider>
     );
 }
 
 export function IntimacaoForm(props: { defaultValues?: Partial<Intimacao>, intimacaoId?: string }) {
-    return (<Suspense fallback={<div className="flex h-screen items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}><FormContent {...props} /></Suspense>)
+    return (<Suspense fallback={<div className="flex flex-1 min-h-[60vh] items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>}><FormContent {...props} /></Suspense>)
 }

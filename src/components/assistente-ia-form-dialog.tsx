@@ -154,31 +154,31 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="no-print h-9 gap-1.5 px-4 rounded-xl font-black text-[9px] uppercase tracking-widest menu-metallic-violet text-white shadow-lg shadow-violet-500/20 active:scale-95 transition-all">
+        <Button variant="ghost" size="sm" className="no-print h-9 gap-1.5 px-4 rounded-lg font-medium text-sm bg-dourado text-white hover:bg-[#87692F] hover:text-white transition-colors">
           <Sparkles className="h-4 w-4" />
           Fiscal AI
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl rounded-[2rem] p-0 overflow-visible border-none shadow-2xl bg-white">
-        <DialogHeader className="bg-zinc-900 text-white p-6 sm:p-8 shrink-0">
+      <DialogContent className="sm:max-w-2xl rounded-xl p-0 overflow-visible border-none shadow-flutuante bg-white">
+        <DialogHeader className="bg-stone-900 text-white p-6 sm:p-8 shrink-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-primary/20 text-primary"><Sparkles className="h-6 w-6" /></div>
+              <div className="p-2.5 rounded-xl bg-primary/20 text-primary"><Sparkles className="h-6 w-6" /></div>
               <div>
                 <DialogTitle className="font-serif text-xl">Fiscal AI</DialogTitle>
-                <DialogDescription className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest mt-1">Texto técnico e enquadramento legal</DialogDescription>
+                <DialogDescription className="text-stone-400 text-xs font-bold mt-1">Texto técnico e enquadramento legal</DialogDescription>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Label htmlFor="ia-case-mode" className="text-[10px] font-medium text-zinc-400">Caixa alta</Label>
+              <Label htmlFor="ia-case-mode" className="text-[10px] font-medium text-stone-400">Caixa alta</Label>
               <Switch id="ia-case-mode" checked={isUppercase} onCheckedChange={setIsUppercase} className="data-[state=checked]:bg-primary" />
             </div>
           </div>
         </DialogHeader>
 
-        <div className="p-6 space-y-5 bg-zinc-50 max-h-[65vh] overflow-y-auto custom-scrollbar">
+        <div className="p-6 space-y-5 bg-stone-50 max-h-[65vh] overflow-y-auto custom-scrollbar">
           {error && (
-            <Alert variant="destructive" className="bg-rose-50 border-rose-100 rounded-2xl p-4 animate-in fade-in slide-in-from-top-2 relative">
+            <Alert variant="destructive" className="bg-rose-50 border-rose-100 rounded-xl p-4 animate-in fade-in slide-in-from-top-2 relative">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle className="text-sm font-semibold text-rose-700">Não foi possível gerar o texto</AlertTitle>
               <AlertDescription className="text-xs text-rose-600/90 leading-relaxed">
@@ -191,19 +191,19 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
           )}
 
           <div className="space-y-2">
-            <Label className="text-xs font-medium text-slate-700">Natureza do documento</Label>
+            <Label className="text-xs font-medium text-stone-700">Natureza do documento</Label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {types.map((t) => (
-                <button key={t.id} type="button" onClick={() => setReportType(t.id as ReportType)} className={cn("flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border transition-all", reportType === t.id ? `${t.bgColor} ${t.borderColor}` : "bg-white border-zinc-200 text-zinc-400 hover:border-zinc-300")}>
-                  <t.icon className={cn("h-5 w-5", reportType === t.id ? t.color : "text-zinc-300")} />
-                  <span className={cn("text-[10px] font-medium", reportType === t.id ? "text-zinc-900" : "text-zinc-400")}>{t.label}</span>
+                <button key={t.id} type="button" onClick={() => setReportType(t.id as ReportType)} className={cn("flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border transition-all", reportType === t.id ? `${t.bgColor} ${t.borderColor}` : "bg-white border-stone-200 text-stone-400 hover:border-stone-300")}>
+                  <t.icon className={cn("h-5 w-5", reportType === t.id ? t.color : "text-stone-300")} />
+                  <span className={cn("text-[10px] font-medium", reportType === t.id ? "text-stone-900" : "text-stone-400")}>{t.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-slate-700 flex items-center gap-1.5"><Gavel className="h-3.5 w-3.5 text-zinc-400" /> Base legal</Label>
+            <Label className="text-xs font-medium text-stone-700 flex items-center gap-1.5"><Gavel className="h-3.5 w-3.5 text-stone-400" /> Base legal</Label>
             {/* Popover em vez de uma div "absolute" solta: o corpo do diálogo
                 logo abaixo tem overflow-y-auto (pra rolar o formulário
                 inteiro), o que cortava/rolava o menu antes de mostrar as
@@ -213,7 +213,7 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  className="flex h-11 w-full items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-3 text-left text-sm font-medium text-zinc-700 transition-colors hover:border-primary/50"
+                  className="flex h-11 w-full items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-3 text-left text-sm font-medium text-stone-700 transition-colors hover:border-primary/50"
                 >
                   <span className="truncate">{legalSelectionSummary}</span>
                   <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', isLegalMenuOpen && 'rotate-180')} />
@@ -221,10 +221,10 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
               </PopoverTrigger>
               <PopoverContent
                 align="start"
-                className="w-[var(--radix-popover-trigger-width)] p-2 rounded-xl border-zinc-200 shadow-[0_20px_50px_rgba(0,0,0,0.18)] max-h-[45vh] overflow-y-auto custom-scrollbar overscroll-contain"
+                className="w-[var(--radix-popover-trigger-width)] p-2 rounded-xl border-stone-200 shadow-[0_20px_50px_rgba(0,0,0,0.18)] max-h-[45vh] overflow-y-auto custom-scrollbar overscroll-contain"
               >
                 <div className="space-y-2">
-                  <div className="px-2 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Base padrão</div>
+                  <div className="px-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">Base padrão</div>
                   {lawOptions.map((opt) => {
                     const selected = lawPreferences.includes(opt.id as LawPreference);
                     const OptIcon = lawOptionIcons[opt.id] || Scale;
@@ -235,7 +235,7 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                         onClick={() => toggleLawPreference(opt.id as LawPreference)}
                         className={cn(
                           'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors',
-                          selected ? 'border-primary bg-primary/5 text-primary' : 'border-transparent text-zinc-600 hover:border-zinc-200 hover:bg-zinc-50'
+                          selected ? 'border-primary bg-primary/5 text-primary' : 'border-transparent text-stone-600 hover:border-stone-200 hover:bg-stone-50'
                         )}
                       >
                         <span className="flex items-center gap-2"><OptIcon className="h-3.5 w-3.5" />{opt.label}</span>
@@ -244,9 +244,9 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                     );
                   })}
 
-                  <div className="my-1 h-px bg-zinc-200" />
+                  <div className="my-1 h-px bg-stone-200" />
 
-                  <div className="px-2 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Legislação opcional (biblioteca)</div>
+                  <div className="px-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">Legislação opcional (biblioteca)</div>
                   <div className="space-y-1 pr-1">
                     {individualLawOptions.map((opt) => {
                       const selected = lawPreferences.includes(opt.id);
@@ -257,12 +257,12 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                           onClick={() => toggleLawPreference(opt.id)}
                           className={cn(
                             'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors',
-                            selected ? 'border-primary bg-primary/5 text-primary' : 'border-transparent text-zinc-600 hover:border-zinc-200 hover:bg-zinc-50'
+                            selected ? 'border-primary bg-primary/5 text-primary' : 'border-transparent text-stone-600 hover:border-stone-200 hover:bg-stone-50'
                           )}
                         >
                           <div className="flex flex-col">
                             <span>{opt.label}</span>
-                            <span className="text-[10px] text-zinc-400">{opt.group}</span>
+                            <span className="text-[10px] text-stone-400">{opt.group}</span>
                           </div>
                           {selected ? <Check className="h-3.5 w-3.5" /> : null}
                         </button>
@@ -271,12 +271,12 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                   </div>
                 </div>
 
-                <div className="mt-2 pt-2 border-t border-zinc-200 sticky bottom-0 bg-white">
+                <div className="mt-2 pt-2 border-t border-stone-200 sticky bottom-0 bg-white">
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => setIsLegalMenuOpen(false)}
-                    className="w-full h-9 rounded-lg text-xs font-semibold"
+                    className="w-full h-9 rounded-lg text-sm font-semibold"
                   >
                     Selecionar
                   </Button>
@@ -287,8 +287,8 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-slate-700">Relato de campo</Label>
-              <Button type="button" onClick={toggleRecording} variant="ghost" size="sm" className={cn("h-7 gap-1.5 px-3 rounded-lg text-xs font-medium transition-all", isRecording ? "bg-red-500 text-white animate-pulse" : "bg-zinc-100 text-zinc-500")}>
+              <Label className="text-xs font-medium text-stone-700">Relato de campo</Label>
+              <Button type="button" onClick={toggleRecording} variant="ghost" size="sm" className={cn("h-7 gap-1.5 px-3 rounded-lg text-xs font-medium transition-all", isRecording ? "bg-red-500 text-white animate-pulse" : "bg-stone-100 text-stone-500")}>
                 {isRecording ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
                 {isRecording ? "Parar" : "Ditar por voz"}
               </Button>
@@ -300,17 +300,17 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                     setCaseDescription(e.target.value);
                     if (error) setError(null);
                 }}
-                className="bg-white border-zinc-200 focus:border-primary/40 rounded-xl min-h-[110px] text-sm resize-none focus-visible:ring-0"
+                className="bg-white border-stone-200 focus:border-primary/40 rounded-xl min-h-[110px] text-sm resize-none focus-visible:ring-0"
                 disabled={isLoading}
             />
           </div>
 
-          {isLoading && <div className="space-y-3 animate-pulse"><div className="h-11 bg-zinc-200 rounded-xl" /><div className="h-24 bg-zinc-200 rounded-xl" /></div>}
+          {isLoading && <div className="space-y-3 animate-pulse"><div className="h-11 bg-stone-200 rounded-xl" /><div className="h-24 bg-stone-200 rounded-xl" /></div>}
 
           {draft && !isLoading && (
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2">
               {fundamentacao && (
-                <div className="bg-slate-900 p-4 rounded-xl text-white border-l-4 border-l-primary">
+                <div className="bg-stone-900 p-4 rounded-xl text-white border-l-4 border-l-primary">
                    <p className="text-[10px] font-semibold uppercase tracking-wide text-primary mb-1">Enquadramento detectado</p>
                    <p className="text-sm font-medium leading-snug">{fundamentacao}</p>
                    <Popover>
@@ -319,29 +319,29 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                                <BookOpen className="h-3.5 w-3.5" /> Conferir e ajustar base legal ({matchedArticles.length})
                            </button>
                        </PopoverTrigger>
-                       <PopoverContent align="start" className="w-[min(26rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-zinc-200 rounded-xl shadow-xl">
+                       <PopoverContent align="start" className="w-[min(26rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-stone-200 rounded-xl shadow-flutuante">
                            <div className="p-4 space-y-3">
-                               <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Base usada na fundamentação</p>
+                               <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-400">Base usada na fundamentação</p>
                                {matchedArticles.length === 0 && (
-                                   <p className="text-xs text-zinc-400 italic">Nenhum artigo selecionado — busque abaixo pra adicionar.</p>
+                                   <p className="text-xs text-stone-400 italic">Nenhum artigo selecionado — busque abaixo pra adicionar.</p>
                                )}
                                {matchedArticles.map((art) => (
-                                   <div key={art.id} className="border border-zinc-100 rounded-lg p-3 space-y-1 bg-zinc-50/60 relative">
+                                   <div key={art.id} className="border border-stone-100 rounded-lg p-3 space-y-1 bg-stone-50/60 relative">
                                        <button
                                            type="button"
                                            onClick={() => removerArtigoFundamentacao(art.id)}
                                            aria-label={`Remover ${art.label} da fundamentação`}
-                                           className="absolute right-2 top-2 h-5 w-5 flex items-center justify-center text-zinc-300 hover:text-rose-500 transition-colors"
+                                           className="absolute right-2 top-2 h-5 w-5 flex items-center justify-center text-stone-300 hover:text-rose-500 transition-colors"
                                        >
                                            <X className="h-3.5 w-3.5" />
                                        </button>
                                        <p className="text-[10px] font-semibold uppercase text-primary tracking-wide pr-6">{art.lawTitle}</p>
-                                       <p className="text-xs font-semibold text-zinc-700">{art.label}</p>
-                                       <p className="text-xs text-zinc-600 leading-relaxed">{art.texto}</p>
+                                       <p className="text-xs font-semibold text-stone-700">{art.label}</p>
+                                       <p className="text-xs text-stone-600 leading-relaxed">{art.texto}</p>
                                    </div>
                                ))}
 
-                               <div className="pt-2 border-t border-zinc-100 space-y-1.5">
+                               <div className="pt-2 border-t border-stone-100 space-y-1.5">
                                    <Input
                                        value={addArticleQuery}
                                        onChange={(e) => setAddArticleQuery(e.target.value)}
@@ -350,7 +350,7 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                                    />
                                    {addArticleQuery.trim().length >= 3 && (
                                        addArticleResults.length === 0 ? (
-                                           <p className="text-[11px] text-zinc-400 px-1">Nenhum artigo encontrado.</p>
+                                           <p className="text-[11px] text-stone-400 px-1">Nenhum artigo encontrado.</p>
                                        ) : (
                                            <div className="max-h-40 overflow-y-auto space-y-1">
                                                {addArticleResults.map((a) => (
@@ -358,7 +358,7 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                                                        key={a.id}
                                                        type="button"
                                                        onClick={() => adicionarArtigoFundamentacao(a)}
-                                                       className="w-full text-left flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition-colors"
+                                                       className="w-full text-left flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded-lg hover:bg-stone-100 transition-colors"
                                                    >
                                                        <span className="truncate"><strong>{a.label}</strong> — {a.lawTitle}</span>
                                                        <Plus className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -374,8 +374,8 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
                 </div>
               )}
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-slate-700">Redação técnica sugerida</Label>
-                <div className="bg-white p-4 rounded-xl text-zinc-800 text-sm leading-relaxed border border-zinc-200">
+                <Label className="text-xs font-medium text-stone-700">Redação técnica sugerida</Label>
+                <div className="bg-white p-4 rounded-xl text-stone-800 text-sm leading-relaxed border border-stone-200">
                   <p className="whitespace-pre-wrap">{isUppercase ? draft.toUpperCase() : draft}</p>
                 </div>
               </div>
@@ -383,8 +383,8 @@ export function AssistenteIAFormDialog({ onApply }: Props) {
           )}
         </div>
 
-        <DialogFooter className="p-5 bg-white border-t border-zinc-100 gap-3">
-          <Button variant="ghost" onClick={() => { setDraft(""); setFundamentacao(""); setCaseDescription(""); setError(null); }} className="flex-1 h-11 rounded-xl font-medium text-zinc-500 hover:text-rose-500 hover:bg-rose-50">
+        <DialogFooter className="p-5 bg-white border-t border-stone-100 gap-3">
+          <Button variant="ghost" onClick={() => { setDraft(""); setFundamentacao(""); setCaseDescription(""); setError(null); }} className="flex-1 h-11 rounded-xl font-medium text-stone-500 hover:text-rose-500 hover:bg-rose-50">
             <Trash2 className="h-4 w-4 mr-2" /> Limpar
           </Button>
           {!draft || isLoading ? (

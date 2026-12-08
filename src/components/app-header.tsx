@@ -2,7 +2,7 @@
 
 import {
   LogOut, Users,
-  UserCircle, Sparkles, Settings, Inbox, ArrowLeft, Image as ImageIcon, MessageSquare, Loader2, WifiOff
+  UserCircle, Sparkles, Settings, Inbox, ChevronLeft, Home, Image as ImageIcon, MessageSquare, Loader2, WifiOff
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,15 +13,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/hooks/use-auth"
 import { usePendingAlerts } from "@/hooks/use-pending-alerts"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useState } from "react"
 import { ProfileEditDialog } from "./profile-edit-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { requestChecklistExit } from "@/hooks/use-checklist-exit-guard"
+import { destinoDoVoltar, navegarVoltando, ouvirHistoricoDoNavegador, registrarPasso, tentarVoltarLocal, ROTA_INICIO } from "@/lib/navegacao"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 import { QuickAccessFab } from "@/components/quick-access-fab"
 import { auth } from "@/lib/firebase"
@@ -122,6 +123,23 @@ function PasswordChangeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   )
 }
 
+/** Registra cada tela na trilha do "Voltar" (ver src/lib/navegacao.ts).
+ *  Separado em componente próprio porque useSearchParams exige Suspense —
+ *  e mudanças só de parâmetro (pasta da Biblioteca) também contam. */
+function RastreadorDeNavegacao({ onDestino }: { onDestino: (destino: string) => void }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const search = searchParams.toString()
+  useEffect(() => {
+    ouvirHistoricoDoNavegador()
+    if (new URLSearchParams(search).get('embed') === '1') return
+    const busca = search ? `?${search}` : ''
+    registrarPasso(pathname, busca)
+    onDestino(destinoDoVoltar(pathname, busca))
+  }, [pathname, search, onDestino])
+  return null
+}
+
 /**
  * Cabeçalho do sistema com controle de acesso em 3 camadas:
  * - Root (Monica, dona do sistema)
@@ -142,6 +160,8 @@ export function AppHeader() {
   // useSearchParams) de propósito — evita exigir Suspense num componente que
   // roda em toda página do sistema.
   const [isEmbed, setIsEmbed] = useState(false)
+  // Para onde o Voltar leva agora (atualizado a cada troca de tela).
+  const [destinoVoltar, setDestinoVoltar] = useState<string>(ROTA_INICIO)
 
   useEffect(() => {
     setIsEmbed(new URLSearchParams(window.location.search).get('embed') === '1')
@@ -167,59 +187,28 @@ export function AppHeader() {
   // a sessão chegava, executava mais, e o React aborta com "Rendered fewer
   // hooks than expected" — travando a tela na entrada, antes de qualquer
   // interação.
-  // Quantas telas o usuário percorreu DENTRO do app nesta aba. Serve para o
-  // voltar saber se existe para onde voltar sem sair do sistema.
-  const passosNoApp = useRef(0);
-  const rotaAnteriorRef = useRef(pathname);
-  // Rota de onde a pessoa estava ANTES desta página — usada só quando uma
-  // vistoria/checklist em andamento intercepta o clique em "Início" (ver
-  // handleInicioClick abaixo). Sem isso, o guard sempre recebia "/dashboard"
-  // fixo como destino: excluir/salvar um rascunho e sair jogava a pessoa
-  // pro Início em vez de devolver pra tela de onde ela veio, em qualquer
-  // lista (roteiros, PAS, documentos) — não é um bug só do roteiro.
-  const rotaAntesDestaRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (rotaAnteriorRef.current !== pathname) {
-      rotaAntesDestaRef.current = rotaAnteriorRef.current;
-      rotaAnteriorRef.current = pathname;
-      passosNoApp.current += 1;
-    }
-  }, [pathname]);
-
   if (!user || pathname === "/login" || isEmbed) return null
 
-  // O link de volta pro Início pode ser "segurado" por uma vistoria em
-  // andamento (ver src/hooks/use-checklist-exit-guard.ts) — se houver um
-  // guard registrado, ele assume a navegação (abre o diálogo de
-  // salvar/excluir) e este clique não navega direto.
-  const handleInicioClick = (e: React.MouseEvent) => {
-    // VOLTAR É VOLTAR UM PASSO, não pular para o início.
-    //
-    // Este botão era um link cravado em /dashboard: de dentro de uma pasta da
-    // Biblioteca, ou de qualquer tela aninhada, ele descartava todo o caminho
-    // percorrido e jogava a pessoa na tela inicial. Agora, havendo passo
-    // anterior DENTRO do app, ele desfaz esse passo.
-    //
-    // O contador vem do próprio app (ver o efeito abaixo) em vez de
-    // history.length, que conta também as páginas visitadas antes de entrar
-    // aqui — usá-lo levaria a pessoa para fora do sistema.
-    const temPassoAnterior = passosNoApp.current > 0 && !!rotaAntesDestaRef.current;
-
-    // Se houver uma vistoria/checklist em andamento, o guard assume a
-    // navegação (abre o diálogo de salvar/excluir) — passamos pra ele a rota
-    // de onde a pessoa veio, não mais "/dashboard" fixo, pra ela devolver pro
-    // lugar certo depois de decidir.
-    if (requestChecklistExit(temPassoAnterior ? rotaAntesDestaRef.current! : "/dashboard")) {
-      e.preventDefault();
-      return;
-    }
-    if (temPassoAnterior) {
-      e.preventDefault();
-      passosNoApp.current -= 1;
-      router.back();
-    }
-    // Sem passo anterior, o href="/dashboard" do link resolve sozinho.
+  // VOLTAR desce uma tela por vez pela trilha (src/lib/navegacao.ts) até o
+  // Início; o atalho da casinha vai direto ao Início. Os dois passam antes
+  // por uma subtela aberta (fecha ela) e pelo guarda de vistoria em
+  // andamento (src/hooks/use-checklist-exit-guard.ts), que pergunta se salva
+  // ou exclui antes de sair — e depois leva ao destino certo.
+  const handleVoltar = () => {
+    if (tentarVoltarLocal()) return;
+    const destino = destinoDoVoltar(window.location.pathname, window.location.search);
+    if (requestChecklistExit(destino)) return;
+    navegarVoltando(router, destino);
   };
+
+  const handleInicio = () => {
+    if (requestChecklistExit(ROTA_INICIO)) return;
+    router.replace(ROTA_INICIO);
+  };
+
+  // A casinha só aparece quando o voltar ainda não leva direto ao Início —
+  // senão seriam dois botões fazendo a mesma coisa lado a lado.
+  const voltarLevaAoInicio = destinoVoltar === ROTA_INICIO;
 
   // Definição clara dos papéis
   const role = profile?.role
@@ -232,26 +221,41 @@ export function AppHeader() {
 
   return (
     <>
+      <Suspense fallback={null}><RastreadorDeNavegacao onDestino={setDestinoVoltar} /></Suspense>
       <QuickAccessFab />
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 w-full border-b border-linha bg-papel-claro/90 backdrop-blur supports-[backdrop-filter]:bg-papel-claro/75">
         {!isOnline && (
-          <div className="w-full bg-amber-500 text-white text-[10px] font-black uppercase tracking-wide text-center py-1.5 px-4 flex items-center justify-center gap-1.5">
+          <div className="w-full bg-amber-500 text-white text-xs font-semibold tracking-wide text-center py-1.5 px-4 flex items-center justify-center gap-1.5">
             <WifiOff className="h-3 w-3 shrink-0" />
             Sem conexão — o que você fizer aqui é salvo e sincroniza sozinho quando a internet voltar
           </div>
         )}
         <div className="container flex h-14 items-center justify-between">
-          <div className="flex items-center gap-1">
-            {pathname !== "/dashboard" && (
-              <Link
-                href="/dashboard"
-                onClick={handleInicioClick}
-                aria-label="Voltar ao início"
-                title="Voltar ao início"
-                className="flex items-center justify-center h-10 w-10 rounded-full text-[#6B6659] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
+          <div className="flex items-center gap-1.5">
+            {pathname !== ROTA_INICIO && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleVoltar}
+                  aria-label="Voltar para a tela anterior"
+                  title="Voltar para a tela anterior"
+                  className="group inline-flex h-9 items-center gap-1 rounded-full border border-linha bg-white pl-2 pr-3.5 text-sm font-medium text-grafite transition-colors hover:border-[#D8D2C0] hover:text-petroleo active:bg-papel-claro shrink-0"
+                >
+                  <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" strokeWidth={2.25} />
+                  Voltar
+                </button>
+                {!voltarLevaAoInicio && (
+                  <button
+                    type="button"
+                    onClick={handleInicio}
+                    aria-label="Ir para o início"
+                    title="Ir para o início"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-grafite transition-colors hover:bg-linha-suave hover:text-petroleo shrink-0"
+                  >
+                    <Home className="h-[18px] w-[18px]" />
+                  </button>
+                )}
+              </>
             )}
           </div>
           <div className="flex items-center space-x-4">
@@ -271,7 +275,7 @@ export function AppHeader() {
                   title="Conta e configurações"
                   className="flex items-center justify-center h-10 w-10 rounded-full text-[#6B6659] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
                 >
-                  <Settings className="h-7 w-7" />
+                  <Settings className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -298,7 +302,7 @@ export function AppHeader() {
                     <Users className="mr-2 h-4 w-4" />
                     <span className="flex-1">Equipe</span>
                     {pendingUsersCount > 0 && (
-                      <span className="ml-2 rounded-full bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 leading-none">{pendingUsersCount}</span>
+                      <span className="ml-2 rounded-full bg-amber-500 text-white text-xs font-semibold px-1.5 py-0.5 leading-none">{pendingUsersCount}</span>
                     )}
                   </DropdownMenuItem>
                 )}
@@ -319,7 +323,7 @@ export function AppHeader() {
                     <Inbox className="mr-2 h-4 w-4" />
                     <span className="flex-1">Gestão de Suporte</span>
                     {pendingChamadosCount > 0 && (
-                      <span className="ml-2 rounded-full bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 leading-none">{pendingChamadosCount}</span>
+                      <span className="ml-2 rounded-full bg-amber-500 text-white text-xs font-semibold px-1.5 py-0.5 leading-none">{pendingChamadosCount}</span>
                     )}
                   </DropdownMenuItem>
                 )}

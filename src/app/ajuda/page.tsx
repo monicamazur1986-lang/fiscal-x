@@ -225,7 +225,7 @@ export default function AjudaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         title="Central de Ajuda"
         subtitle="Manual e perguntas frequentes do sistema"

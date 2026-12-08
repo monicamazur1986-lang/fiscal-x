@@ -27,6 +27,7 @@ import {
   BellRing,
   AlertTriangle,
   ExternalLink,
+  ClipboardCheck,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { format, isSameDay, addHours } from "date-fns"
@@ -34,6 +35,7 @@ import { ptBR } from "date-fns/locale"
 import type { SlotInfo } from "react-big-calendar"
 import type { EventInteractionArgs } from "react-big-calendar/lib/addons/dragAndDrop"
 import { AgendaCalendar, type AgendaEvent } from "@/components/agenda-calendar"
+import { ProgramacaoInspecoes } from "@/components/agenda/programacao-inspecoes"
 import { ativarAlertasNesteDispositivo } from "@/lib/firebase-messaging"
 import { 
   Dialog, 
@@ -58,7 +60,7 @@ import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 
 type CategoryFilter = 'all' | 'pendente' | 'prazo' | 'concluido' | 'arquivado';
-type ViewMode = 'calendario' | 'lista';
+type ViewMode = 'calendario' | 'lista' | 'programacao';
 
 /** Todo prazo pendente é um `pendente` ou `prazo` (ver criarLembretePrazo em
  * prazo-lembrete.ts — um lembrete de prazo sempre nasce 'pendente'; 'prazo'
@@ -76,7 +78,7 @@ const TOM_PILULA_PRAZO: Record<string, string> = {
 export default function AgendaPage() {
   const router = useRouter()
   const { profile } = useAuth()
-  const { inspecoes, saveInspecao, deleteInspecao, loading, pendingSyncCount } = useInspecoes()
+  const { inspecoes, saveInspecao, deleteInspecao, compartilharInspecao, loading, pendingSyncCount } = useInspecoes()
   const { autoridades } = useAutoridades()
   
   const [mounted, setMounted] = useState(false)
@@ -308,29 +310,29 @@ export default function AgendaPage() {
       case 'pendente': return { label: 'Pendente', color: 'bg-emerald-50 text-emerald-600 border-emerald-100', dot: 'bg-emerald-500' };
       case 'prazo': return { label: 'Em Prazo', color: 'bg-amber-50 text-amber-600 border-amber-100', dot: 'bg-amber-500' };
       case 'concluido': return { label: 'Concluido', color: 'bg-cyan-50 text-cyan-600 border-cyan-100', dot: 'bg-cyan-500' };
-      case 'arquivado': return { label: 'Arquivado', color: 'bg-slate-100 text-slate-500 border-slate-200', dot: 'bg-slate-400' };
-      default: return { label: 'Pendente', color: 'bg-slate-50 text-slate-600', dot: 'bg-slate-400' };
+      case 'arquivado': return { label: 'Arquivado', color: 'bg-stone-100 text-stone-500 border-stone-200', dot: 'bg-stone-400' };
+      default: return { label: 'Pendente', color: 'bg-stone-50 text-stone-600', dot: 'bg-stone-400' };
     }
   }
 
   if (!mounted || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#F5F2EA]">
+      <div className="flex flex-1 min-h-[60vh] items-center justify-center bg-[#F5F2EA]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
   }
 
   const menuCategories = [
-    { id: 'all', label: 'Todos', icon: LayoutGrid, color: 'text-slate-600' },
+    { id: 'all', label: 'Todos', icon: LayoutGrid, color: 'text-stone-600' },
     { id: 'pendente', label: 'Pendentes', icon: AlertCircle, color: 'text-emerald-600' },
     { id: 'prazo', label: 'Em Prazo', icon: Timer, color: 'text-amber-600' },
     { id: 'concluido', label: 'Concluídos', icon: CheckCircle2, color: 'text-cyan-600' },
-    { id: 'arquivado', label: 'Arquivados', icon: Archive, color: 'text-slate-400' },
+    { id: 'arquivado', label: 'Arquivados', icon: Archive, color: 'text-stone-400' },
   ];
 
   return (
-    <div className="flex flex-col min-h-screen lg:h-screen bg-[#F5F2EA] font-sans lg:overflow-hidden">
+    <div className="flex flex-col flex-1 lg:h-screen bg-[#F5F2EA] font-sans lg:overflow-hidden">
       <header className="bg-white border-b border-[#E4DFD1] z-30 shrink-0">
         <div className="flex flex-col lg:flex-row items-center justify-between p-4 lg:px-10 gap-6">
           <div className="flex items-center gap-4">
@@ -353,7 +355,7 @@ export default function AgendaPage() {
                 onClick={handleAtivarAlertas}
                 disabled={isAtivandoAlertas}
                 variant="outline"
-                className="h-11 px-5 text-[10px] font-black uppercase tracking-widest rounded-xl border-primary/30 text-primary gap-2"
+                className="h-11 px-5 text-sm font-semibold rounded-xl border-primary/30 text-primary gap-2"
               >
                 {isAtivandoAlertas ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />} Ativar Alertas
               </Button>
@@ -361,11 +363,11 @@ export default function AgendaPage() {
 
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if(!open) setEditingInspecao(null); }}>
             <DialogTrigger asChild>
-              <Button className="w-full lg:w-auto h-11 px-6 text-[10px] font-black uppercase tracking-widest bg-primary text-white rounded-xl shadow-lg hover:bg-primary/90">
+              <Button className="w-full lg:w-auto h-11 px-6 text-sm font-semibold bg-primary text-white rounded-xl shadow-lg hover:bg-primary/90">
                 <Plus className="mr-2 h-4 w-4" /> Novo Registro
               </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2rem] sm:max-w-md border border-[#E4DFD1] shadow-2xl p-0 overflow-hidden bg-[#FCFAF5]">
+            <DialogContent className="rounded-xl sm:max-w-md border border-[#E4DFD1] shadow-flutuante p-0 overflow-hidden bg-[#FCFAF5]">
               <DialogHeader className="p-6 border-b border-[#F1EEE4]">
                 <DialogTitle className="font-serif text-xl text-[#262420]">
                   {editingInspecao ? "Configurar Agendamento" : "Novo Agendamento"}
@@ -373,21 +375,21 @@ export default function AgendaPage() {
               </DialogHeader>
               <form onSubmit={handleSave} className="p-8 space-y-6">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-black uppercase text-[#6B6659] ml-1">Estabelecimento</Label>
+                  <Label className="text-xs font-semibold text-[#6B6659] ml-1">Estabelecimento</Label>
                   <Input value={titulo} onChange={(e) => setTitulo(e.target.value.toUpperCase())} className="rounded-xl h-12 text-xs font-bold bg-white border-[#E4DFD1] uppercase" required />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-[#6B6659] ml-1">Data</Label>
+                    <Label className="text-xs font-semibold text-[#6B6659] ml-1">Data</Label>
                     <Input type="date" value={dataAgendamento} onChange={(e) => setDataAgendamento(e.target.value)} className="rounded-xl h-12 text-xs font-bold bg-white border-[#E4DFD1]" required />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-[#6B6659] ml-1">Hora</Label>
+                    <Label className="text-xs font-semibold text-[#6B6659] ml-1">Hora</Label>
                     <Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="rounded-xl h-12 text-xs font-bold bg-white border-[#E4DFD1]" required />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-black uppercase text-[#6B6659] ml-1">Estágio Operacional</Label>
+                  <Label className="text-xs font-semibold text-[#6B6659] ml-1">Estágio Operacional</Label>
                   <Select value={status} onValueChange={(v: any) => setStatus(v)}>
                     <SelectTrigger className="h-12 rounded-xl text-xs font-bold bg-white border-[#E4DFD1] uppercase">
                       <SelectValue />
@@ -401,7 +403,7 @@ export default function AgendaPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-black uppercase text-[#6B6659] ml-1">Alertar</Label>
+                  <Label className="text-xs font-semibold text-[#6B6659] ml-1">Alertar</Label>
                   <Select value={String(alertaMinutosAntes)} onValueChange={(v) => setAlertaMinutosAntes(Number(v))}>
                     <SelectTrigger className="h-12 rounded-xl text-xs font-bold bg-white border-[#E4DFD1] uppercase">
                       <SelectValue />
@@ -418,7 +420,7 @@ export default function AgendaPage() {
                 <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} className="rounded-xl min-h-[100px] text-xs font-medium bg-white border-[#E4DFD1] resize-none" placeholder="Observações de campo..." />
                 <div className="flex gap-3 pt-4">
                    {editingInspecao && <Button type="button" variant="ghost" onClick={handleDelete} className="h-12 w-12 rounded-xl text-rose-500 bg-rose-50"><Trash2 className="h-5 w-5" /></Button>}
-                   <Button type="submit" disabled={isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-lg">{isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : "Confirmar"}</Button>
+                   <Button type="submit" disabled={isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white font-semibold text-sm shadow-lg">{isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : "Confirmar"}</Button>
                 </div>
               </form>
             </DialogContent>
@@ -438,7 +440,7 @@ export default function AgendaPage() {
               className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors", viewMode === 'calendario' ? "bg-primary text-white" : "text-[#A39D8C] hover:text-[#6B6659]")}
             >
               <CalendarIcon className="h-3.5 w-3.5" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Calendário</span>
+              <span className="text-[11px] font-semibold">Calendário</span>
             </button>
             <button
               type="button"
@@ -446,11 +448,21 @@ export default function AgendaPage() {
               className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors", viewMode === 'lista' ? "bg-primary text-white" : "text-[#A39D8C] hover:text-[#6B6659]")}
             >
               <ListTodo className="h-3.5 w-3.5" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Prazos</span>
+              <span className="text-[11px] font-semibold">Prazos</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('programacao')}
+              className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors", viewMode === 'programacao' ? "bg-primary text-white" : "text-[#A39D8C] hover:text-[#6B6659]")}
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              <span className="text-[11px] font-semibold">Programação</span>
             </button>
           </div>
-          <div className="w-px h-5 bg-[#E4DFD1] shrink-0" />
-          {menuCategories.map((cat) => (
+          {/* Os filtros de status não se aplicam à Programação, que tem os seus
+              próprios (A fazer / Feitas). */}
+          {viewMode !== 'programacao' && <div className="w-px h-5 bg-[#E4DFD1] shrink-0" />}
+          {viewMode !== 'programacao' && menuCategories.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id as CategoryFilter)}
@@ -462,7 +474,7 @@ export default function AgendaPage() {
               )}
             >
               <cat.icon className={cn("h-3.5 w-3.5", activeCategory === cat.id ? cat.color : "text-current")} />
-              <span className={cn("text-[9px] font-black uppercase tracking-widest", activeCategory === cat.id && "text-[#262420]")}>
+              <span className={cn("text-[11px] font-semibold", activeCategory === cat.id && "text-[#262420]")}>
                 {cat.label}
               </span>
             </button>
@@ -470,13 +482,20 @@ export default function AgendaPage() {
         </div>
       </header>
 
-      {viewMode === 'lista' ? (
+      {viewMode === 'programacao' ? (
+        <ProgramacaoInspecoes
+          inspecoes={inspecoes}
+          saveInspecao={saveInspecao}
+          compartilharInspecao={compartilharInspecao}
+          deleteInspecao={deleteInspecao}
+        />
+      ) : viewMode === 'lista' ? (
         <div className="flex-1 overflow-y-auto bg-[#F5F2EA] p-4 sm:p-6 lg:p-8">
           <div className="max-w-3xl mx-auto w-full space-y-8 pb-10">
             {prazosGrupos.length === 0 ? (
               <div className="py-20 flex flex-col items-center justify-center text-center opacity-70">
                 <ListTodo className="h-8 w-8 text-[#D8D2C0] mb-3" />
-                <p className="text-[9px] font-black uppercase text-[#A39D8C] tracking-[0.2em]">Nenhum prazo pendente</p>
+                <p className="text-[11px] font-semibold text-[#A39D8C]">Nenhum prazo pendente</p>
               </div>
             ) : (
               prazosGrupos.map((grupo) => (
@@ -489,7 +508,7 @@ export default function AgendaPage() {
                     {grupo.tom === 'urgente' && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
                     {grupo.tom === 'hoje' && <Timer className="h-3.5 w-3.5 shrink-0" />}
                     {grupo.tom === 'proximo' && <CalendarDays className="h-3.5 w-3.5 shrink-0" />}
-                    <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">{grupo.titulo}</h2>
+                    <h2 className="text-xs font-semibold">{grupo.titulo}</h2>
                     <span className="text-[10px] font-bold tabular-nums opacity-70">{grupo.itens.length}</span>
                   </div>
                   <div className="space-y-2">
@@ -502,7 +521,7 @@ export default function AgendaPage() {
                           className="w-full flex items-center gap-4 bg-white p-3 pl-4 rounded-xl shadow-sm border border-[#E4DFD1] hover:shadow-lg hover:border-primary/30 transition-all text-left group"
                         >
                           <div className="flex flex-col items-center justify-center shrink-0 w-12">
-                            <span className="text-[9px] font-black uppercase text-[#A39D8C]">{format(insp.data, "MMM", { locale: ptBR })}</span>
+                            <span className="text-[11px] font-semibold text-[#A39D8C]">{format(insp.data, "MMM", { locale: ptBR })}</span>
                             <span className="text-lg font-serif text-[#262420] leading-none">{format(insp.data, "dd")}</span>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -510,13 +529,13 @@ export default function AgendaPage() {
                               <h4 className="font-serif text-[13px] text-[#262420] leading-tight group-hover:text-primary transition-colors truncate">
                                 {insp.titulo}
                               </h4>
-                              <Badge className={cn("text-[7px] font-black uppercase px-2 h-4 border-none shrink-0", cfg.color)}>
+                              <Badge className={cn("text-[11px] font-semibold px-2 h-4 border-none shrink-0", cfg.color)}>
                                 {cfg.label}
                               </Badge>
                             </div>
                             <div className="flex items-center gap-1.5 mt-1">
                               <Activity className="h-2.5 w-2.5 text-[#C9C2AC] shrink-0" />
-                              <span className="text-[8px] font-bold text-[#A39D8C] uppercase tracking-widest truncate">
+                              <span className="text-[11px] font-bold text-[#A39D8C] truncate">
                                 {insp.fiscalNome}
                               </span>
                             </div>
@@ -551,8 +570,8 @@ export default function AgendaPage() {
         <aside className="lg:col-span-4 bg-[#F5F2EA] flex flex-col lg:overflow-hidden">
           <header className="p-4 sm:p-6 border-b border-[#E4DFD1] bg-white shrink-0">
              <div className="flex items-center justify-between mb-1">
-                <p className="text-[9px] font-black uppercase text-[#A39D8C] tracking-[0.3em]">Agenda do Dia</p>
-                <Badge className="bg-primary/10 text-primary border-none text-[9px] font-black px-3">
+                <p className="text-[11px] font-semibold text-[#A39D8C]">Agenda do Dia</p>
+                <Badge className="bg-primary/10 text-primary border-none text-[11px] font-semibold px-3">
                    {format(selectedDate, "dd/MM/yyyy")}
                 </Badge>
              </div>
@@ -569,14 +588,14 @@ export default function AgendaPage() {
                     <button
                       key={insp.id}
                       onClick={() => handleAbrirInspecao(insp)}
-                      className="w-full bg-white p-4 rounded-2xl shadow-sm border border-[#E4DFD1] hover:shadow-lg hover:border-primary/30 transition-all text-left group"
+                      className="w-full bg-white p-4 rounded-xl shadow-sm border border-[#E4DFD1] hover:shadow-lg hover:border-primary/30 transition-all text-left group"
                     >
                       <div className="flex items-center justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2">
                            <Clock className="h-3 w-3 text-[#C9C2AC]" />
-                           <span className="text-[11px] font-black text-[#262420]">{format(insp.data, "HH:mm")}</span>
+                           <span className="text-[11px] font-semibold text-[#262420]">{format(insp.data, "HH:mm")}</span>
                         </div>
-                        <Badge className={cn("text-[7px] font-black uppercase px-2 h-4 border-none", cfg.color)}>
+                        <Badge className={cn("text-[11px] font-semibold px-2 h-4 border-none", cfg.color)}>
                           {cfg.label}
                         </Badge>
                       </div>
@@ -586,7 +605,7 @@ export default function AgendaPage() {
                       <div className="pt-2.5 mt-2 border-t border-[#F1EEE4] flex items-center justify-between">
                          <div className="flex items-center gap-1.5">
                             <Activity className="h-2.5 w-2.5 text-[#C9C2AC]" />
-                            <span className="text-[8px] font-bold text-[#A39D8C] uppercase tracking-widest truncate max-w-[120px]">
+                            <span className="text-[11px] font-bold text-[#A39D8C] truncate max-w-[120px]">
                                {insp.fiscalNome}
                             </span>
                          </div>
@@ -598,22 +617,22 @@ export default function AgendaPage() {
              ) : (
                 <div className="py-20 flex flex-col items-center justify-center text-center opacity-70">
                    <ListTodo className="h-8 w-8 text-[#D8D2C0] mb-3" />
-                   <p className="text-[9px] font-black uppercase text-[#A39D8C] tracking-[0.2em]">Sem vistorias no dia</p>
+                   <p className="text-[11px] font-semibold text-[#A39D8C]">Sem vistorias no dia</p>
                 </div>
              )}
           </div>
 
           <div className="p-5 bg-white border-t border-[#E4DFD1] shrink-0">
-             <div className="bg-[#262420] text-white p-5 rounded-2xl shadow-xl flex items-center justify-between">
+             <div className="bg-[#262420] text-white p-5 rounded-xl shadow-flutuante flex items-center justify-between">
                 <div className="flex items-center gap-3">
                    <div className="p-2 bg-white/10 rounded-lg"><Activity className="h-4 w-4 text-[#9FD8CF]" /></div>
                    <div>
-                      <p className="text-[8px] font-black uppercase text-white/50 tracking-widest">Registros Totais</p>
+                      <p className="text-[11px] font-semibold text-white/50">Registros Totais</p>
                       <p className="text-[10px] font-bold uppercase">{filteredInspecoes.length} Na Visão Atual</p>
                    </div>
                 </div>
                 <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center">
-                   <span className="text-xs font-black">{inspecoes.length}</span>
+                   <span className="text-xs font-semibold">{inspecoes.length}</span>
                 </div>
              </div>
           </div>

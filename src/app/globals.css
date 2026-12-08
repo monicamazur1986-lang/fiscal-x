@@ -3,33 +3,86 @@
 @tailwind utilities;
 
 @layer base {
+  /* Paleta oficial do Fiscal-X, num lugar só. Os hexadecimais espalhados
+     pelas telas (bg-[#0E4A44] etc.) são estes mesmos valores; telas novas
+     usam os nomes (bg-petroleo, text-grafite...) via tailwind.config.ts.
+     Tons neutros quentes (família do papel), nunca o cinza-azulado padrão
+     do Tailwind — é o que separa o sistema de um painel genérico. */
   :root {
-    --background: 215 25% 98%;
-    --foreground: 224 47% 12%;
+    --petroleo: #0E4A44;
+    --petroleo-escuro: #0B3A35;
+    --petroleo-claro: #E8F0EE;
+    --dourado: #9C7A3C;
+    --dourado-claro: #F6EFE1;
+    --tinta: #262420;
+    --grafite: #6B6659;
+    --pedra: #A39D8C;
+    --linha: #E4DFD1;
+    --linha-suave: #F1EEE4;
+    --papel: #F5F2EA;
+    --papel-claro: #FAF8F3;
+    --colega: #7A4F9C;
+
+    --background: 43 41% 97%;
+    --foreground: 40 9% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 224 47% 12%;
+    --card-foreground: 40 9% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 47% 12%;
-    /* Verde-petróleo institucional (#0E4A44) — antes um azul-marinho genérico.
-       Alavanca central: bg-primary/text-primary/border-primary/ring-primary já
-       são usados extensivamente nas telas ainda não convertidas (Roteiros,
-       Admin, Agenda) via componentes shadcn — retintar aqui já re-tinge boa
-       parte delas de uma vez. Telas já institucionais usam hex arbitrário
-       (bg-[#0E4A44]), não este token, então não são afetadas. */
+    --popover-foreground: 40 9% 14%;
     --primary: 174 68% 17%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 174 100% 33%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 215 20% 95%;
-    --muted-foreground: 215 15% 45%;
-    --accent: 174 100% 33%;
-    --accent-foreground: 224 47% 12%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 215 20% 90%;
-    --input: 215 20% 90%;
+    --primary-foreground: 43 41% 97%;
+    /* Antes um verde-água saturado (#00A896) que acendia todo hover de
+       botão "ghost"/"outline" — agora a mesma superfície neutra do papel. */
+    --secondary: 46 32% 92%;
+    --secondary-foreground: 40 9% 14%;
+    --muted: 46 32% 92%;
+    --muted-foreground: 43 9% 38%;
+    --accent: 46 32% 92%;
+    --accent-foreground: 174 68% 17%;
+    /* Vermelho tijolo, mais sóbrio que o vermelho de alerta puro. */
+    --destructive: 7 56% 41%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 44 26% 86%;
+    --input: 44 26% 86%;
     --ring: 174 68% 17%;
-    --radius: 2rem;
+    --radius: 0.625rem;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    color: var(--tinta);
+    font-feature-settings: "kern", "liga", "calt";
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.011em;
+  }
+
+  p, li, dd {
+    text-wrap: pretty;
+  }
+
+  /* Foco de teclado visível e na cor da casa, em todo elemento clicável. */
+  :focus-visible {
+    outline: 2px solid var(--petroleo);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(14, 74, 68, 0.14);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* iOS/Android aplicam por padrão um arredondamento + sombra nativos a
@@ -47,7 +100,7 @@
 @layer components {
     .custom-scrollbar {
       scrollbar-width: thin;
-      scrollbar-color: rgba(148, 163, 184, 0.8) transparent;
+      scrollbar-color: rgba(163, 157, 140, 0.7) transparent;
     }
 
     .custom-scrollbar::-webkit-scrollbar {
@@ -60,14 +113,14 @@
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.8);
+      background: rgba(163, 157, 140, 0.7);
       border-radius: 999px;
       border: 2px solid transparent;
       background-clip: padding-box;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.95);
+      background: rgba(107, 102, 89, 0.9);
       border: 2px solid transparent;
       background-clip: padding-box;
     }
@@ -76,115 +129,7 @@
        frio slate/branco; agora o tom "papel" institucional (#F5F2EA), pra
        telas que ainda não definem seu próprio fundo herdarem o certo. */
     .bg-human-warm {
-      background: #F5F2EA;
-      background-image: radial-gradient(circle at 50% 0%, #FFFDF8 0%, #F5F2EA 100%);
-      background-attachment: fixed;
-    }
-
-    /* GRADIENTES ACETINADOS (SATIN) - PREMIUM DASHBOARD */
-    .menu-satin-dark {
-      background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.3);
-    }
-
-    .menu-satin-cobalt {
-      background: linear-gradient(135deg, #007a72 0%, #004d47 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 40px -15px rgba(0, 122, 114, 0.35);
-    }
-
-    .menu-satin-emerald {
-      background: linear-gradient(135deg, #047857 0%, #052e1e 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 40px -15px rgba(4, 120, 87, 0.35);
-    }
-
-    .menu-satin-violet {
-      background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 40px -15px rgba(124, 58, 237, 0.3);
-    }
-
-    .menu-satin-amber {
-      background: linear-gradient(135deg, #b45309 0%, #5c2d0c 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 40px -15px rgba(180, 83, 9, 0.35);
-    }
-
-    .menu-satin-rose {
-      background: linear-gradient(135deg, #be123c 0%, #881337 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 40px -15px rgba(190, 18, 60, 0.35);
-    }
-
-    /* VARIANTES METÁLICAS */
-    .menu-metallic-cobalt {
-      background: linear-gradient(to bottom, #00a99d, #008f86);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .menu-metallic-violet {
-      background: linear-gradient(to bottom, #8b5cf6, #6d28d9);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .menu-metallic-emerald {
-      background: linear-gradient(to bottom, #10b981, #047857);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    /* CARTÕES DO DASHBOARD — tons mais suaves que o .menu-satin-* original
-       (menos contraste/saturação) + um brilho diagonal fino, para um
-       acabamento de metal escovado em vez de gradiente chapado. */
-    .dash-tile-dark {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.10) 50%, transparent 58%),
-        linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.25), 0 16px 32px -18px rgba(0,0,0,0.35);
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-    .dash-tile-cobalt {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(13,148,136,0.3);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .dash-tile-emerald {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #10b981 0%, #065f46 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(16,185,129,0.3);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .dash-tile-violet {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(139,92,246,0.28);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .dash-tile-amber {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #d97706 0%, #92400e 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(217,119,6,0.3);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .dash-tile-rose {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(225,29,72,0.3);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .dash-tile-sky {
-      background:
-        linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.14) 50%, transparent 58%),
-        linear-gradient(135deg, #0284c7 0%, #075985 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.2), 0 16px 32px -18px rgba(2,132,199,0.3);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--papel);
     }
 
     /* DOCFACIL EDITOR — o timbre oficial (brasão + prefeitura) e o corpo do
@@ -220,7 +165,7 @@
       flex-direction: column;
       align-items: center;
       width: 100%;
-      background-color: #f1f5f9; 
+      background-color: #EDE9DF;
       padding: 40px 0px;
       min-height: 100vh;
     }
@@ -373,6 +318,50 @@
     }
 }
 
+/* ESPAÇAMENTO SIMPLES nos campos dos documentos (autuações, relatório):
+   1,15 entre linhas e nenhuma margem extra entre parágrafos — texto colado do
+   Word chegava com margens e entrelinhas próprias, e cada campo saía com um
+   espaçamento diferente. */
+.document-paper .data-field-input { line-height: 1.15 !important; }
+.document-paper .data-field-input * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: inherit !important;
+}
+
+/* CAMPOS EM BRANCO NO PDF (classe aplicada só durante a geração, ver
+   documento-oficial-body.tsx): célula sem conteúdo some e a vizinha ocupa a
+   largura; linha sem nenhum conteúdo some; campo livre (base legal, relato,
+   prazo) vazio some. Evita deixar no documento espaço em branco que alguém
+   possa preencher à mão depois de emitido. */
+.pdf-compacto .data-cell:not(:has(.data-field-input:not(:empty))) { display: none !important; }
+.pdf-compacto .data-row:not(:has(.data-field-input:not(:empty))) { display: none !important; }
+.pdf-compacto .campo-pdf:not(:has(.data-field-input:not(:empty))) { display: none !important; }
+.pdf-compacto .data-row > .data-cell:last-of-type,
+.pdf-compacto .data-row > .data-cell:has(~ .data-cell:not(:has(.data-field-input:not(:empty)))):not(:has(~ .data-cell:has(.data-field-input:not(:empty)))) { border-right: none !important; }
+
+/* Rodapé de Identidade Municipal (texto rico do gestor) nos documentos.
+   O editor grava cada linha como parágrafo com margem e costuma deixar
+   parágrafos vazios entre elas — no rodapé isso virava três linhas de texto
+   ocupando o espaço de seis, repetido em toda folha. Aqui as linhas ficam
+   coladas e as vazias somem; o conteúdo não muda. */
+.rodape-municipal { line-height: 1.25; }
+.rodape-municipal p,
+.rodape-municipal div,
+.rodape-municipal h1, .rodape-municipal h2, .rodape-municipal h3,
+.rodape-municipal h4, .rodape-municipal h5, .rodape-municipal h6 {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.25 !important;
+}
+.rodape-municipal p:empty,
+.rodape-municipal div:empty,
+.rodape-municipal p:has(> br:only-child),
+.rodape-municipal div:has(> br:only-child) {
+  display: none;
+}
+.rodape-municipal br + br { display: none; }
+
 @media print {
     @page {
         size: A4;
@@ -444,4 +433,82 @@
 }
 .agenda-rbc-wrapper .rbc-slot-selection {
     background-color: hsl(var(--primary) / 0.2);
+}
+
+/* Realce breve da seção de assinaturas ao clicar em "Falta sua assinatura". */
+.destaque-assinatura {
+    transition: box-shadow 0.4s ease;
+    box-shadow: 0 0 0 3px rgba(122, 79, 156, 0.35);
+}
+
+/* Barra fina de "abrindo tela" (ver app/loading.tsx e o retorno dos menus). */
+@keyframes barra-carregando {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+}
+.barra-carregando {
+    animation: barra-carregando 1.1s ease-in-out infinite;
+}
+
+/* ── Fundos animados da tela inicial (ver components/fundo-dashboard.tsx) ── */
+.aquario-luz {
+    background:
+        radial-gradient(40% 18% at 20% 10%, rgba(255,255,255,0.10), transparent 70%),
+        radial-gradient(30% 14% at 70% 20%, rgba(255,255,255,0.08), transparent 70%),
+        radial-gradient(35% 16% at 45% 35%, rgba(255,255,255,0.06), transparent 70%);
+    background-size: 200% 200%;
+    animation: aquario-luz 14s ease-in-out infinite alternate;
+    mix-blend-mode: screen;
+}
+@keyframes aquario-luz {
+    from { background-position: 0% 0%; }
+    to { background-position: 100% 60%; }
+}
+.aquario-raios {
+    background: repeating-linear-gradient(100deg, rgba(255,255,255,0.07) 0 40px, transparent 40px 120px);
+    mask-image: linear-gradient(to bottom, black, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+    transform-origin: top center;
+    animation: aquario-raios 10s ease-in-out infinite alternate;
+}
+@keyframes aquario-raios {
+    from { transform: skewX(-6deg); opacity: 0.7; }
+    to { transform: skewX(6deg); opacity: 1; }
+}
+.aquario-nada-esq { left: 0; animation: nadar-esq linear infinite; }
+.aquario-nada-dir { left: 0; animation: nadar-dir linear infinite; }
+@keyframes nadar-esq { from { transform: translateX(110vw); } to { transform: translateX(-30vw); } }
+@keyframes nadar-dir { from { transform: translateX(-30vw); } to { transform: translateX(110vw); } }
+.aquario-boia { animation: aquario-boia 4s ease-in-out infinite alternate; }
+@keyframes aquario-boia { from { translate: 0 -6px; } to { translate: 0 6px; } }
+.aquario-bolha { animation: aquario-bolha linear infinite; }
+@keyframes aquario-bolha {
+    0% { transform: translate(0, 0); opacity: 0; }
+    10% { opacity: 0.8; }
+    50% { transform: translate(10px, -55vh); }
+    100% { transform: translate(-6px, -110vh); opacity: 0; }
+}
+.aquario-alga { transform-origin: bottom center; animation: aquario-alga 6s ease-in-out infinite alternate; }
+@keyframes aquario-alga { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+.ceu-nuvem {
+    left: 0;
+    border-radius: 999px;
+    background:
+        radial-gradient(50% 60% at 30% 60%, #fff 60%, transparent 62%),
+        radial-gradient(40% 70% at 55% 40%, #fff 60%, transparent 62%),
+        radial-gradient(45% 55% at 75% 62%, #fff 60%, transparent 62%);
+    filter: blur(6px);
+    animation: ceu-nuvem linear infinite;
+}
+@keyframes ceu-nuvem { from { transform: translateX(-40vw); } to { transform: translateX(110vw); } }
+
+.aurora-faixa {
+    filter: blur(70px);
+    animation: aurora 22s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate(8%, -6%) scale(1.15) rotate(6deg); }
+    100% { transform: translate(-6%, 4%) scale(0.95) rotate(-4deg); }
 }

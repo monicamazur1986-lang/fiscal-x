@@ -68,7 +68,7 @@ export function PasPecaVisualizarDialog({
             com o timbre e a assinatura. */}
         <div className="document-paper-wrapper custom-scrollbar">
           <FolhaEscalada deps={[peca.id]}>
-            <div className="flex flex-row items-center justify-between gap-4 mb-1 pb-2 border-b border-zinc-200">
+            <div className="flex flex-row items-center justify-between gap-4 mb-1 pb-2 border-b border-stone-200">
               <PasTimbreOficial
                 logoUrl={logoUrl}
                 headerRichText={headerRichText}
@@ -86,7 +86,7 @@ export function PasPecaVisualizarDialog({
             </div>
 
             <div className="pt-4">
-              <div className="text-center border-y border-zinc-200 py-1 mb-4">
+              <div className="text-center border-y border-stone-200 py-1 mb-4">
                 <p className="text-[11pt] font-black uppercase">{peca.numero}. {peca.titulo}</p>
               </div>
               <div
@@ -133,7 +133,7 @@ export function PasPecaVisualizarDialog({
                 <p className="font-bold uppercase text-[10pt] mt-1">{peca.criadoPorNome}</p>
               </div>
               {peca.assinadoForaDoSistema && !peca.assinaturaUrl && (
-                <p className="text-[8pt] text-zinc-400 italic">Assinada fora do sistema.</p>
+                <p className="text-[8pt] text-stone-400 italic">Assinada fora do sistema.</p>
               )}
               <p className="text-[7pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
             </div>
@@ -141,10 +141,10 @@ export function PasPecaVisualizarDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button type="button" variant="outline" onClick={onFechar} className="rounded-xl font-black uppercase text-[10px] tracking-widest">
+          <Button type="button" variant="outline" onClick={onFechar} className="rounded-xl font-semibold text-xs">
             Fechar
           </Button>
-          <Button type="button" onClick={() => onBaixar(peca)} disabled={baixando} className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+          <Button type="button" onClick={() => onBaixar(peca)} disabled={baixando} className="rounded-xl font-semibold text-xs gap-2">
             {baixando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             Baixar esta peça
           </Button>

@@ -56,6 +56,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
+import { AbrindoIndicador } from "@/components/abrindo-indicador"
 import { useAuth } from "@/hooks/use-auth"
 import { useMunicipiosAtivos } from "@/hooks/use-municipios-ativos"
 import { normalizeId } from "@/lib/utils"
@@ -103,31 +104,31 @@ function getPalette(roteiro: Roteiro) {
   if (roteiro.tipo === 'roi') {
     const roiPaletteById: Record<string, { icon: string; badge: string; chip: string; glow: string }> = {
       'roi-radiografia-medica': {
-        icon: 'bg-gradient-to-br from-sky-400 via-sky-500 to-sky-600 text-white shadow-sm',
+        icon: 'bg-[#3D5A73] text-white',
         badge: 'bg-sky-100 text-sky-700 border border-sky-200',
         chip: 'bg-sky-50 text-sky-700 border border-sky-200',
-        glow: 'from-sky-50 to-slate-50',
+        glow: 'from-sky-50 to-stone-50',
       },
       'roi-mamografia': {
-        icon: 'bg-gradient-to-br from-pink-300 via-rose-400 to-rose-500 text-white shadow-sm',
+        icon: 'bg-[#8A4B5C] text-white',
         badge: 'bg-rose-100 text-rose-700 border border-rose-200',
         chip: 'bg-rose-50 text-rose-700 border border-rose-200',
         glow: 'from-rose-50 to-stone-50',
       },
       'roi-radiologia-intervencionista': {
-        icon: 'bg-gradient-to-br from-emerald-400 via-teal-500 to-teal-600 text-white shadow-sm',
+        icon: 'bg-[#2F6668] text-white',
         badge: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
         chip: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
         glow: 'from-emerald-50 to-teal-50',
       },
       'roi-endoscopia': {
-        icon: 'bg-gradient-to-br from-amber-400 via-orange-400 to-orange-500 text-white shadow-sm',
+        icon: 'bg-[#A15437] text-white',
         badge: 'bg-orange-100 text-orange-700 border border-orange-200',
         chip: 'bg-orange-50 text-orange-700 border border-orange-200',
         glow: 'from-orange-50 to-amber-50',
       },
       'roi-urgencia-e-emergencia': {
-        icon: 'bg-gradient-to-br from-red-400 via-rose-400 to-rose-500 text-white shadow-sm',
+        icon: 'bg-[#7A2E3B] text-white',
         badge: 'bg-red-100 text-red-700 border border-red-200',
         chip: 'bg-red-50 text-red-700 border border-red-200',
         glow: 'from-red-50 to-rose-50',
@@ -135,7 +136,7 @@ function getPalette(roteiro: Roteiro) {
     };
 
     return roiPaletteById[roteiro.id] || {
-      icon: 'bg-gradient-to-br from-amber-300 via-orange-300 to-amber-500 text-white shadow-sm',
+      icon: 'bg-[#A15437] text-white',
       badge: 'bg-amber-100 text-amber-700 border border-amber-200',
       chip: 'bg-amber-50 text-amber-700 border border-amber-200',
       glow: 'from-amber-50 to-orange-50',
@@ -144,31 +145,31 @@ function getPalette(roteiro: Roteiro) {
 
   const paletteByIcon: Record<string, { icon: string; badge: string; chip: string; glow: string }> = {
     tooth: {
-      icon: 'bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600 text-white shadow-sm',
+      icon: 'bg-[#8A4B5C] text-white',
       badge: 'bg-rose-100 text-rose-700 border border-rose-200',
       chip: 'bg-pink-50 text-pink-700 border border-pink-200',
       glow: 'from-rose-50 to-pink-50',
     },
     utensils: {
-      icon: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white shadow-sm',
+      icon: 'bg-[#1F6B5C] text-white',
       badge: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
       chip: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
       glow: 'from-emerald-50 to-teal-50',
     },
     pill: {
-      icon: 'bg-gradient-to-br from-sky-500 via-cyan-500 to-blue-600 text-white shadow-sm',
+      icon: 'bg-[#3D5A73] text-white',
       badge: 'bg-sky-100 text-sky-700 border border-sky-200',
       chip: 'bg-sky-50 text-sky-700 border border-sky-200',
       glow: 'from-sky-50 to-cyan-50',
     },
     syringe: {
-      icon: 'bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600 text-white shadow-sm',
+      icon: 'bg-[#6B4C80] text-white',
       badge: 'bg-violet-100 text-violet-700 border border-violet-200',
       chip: 'bg-violet-50 text-violet-700 border border-violet-200',
       glow: 'from-violet-50 to-purple-50',
     },
     radiation: {
-      icon: 'bg-gradient-to-br from-amber-400 via-yellow-400 to-orange-500 text-white shadow-sm',
+      icon: 'bg-[#A15437] text-white',
       badge: 'bg-yellow-100 text-yellow-700 border border-yellow-200',
       chip: 'bg-yellow-50 text-yellow-700 border border-yellow-200',
       glow: 'from-yellow-50 to-orange-50',
@@ -176,16 +177,16 @@ function getPalette(roteiro: Roteiro) {
   };
 
   const palette = paletteByIcon[roteiro.iconName] || {
-    icon: 'bg-gradient-to-br from-slate-500 to-slate-600 text-white shadow-sm',
-    badge: 'bg-slate-100 text-slate-700 border border-slate-200',
-    chip: 'bg-slate-50 text-slate-700 border border-slate-200',
-    glow: 'from-slate-50 to-slate-100',
+    icon: 'bg-[#6B6659] text-white',
+    badge: 'bg-stone-100 text-stone-700 border border-stone-200',
+    chip: 'bg-stone-50 text-stone-700 border border-stone-200',
+    glow: 'from-stone-50 to-stone-100',
   };
 
   if (isMunicipal) {
     return {
       ...palette,
-      icon: 'bg-gradient-to-br from-[#d9b56d] via-[#c99438] to-[#9c6d1d] text-white shadow-sm',
+      icon: 'bg-[#9C7A3C] text-white',
       badge: 'bg-[#f7edd9] text-[#7a5a1e] border border-[#e7cf93]',
       chip: 'bg-[#fff6e8] text-[#7a5a1e] border border-[#ecd8a7]',
       glow: 'from-[#fffaf2] to-[#f7f0df]',
@@ -204,7 +205,7 @@ function RoteiroCardInner({ roteiro, palette, isMunicipal, trailing }: {
   return (
     <div className="min-w-0 flex-1 flex items-center gap-4">
       <div className={cn(
-        "h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-[1.02]",
+        "h-11 w-11 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200",
         palette.icon
       )}>
         <roteiro.icone className="h-5 w-5" />
@@ -213,7 +214,7 @@ function RoteiroCardInner({ roteiro, palette, isMunicipal, trailing }: {
         <div className="flex items-center gap-2 flex-wrap">
           <p className="font-serif text-[16px] text-[#262420] leading-snug line-clamp-2">{roteiro.titulo}</p>
           {isMunicipal && (
-            <span className={cn("rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.14em]", palette.badge)}>
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", palette.badge)}>
               município
             </span>
           )}
@@ -277,7 +278,7 @@ function RoteiroCard({ roteiro, editing, isFavorito, onToggleFavorito }: {
         {...listeners}
         className={cn(
           "group flex items-center justify-between gap-4 px-4 py-3.5 cursor-grab active:cursor-grabbing select-none touch-none",
-          `bg-gradient-to-r ${palette.glow}`
+          "bg-white"
         )}
       >
         <RoteiroCardInner roteiro={roteiro} palette={palette} isMunicipal={isMunicipal} trailing={starButton} />
@@ -289,8 +290,8 @@ function RoteiroCard({ roteiro, editing, isFavorito, onToggleFavorito }: {
     <Link
       href={href}
       className={cn(
-        "group flex items-center justify-between gap-4 px-4 py-3.5 transition-all duration-200 hover:bg-[#FAF8F3] hover:shadow-[0_2px_8px_rgba(38,36,32,0.04)]",
-        `bg-gradient-to-r ${palette.glow}`
+        "group relative flex items-center justify-between gap-4 px-4 py-3.5 transition-all duration-200 hover:bg-[#FAF8F3] hover:shadow-[0_2px_8px_rgba(38,36,32,0.04)]",
+        "bg-white"
       )}
     >
       <RoteiroCardInner
@@ -299,6 +300,7 @@ function RoteiroCard({ roteiro, editing, isFavorito, onToggleFavorito }: {
         isMunicipal={isMunicipal}
         trailing={<ChevronRight className="h-4 w-4 text-[#C9C2AC] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />}
       />
+      <AbrindoIndicador tom="claro" />
     </Link>
   );
 }
@@ -486,7 +488,7 @@ export default function RoteirosPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         backHref="/roteiros"
         title="Roteiros de Inspeção"
@@ -521,7 +523,7 @@ export default function RoteirosPage() {
                     </div>
                     {filteredMunicipiosPicker.ativos.length > 0 && (
                       <>
-                        <p className="px-4 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-widest text-primary/70">Com cadastro ativo</p>
+                        <p className="px-4 pt-2.5 pb-1 text-xs font-semibold text-primary/70">Com cadastro ativo</p>
                         {filteredMunicipiosPicker.ativos.map((m) => (
                           <div
                             key={m}
@@ -535,7 +537,7 @@ export default function RoteirosPage() {
                     )}
                     {filteredMunicipiosPicker.inativos.length > 0 && (
                       <>
-                        <p className="px-4 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-widest text-[#A39D8C]">Demais municípios</p>
+                        <p className="px-4 pt-2.5 pb-1 text-xs font-semibold text-[#A39D8C]">Demais municípios</p>
                         {filteredMunicipiosPicker.inativos.map((m) => (
                           <div
                             key={m}
@@ -644,7 +646,7 @@ export default function RoteirosPage() {
                   ['--tom-texto' as any]: darkenHex(grupo.cor, 34),
                   ['--sombra-icone' as any]: `${grupo.cor}52`,
                 }}
-                className="group w-full flex items-center gap-4 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)] px-4 py-4 text-left transition-all duration-200 hover:bg-[var(--tom-hover)] hover:shadow-[0_6px_18px_-10px_rgba(38,36,32,0.35)] active:scale-[0.99]"
+                className="group w-full flex items-center gap-4 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)] px-4 py-4 text-left transition-all duration-200 hover:bg-[var(--tom-hover)] hover:shadow-[0_6px_18px_-10px_rgba(38,36,32,0.35)]"
               >
                 <div
                   style={{ backgroundColor: `${grupo.cor}1A`, boxShadow: `0 6px 16px -4px var(--sombra-icone)` }}

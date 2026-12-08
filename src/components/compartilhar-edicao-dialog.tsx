@@ -200,10 +200,10 @@ export function CompartilharEdicaoDialog({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl font-black uppercase text-[10px] tracking-widest">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl font-semibold text-xs">
             Cancelar
           </Button>
-          <Button type="button" onClick={confirmar} disabled={!mudou || salvando} className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+          <Button type="button" onClick={confirmar} disabled={!mudou || salvando} className="rounded-xl font-semibold text-xs gap-2">
             {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
             {selecionados.length === 0 ? 'Remover acesso' : 'Compartilhar'}
           </Button>

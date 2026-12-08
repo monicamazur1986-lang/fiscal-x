@@ -2,7 +2,7 @@
 
 import { use } from "react"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { DocfacilTopbar } from "@/components/docfacil/docfacil-topbar"
 import { MANUAL_GUIDES } from "@/lib/manual-guides"
 
@@ -12,7 +12,7 @@ export default function ManualGuiaPage({ params }: { params: Promise<{ slug: str
 
   if (!guia) {
     return (
-      <div className="min-h-screen bg-[#F5F2EA]">
+      <div className="flex-1 bg-[#F5F2EA]">
         <DocfacilTopbar title="Manual de Uso" backHref="/ajuda" />
         <div className="max-w-2xl mx-auto w-full p-8 text-center text-sm text-[#6B6659]">
           Guia não encontrado.{" "}
@@ -23,7 +23,7 @@ export default function ManualGuiaPage({ params }: { params: Promise<{ slug: str
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar title={guia.label} subtitle="Manual de Uso" backHref="/ajuda" />
 
       <div className="max-w-3xl mx-auto w-full p-4 sm:p-8 space-y-8 pb-40">
@@ -42,7 +42,7 @@ export default function ManualGuiaPage({ params }: { params: Promise<{ slug: str
             <div key={i} className="grid sm:grid-cols-[auto_1fr] gap-4 sm:gap-6 items-start">
               <div className="flex sm:flex-col items-center gap-3 sm:gap-2">
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-black text-white shrink-0"
+                  className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0"
                   style={{ backgroundColor: guia.color }}
                 >
                   {i + 1}
@@ -63,9 +63,9 @@ export default function ManualGuiaPage({ params }: { params: Promise<{ slug: str
 
         <Link
           href="/ajuda"
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0E4A44] hover:underline pt-4"
+          className="mt-4 inline-flex h-9 items-center gap-1 rounded-full border border-linha bg-white pl-2 pr-3.5 text-sm font-medium text-grafite transition-colors hover:border-[#D8D2C0] hover:text-petroleo"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Voltar para a Central de Ajuda
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.25} /> Central de Ajuda
         </Link>
       </div>
     </div>

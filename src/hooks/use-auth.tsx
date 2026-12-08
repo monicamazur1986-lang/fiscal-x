@@ -45,6 +45,12 @@ interface UserProfile {
    */
   roteiroTextos?: Record<string, { introducaoHtml?: string; conclusaoHtml?: string }>;
   /**
+   * Roteiro PERSONALIZADO do fiscal: ids de itens que ele ocultou, por id de
+   * roteiro. Itens ocultos saem da tela, do relatório e da conformidade em
+   * todas as vistorias dele com aquele roteiro — o relatório avisa quantos.
+   */
+  roteirosItensOcultos?: Record<string, string[]>;
+  /**
    * Organização pessoal do menu inicial (dashboard) — quais atalhos (por
    * href) o usuário fixou como favoritos e a ordem de todos os itens.
    * Sincronizado na nuvem pra valer em qualquer aparelho que o fiscal loga.
@@ -52,6 +58,8 @@ interface UserProfile {
    * são anexados ao final automaticamente — ver dashboard-menu-grid.tsx.
    */
   menuPreferences?: { order: string[]; favoritos: string[] };
+  /** Fundo escolhido para a tela inicial (ver src/lib/fundos-dashboard.ts). */
+  dashboardFundo?: import("@/lib/fundos-dashboard").FundoDashboard;
   /**
    * Mesma ideia do menuPreferences acima, mas para o catálogo de Roteiros
    * (checklists técnicos) — chaveado pelo `id` de cada roteiro em vez de

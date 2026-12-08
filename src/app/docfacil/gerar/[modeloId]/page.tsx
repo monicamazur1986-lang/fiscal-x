@@ -232,7 +232,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
       setDocumentoEmitido(atualizado);
       await downloadPdf();
       toast({ title: "Ofício finalizado", description: "O documento foi concluído e o PDF foi baixado." });
-      router.push('/docfacil');
+      router.replace('/docfacil');
     } catch (e) {
       console.error("Erro ao finalizar documento:", e);
       toast({ variant: "destructive", title: "Erro ao finalizar documento" });
@@ -304,7 +304,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
   if (loading || !modelo) {
     return (
       <div className="max-w-4xl mx-auto w-full p-8 flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="h-6 w-6 animate-spin text-zinc-300" />
+        <Loader2 className="h-6 w-6 animate-spin text-stone-300" />
       </div>
     );
   }
@@ -312,7 +312,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
   if (view === "relatorio" && documentoEmitido) {
     const isFinalizado = documentoEmitido.status === 'finalizado';
     return (
-      <div className="min-h-screen bg-white">
+      <div className="flex-1 bg-white">
         <DocfacilTopbar
           onBack={() => setView("edicao")}
           title={`${TIPO_LABEL[documentoEmitido.tipo]} Nº ${documentoEmitido.numero}`}
@@ -337,7 +337,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
             <FolhaEscalada ref={reportRef}>
               <div className="mb-1 pb-2 border-none">
                 <OfficialLetterhead />
-                <p className="text-[14pt] font-black uppercase italic tracking-tighter mt-2 border-y border-zinc-200 py-1 text-center">{TIPO_LABEL[documentoEmitido.tipo]} <span className="whitespace-nowrap">Nº {documentoEmitido.numero}</span></p>
+                <p className="text-[14pt] font-black uppercase italic tracking-tighter mt-2 border-y border-stone-200 py-1 text-center">{TIPO_LABEL[documentoEmitido.tipo]} <span className="whitespace-nowrap">Nº {documentoEmitido.numero}</span></p>
               </div>
 
               <div className="mb-6 mt-6 space-y-1">
@@ -354,7 +354,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex-1 bg-white">
       <DocfacilTopbar
         backHref="/docfacil"
         title={`Gerar ${TIPO_LABEL[modelo.tipo]}`}
@@ -408,51 +408,51 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
       </div>
 
       <Dialog open={isResumeDialogOpen} onOpenChange={setIsResumeDialogOpen}>
-        <DialogContent className="rounded-[2.5rem] sm:max-w-md border-none shadow-2xl bg-white overflow-hidden p-0">
-          <DialogHeader className="p-8 bg-zinc-900 text-white border-b border-white/5">
+        <DialogContent className="rounded-xl sm:max-w-md border-none shadow-flutuante bg-white overflow-hidden p-0">
+          <DialogHeader className="p-8 bg-stone-900 text-white border-b border-white/5">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-primary/20 text-primary"><History className="h-6 w-6" /></div>
+              <div className="p-2.5 rounded-xl bg-primary/20 text-primary"><History className="h-6 w-6" /></div>
               <div>
-                <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Retomar Rascunho?</DialogTitle>
-                <DialogDescription className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest mt-1">Existe um documento em andamento seu</DialogDescription>
+                <DialogTitle className="text-xl font-semibold">Retomar Rascunho?</DialogTitle>
+                <DialogDescription className="text-stone-400 text-xs font-bold mt-1">Existe um documento em andamento seu</DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="p-8 space-y-4">
-            <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
-              <p className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">Assunto:</p>
+            <div className="p-5 bg-stone-50 rounded-xl border border-stone-100 space-y-2">
+              <p className="text-[11px] font-semibold text-stone-400">Assunto:</p>
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
-                <span className="text-xs font-bold text-slate-800 uppercase truncate">{draftToResume?.assunto || "SEM ASSUNTO"}</span>
+                <span className="text-xs font-bold text-stone-800 uppercase truncate">{draftToResume?.assunto || "SEM ASSUNTO"}</span>
               </div>
-              <p className="text-[10px] font-medium text-slate-500 italic">Preenchido até às {draftToResume?.updatedAt ? format(new Date(draftToResume.updatedAt), "HH:mm") : "..."}</p>
+              <p className="text-[10px] font-medium text-stone-500 italic">Preenchido até às {draftToResume?.updatedAt ? format(new Date(draftToResume.updatedAt), "HH:mm") : "..."}</p>
             </div>
-            <p className="text-[11px] font-bold text-slate-500 text-center leading-relaxed">Deseja continuar exatamente de onde parou ou iniciar um novo documento?</p>
+            <p className="text-[11px] font-bold text-stone-500 text-center leading-relaxed">Deseja continuar exatamente de onde parou ou iniciar um novo documento?</p>
           </div>
-          <DialogFooter className="p-8 bg-zinc-50 border-t border-zinc-100 flex gap-3">
-            <Button variant="ghost" onClick={handleStartFresh} className="flex-1 h-12 rounded-xl font-black uppercase text-[10px] text-rose-500 hover:bg-rose-50 gap-2"><Eraser className="h-3.5 w-3.5" /> Novo Zero</Button>
-            <Button onClick={handleResumeDraft} className="flex-[2] h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-black text-[10px] uppercase tracking-widest shadow-xl">Retomar Agora</Button>
+          <DialogFooter className="p-8 bg-stone-50 border-t border-stone-100 flex gap-3">
+            <Button variant="ghost" onClick={handleStartFresh} className="flex-1 h-12 rounded-xl font-semibold text-sm text-rose-500 hover:bg-rose-50 gap-2"><Eraser className="h-3.5 w-3.5" /> Novo Zero</Button>
+            <Button onClick={handleResumeDraft} className="flex-[2] h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-sm shadow-flutuante">Retomar Agora</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isConfirmGerarOpen} onOpenChange={setIsConfirmGerarOpen}>
-        <DialogContent className="rounded-[2.5rem] sm:max-w-md border-none shadow-2xl bg-white overflow-hidden p-0">
-          <DialogHeader className="p-8 bg-zinc-900 text-white border-b border-white/5">
+        <DialogContent className="rounded-xl sm:max-w-md border-none shadow-flutuante bg-white overflow-hidden p-0">
+          <DialogHeader className="p-8 bg-stone-900 text-white border-b border-white/5">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-violet-500/20 text-violet-400"><Sparkles className="h-6 w-6" /></div>
+              <div className="p-2.5 rounded-xl bg-violet-500/20 text-violet-400"><Sparkles className="h-6 w-6" /></div>
               <div>
-                <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Revisar com IA?</DialogTitle>
-                <DialogDescription className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest mt-1">Última chance antes da pré-visualização</DialogDescription>
+                <DialogTitle className="text-xl font-semibold">Revisar com IA?</DialogTitle>
+                <DialogDescription className="text-stone-400 text-xs font-bold mt-1">Última chance antes da pré-visualização</DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="p-8">
-            <p className="text-[11px] font-bold text-slate-500 text-center leading-relaxed">Quer que a IA revise a gramática e o tom do texto antes de visualizar o documento?</p>
+            <p className="text-[11px] font-bold text-stone-500 text-center leading-relaxed">Quer que a IA revise a gramática e o tom do texto antes de visualizar o documento?</p>
           </div>
-          <DialogFooter className="p-8 bg-zinc-50 border-t border-zinc-100 flex gap-3">
-            <Button variant="ghost" onClick={handleConfirmGerarSemRevisar} className="flex-1 h-12 rounded-xl font-black uppercase text-[10px] text-slate-500 hover:bg-slate-100">Visualizar Sem Revisar</Button>
-            <Button onClick={handleConfirmGerarComRevisao} disabled={isPolishing} className="flex-[2] h-12 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-[10px] uppercase tracking-widest shadow-xl gap-2">
+          <DialogFooter className="p-8 bg-stone-50 border-t border-stone-100 flex gap-3">
+            <Button variant="ghost" onClick={handleConfirmGerarSemRevisar} className="flex-1 h-12 rounded-xl font-semibold text-sm text-stone-500 hover:bg-stone-100">Visualizar Sem Revisar</Button>
+            <Button onClick={handleConfirmGerarComRevisao} disabled={isPolishing} className="flex-[2] h-12 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-flutuante gap-2">
               {isPolishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Revisar e Visualizar
             </Button>
           </DialogFooter>

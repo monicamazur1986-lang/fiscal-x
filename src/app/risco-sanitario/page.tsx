@@ -118,7 +118,7 @@ export default function RiscoSanitarioPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         title="Classificação de Risco Sanitário"
         subtitle="Nível de risco e porte de fiscalização por CNAE, a partir do CNPJ"
@@ -158,7 +158,7 @@ export default function RiscoSanitarioPage() {
             <Button
               onClick={handleSearch}
               disabled={isSearching}
-              className="w-full h-11 rounded-md bg-[#0E4A44] hover:bg-[#0B3A35] text-xs font-medium uppercase tracking-wider gap-2"
+              className="w-full h-11 rounded-md bg-[#0E4A44] hover:bg-[#0B3A35] text-xs font-medium gap-2"
             >
               {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               {isSearching ? "Consultando..." : "Consultar Risco Sanitário"}
@@ -168,12 +168,12 @@ export default function RiscoSanitarioPage() {
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className={cn("bg-white border rounded-lg overflow-hidden shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]", theme.border, "border-t-2")}>
               <div className={cn("py-10 px-6 text-center border-b border-[#E4DFD1]", theme.bg)}>
-                <p className={cn("text-xs font-semibold uppercase tracking-[0.15em] mb-2", theme.text)}>Classificação do Estabelecimento</p>
+                <p className={cn("text-xs font-semibold mb-2", theme.text)}>Classificação do Estabelecimento</p>
                 <h2 className={cn("font-serif text-3xl sm:text-4xl", theme.text)}>{theme.label}</h2>
                 {result?.porte && (
                   <div className={cn("mt-5 inline-flex px-4 py-2 rounded-md border items-center gap-2", getPorteTheme(result.porte).bg, getPorteTheme(result.porte).border)}>
                     <AlertCircle className={cn("h-3.5 w-3.5", getPorteTheme(result.porte).text)} />
-                    <span className={cn("text-[11px] font-semibold uppercase tracking-wider", getPorteTheme(result.porte).text)}>
+                    <span className={cn("text-[11px] font-semibold", getPorteTheme(result.porte).text)}>
                       Responsabilidade Fiscal: {result.porte}
                     </span>
                   </div>

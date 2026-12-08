@@ -220,7 +220,7 @@ export default function GestaoEquipePage() {
     toast({ title: "Relatório Gerado" });
   }
 
-  if (authLoading) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>
+  if (authLoading) return <div className="flex flex-1 min-h-[60vh] items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>
 
   const displayCity = isRoot ? (selectedCity || "TODOS OS MUNICÍPIOS") : (profile?.municipioNome || profile?.municipioId?.toUpperCase() || "SISTEMA");
   const filteredUsers = users.filter(u => {
@@ -250,7 +250,7 @@ export default function GestaoEquipePage() {
             </div>
             <div>
                 <h1 className="font-serif text-3xl sm:text-4xl text-[#262420] leading-none">Equipe Municipal</h1>
-                <p className="text-[10px] text-[#6B6659] font-bold uppercase tracking-[0.2em] mt-1.5 flex items-center gap-2">
+                <p className="text-xs text-[#6B6659] font-bold mt-1.5 flex items-center gap-2">
                     <MapPin className="h-3 w-3" /> Jurisdição: {displayCity}
                 </p>
             </div>
@@ -259,7 +259,7 @@ export default function GestaoEquipePage() {
 
         <div className="flex items-center gap-3">
           {isRoot && (
-            <Button onClick={exportGeneralReport} variant="outline" className="h-11 px-6 rounded-xl border-[#E4DFD1] text-[#6B6659] font-black uppercase text-[9px] tracking-widest gap-2 hover:bg-[#FAF8F3] shadow-sm transition-all">
+            <Button onClick={exportGeneralReport} variant="outline" className="h-11 px-6 rounded-xl border-[#E4DFD1] text-[#6B6659] font-semibold text-sm gap-2 hover:bg-[#FAF8F3] shadow-sm transition-all">
                 <FileSpreadsheet className="h-4 w-4" /> Exportar Base
             </Button>
           )}
@@ -268,8 +268,8 @@ export default function GestaoEquipePage() {
                   <CheckCircle2 className="h-5 w-5" />
               </div>
               <div className="flex flex-col">
-                  <span className="text-2xl font-black text-[#262420] leading-none">{authorizedUsers.length}</span>
-                  <span className="text-[8px] font-bold text-[#A39D8C] uppercase tracking-widest">Fiscais Ativos</span>
+                  <span className="text-2xl font-semibold text-[#262420] leading-none">{authorizedUsers.length}</span>
+                  <span className="text-[11px] font-bold text-[#A39D8C]">Fiscais Ativos</span>
               </div>
           </div>
         </div>
@@ -288,7 +288,7 @@ export default function GestaoEquipePage() {
         {isRoot && (
           <Popover open={openCity} onOpenChange={setOpenCity}>
               <PopoverTrigger asChild>
-                  <Button variant="ghost" className="w-full sm:w-64 h-14 rounded-xl text-[#262420] font-black uppercase justify-between hover:bg-[#FAF8F3] px-4 text-xs tracking-tight shrink-0">
+                  <Button variant="ghost" className="w-full sm:w-64 h-14 rounded-xl text-[#262420] font-semibold justify-between hover:bg-[#FAF8F3] px-4 text-sm tracking-tight shrink-0">
                       {selectedCity ? selectedCity.toUpperCase() : "TODOS OS MUNICÍPIOS"}
                       <ChevronDown className="ml-2 h-4 w-4 opacity-30" />
                   </Button>
@@ -298,7 +298,7 @@ export default function GestaoEquipePage() {
                       <CommandInput placeholder="Digite a cidade..." value={citySearchTerm} onValueChange={setCitySearchTerm} className="h-11 border-none focus:ring-0" />
                       <CommandList className="max-h-[300px] overflow-y-auto custom-scrollbar">
                           <CommandGroup>
-                              <div onClick={() => { setSelectedCity(""); setOpenCity(false); }} className="hover:bg-[#E4EEEC] cursor-pointer py-3 px-4 font-black uppercase text-[9px] text-primary border-b border-[#F1EEE4]">REMOVER FILTRO</div>
+                              <div onClick={() => { setSelectedCity(""); setOpenCity(false); }} className="hover:bg-[#E4EEEC] cursor-pointer py-3 px-4 font-semibold text-[11px] text-primary border-b border-[#F1EEE4]">REMOVER FILTRO</div>
                               {filteredMunicipiosList.map((m) => (
                                   <div key={m} onClick={() => { setSelectedCity(m); setOpenCity(false); setCitySearchTerm(""); }} className="hover:bg-[#E4EEEC] cursor-pointer py-3 px-4 font-bold uppercase text-[11px] border-b border-[#F1EEE4] last:border-0">
                                       {m}
@@ -316,7 +316,7 @@ export default function GestaoEquipePage() {
         <section className="space-y-4">
             <div className="flex items-center gap-2 px-2">
                 <Crown className="h-3.5 w-3.5 text-blue-500" />
-                <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#9C7A3C]">Resumo por Município</h2>
+                <h2 className="text-xs font-semibold text-[#9C7A3C]">Resumo por Município</h2>
             </div>
             <div className="bg-white border border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm divide-y divide-[#F1EEE4]">
                 {Object.entries(groupedByCity).map(([city, cityUsers]: [string, any]) => {
@@ -326,8 +326,8 @@ export default function GestaoEquipePage() {
                         <button key={city} onClick={() => setSelectedCity(city)} className="w-full flex items-center justify-between gap-4 px-6 py-4 hover:bg-[#FAF8F3] transition-colors text-left">
                             <span className="font-serif text-sm text-[#262420]">{city}</span>
                             <div className="flex items-center gap-2 shrink-0">
-                                <Badge className="bg-blue-50 text-blue-600 border-none text-[9px] font-black px-3 h-5">{gestoresCount} GESTOR(ES)</Badge>
-                                <Badge className="bg-emerald-50 text-emerald-600 border-none text-[9px] font-black px-3 h-5">{fiscaisCount} FISCAL(IS)</Badge>
+                                <Badge className="bg-blue-50 text-blue-600 border-none text-[11px] font-semibold px-3 h-5">{gestoresCount} GESTOR(ES)</Badge>
+                                <Badge className="bg-emerald-50 text-emerald-600 border-none text-[11px] font-semibold px-3 h-5">{fiscaisCount} FISCAL(IS)</Badge>
                             </div>
                         </button>
                     )
@@ -341,8 +341,8 @@ export default function GestaoEquipePage() {
         {pendingUsers.length > 0 && (
             <section className="space-y-4">
                 <div className="flex items-center gap-2 px-2">
-                    <Badge className="bg-amber-100 text-amber-700 text-[10px] font-black uppercase rounded-lg px-3">Ação Necessária</Badge>
-                    <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#9C7A3C]">Solicitações Aguardando</h2>
+                    <Badge className="bg-amber-100 text-amber-700 text-xs font-semibold rounded-lg px-3">Ação Necessária</Badge>
+                    <h2 className="text-xs font-semibold text-[#9C7A3C]">Solicitações Aguardando</h2>
                 </div>
                 <div className="grid gap-4">
                     {pendingUsers.map((u) => (
@@ -353,14 +353,14 @@ export default function GestaoEquipePage() {
                             </Avatar>
                             <div className="min-w-0">
                                 <h3 className="font-serif text-xl text-[#262420] truncate">{u.displayName}</h3>
-                                <p className="text-[10px] font-bold text-[#A39D8C] uppercase tracking-widest">{u.email}</p>
+                                <p className="text-xs font-bold text-[#A39D8C]">{u.email}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                            <Button onClick={() => toggleAuth(u.id || u.uid, false, u.email)} className="flex-1 sm:flex-none h-12 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase text-[10px] shadow-sm transition-all active:scale-95">
+                            <Button onClick={() => toggleAuth(u.id || u.uid, false, u.email)} className="flex-1 sm:flex-none h-12 px-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-sm transition-all">
                                 <UserCheck className="mr-2 h-4 w-4" /> Autorizar Fiscal
                             </Button>
-                            <Button onClick={() => handleRejeitar(u.id || u.uid)} variant="ghost" className="h-12 px-6 rounded-xl text-rose-500 hover:bg-rose-50 font-black uppercase text-[10px] tracking-widest gap-2 transition-all">
+                            <Button onClick={() => handleRejeitar(u.id || u.uid)} variant="ghost" className="h-12 px-6 rounded-xl text-rose-500 hover:bg-rose-50 font-semibold text-sm gap-2 transition-all">
                                 <UserX className="h-4 w-4" /> Recusar
                             </Button>
                         </div>
@@ -376,8 +376,8 @@ export default function GestaoEquipePage() {
         {revokedUsers.length > 0 && (
             <section className="space-y-4">
                 <div className="flex items-center gap-2 px-2">
-                    <Badge className="bg-[#F1EEE4] text-[#6B6659] text-[10px] font-black uppercase rounded-lg px-3">Inativo</Badge>
-                    <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#9C7A3C]">Acesso Revogado</h2>
+                    <Badge className="bg-[#F1EEE4] text-[#6B6659] text-xs font-semibold rounded-lg px-3">Inativo</Badge>
+                    <h2 className="text-xs font-semibold text-[#9C7A3C]">Acesso Revogado</h2>
                 </div>
                 <div className="grid gap-4">
                     {revokedUsers.map((u) => (
@@ -388,10 +388,10 @@ export default function GestaoEquipePage() {
                             </Avatar>
                             <div className="min-w-0">
                                 <h3 className="font-serif text-xl text-[#262420] truncate">{u.displayName}</h3>
-                                <p className="text-[10px] font-bold text-[#A39D8C] uppercase tracking-widest">{u.email}</p>
+                                <p className="text-xs font-bold text-[#A39D8C]">{u.email}</p>
                             </div>
                         </div>
-                        <Button onClick={() => toggleAuth(u.id || u.uid, false, u.email)} variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-xl border-[#E4DFD1] text-[#6B6659] font-black uppercase text-[10px] shadow-sm transition-all active:scale-95">
+                        <Button onClick={() => toggleAuth(u.id || u.uid, false, u.email)} variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-xl border-[#E4DFD1] text-[#6B6659] font-semibold text-sm shadow-sm transition-all">
                             <UserCheck className="mr-2 h-4 w-4" /> Reautorizar
                         </Button>
                     </div>
@@ -403,10 +403,10 @@ export default function GestaoEquipePage() {
         {/* LISTA DE ATIVOS - CARD DESIGN REFORÇADO */}
         <section className="space-y-8">
             <div className="flex items-center justify-between px-2">
-                <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#9C7A3C]">Corpo de Fiscalização Municipal</h2>
+                <h2 className="text-xs font-semibold text-[#9C7A3C]">Corpo de Fiscalização Municipal</h2>
                 <div className="flex items-center gap-2">
                     <History className="h-3 w-3 text-[#C9C2AC]" />
-                    <span className="text-[8px] font-black text-[#A39D8C] uppercase tracking-widest">Sincronizado em tempo real</span>
+                    <span className="text-[11px] font-semibold text-[#A39D8C]">Sincronizado em tempo real</span>
                 </div>
             </div>
 
@@ -420,47 +420,47 @@ export default function GestaoEquipePage() {
                             </Avatar>
                             <div className="min-w-0">
                                 <h3 className="font-serif text-lg text-white truncate leading-none">{u.displayName}</h3>
-                                <p className="text-[8px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 truncate">{u.email}</p>
+                                <p className="text-[11px] font-bold text-white/60 mt-2 truncate">{u.email}</p>
                             </div>
-                            <Badge className={cn("text-[7px] font-black uppercase border-none px-3", u.role === 'admin' ? "bg-blue-600 text-white" : "bg-white/15 text-white")}>
+                            <Badge className={cn("text-[11px] font-semibold border-none px-3", u.role === 'admin' ? "bg-blue-600 text-white" : "bg-white/15 text-white")}>
                                 {u.role === 'admin' ? 'GESTOR' : 'FISCAL SANITÁRIO'}
                             </Badge>
                         </div>
                         <CardContent className="p-8 space-y-8 bg-white">
                             <div className="grid grid-cols-1 gap-6">
                                 <div className="space-y-2 p-4 bg-[#FAF8F3] rounded-lg border border-dashed border-[#E4DFD1]">
-                                    <span className="text-[7px] font-black text-[#A39D8C] uppercase tracking-widest flex items-center gap-1.5"><Hash className="h-3 w-3 text-primary" /> Identificador Fiscal (ID Processo)</span>
+                                    <span className="text-[11px] font-semibold text-[#A39D8C] flex items-center gap-1.5"><Hash className="h-3 w-3 text-primary" /> Identificador Fiscal (ID Processo)</span>
                                     <div className="flex items-center gap-3">
                                         <div className="flex-1 relative">
                                             <Input
                                                 defaultValue={u.fiscalCode || ""}
                                                 placeholder="---"
-                                                className="h-12 w-full pl-4 pr-10 rounded-xl bg-white border border-[#E4DFD1] font-black text-sm text-primary uppercase focus-visible:ring-primary/10"
+                                                className="h-12 w-full pl-4 pr-10 rounded-xl bg-white border border-[#E4DFD1] font-semibold text-sm text-primary focus-visible:ring-primary/10"
                                                 onBlur={(e) => handleUpdateFiscalCode(u.id || u.uid, u.email, e.target.value)}
                                             />
                                             <PenTool className="absolute right-3 top-1/2 -translate-y-1/2 h-3 w-3 text-[#C9C2AC] pointer-events-none" />
                                         </div>
-                                        <Badge className="bg-primary/5 text-primary text-[7px] font-black border-none uppercase px-2 h-6">Único</Badge>
+                                        <Badge className="bg-primary/5 text-primary text-[11px] font-semibold border-none px-2 h-6">Único</Badge>
                                     </div>
                                     <p className="text-[7px] font-bold text-[#A39D8C] uppercase mt-1 ml-1 leading-tight">Este código prefixa todos os processos gerados por este usuário.</p>
                                 </div>
 
                                 <div className="space-y-1 px-1">
-                                    <span className="text-[7px] font-black text-[#A39D8C] uppercase tracking-widest flex items-center gap-1.5"><IdCard className="h-2.5 w-2.5" /> Lotação Oficial</span>
-                                    <p className="text-[10px] font-black text-[#262420] uppercase truncate">{u.cargo || "FISCAL SANITÁRIO"}</p>
+                                    <span className="text-[11px] font-semibold text-[#A39D8C] flex items-center gap-1.5"><IdCard className="h-2.5 w-2.5" /> Lotação Oficial</span>
+                                    <p className="text-xs font-semibold text-[#262420] truncate">{u.cargo || "FISCAL SANITÁRIO"}</p>
                                 </div>
                             </div>
 
                             <div className="pt-6 border-t border-[#F1EEE4] flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                    <span className="text-[8px] font-black uppercase text-emerald-600 tracking-widest">Conta Ativa</span>
+                                    <span className="text-[11px] font-semibold text-emerald-600">Conta Ativa</span>
                                 </div>
                                 <Button
                                     onClick={() => toggleAuth(u.id || u.uid, true, u.email)}
                                     variant="ghost"
                                     size="sm"
-                                    className="h-9 px-4 rounded-xl text-rose-500 hover:bg-rose-50 font-black uppercase text-[8px] tracking-widest gap-2 transition-all"
+                                    className="h-9 px-4 rounded-xl text-rose-500 hover:bg-rose-50 font-semibold text-sm gap-2 transition-all"
                                 >
                                     <UserX className="h-3.5 w-3.5" /> Revogar Acesso
                                 </Button>
@@ -474,8 +474,8 @@ export default function GestaoEquipePage() {
                         <div className="p-6 rounded-full bg-white shadow-sm mb-2">
                             <Inbox className="h-16 w-16 text-[#D8D2C0]" />
                         </div>
-                        <p className="text-[11px] font-black text-[#A39D8C] uppercase tracking-[0.4em]">Nenhum fiscal autorizado para {displayCity}</p>
-                        <Button variant="outline" className="mt-4 rounded-xl font-black text-[9px] uppercase tracking-widest border-[#E4DFD1] text-[#6B6659]">Verificar Novos Pedidos</Button>
+                        <p className="text-[11px] font-semibold text-[#A39D8C]">Nenhum fiscal autorizado para {displayCity}</p>
+                        <Button variant="outline" className="mt-4 rounded-xl font-semibold text-[11px] border-[#E4DFD1] text-[#6B6659]">Verificar Novos Pedidos</Button>
                     </div>
                 )}
             </div>
@@ -483,7 +483,7 @@ export default function GestaoEquipePage() {
       </div>
 
       <footer className="bg-[#262420] text-white p-10 rounded-lg shadow-sm border border-black/10 flex flex-col sm:flex-row items-center gap-10">
-          <div className="p-5 rounded-2xl bg-white/5 shadow-inner">
+          <div className="p-5 rounded-xl bg-white/5 shadow-inner">
             <ShieldCheck className="h-12 w-12 text-[#9FD8CF]" />
           </div>
           <div className="flex-1 space-y-2">

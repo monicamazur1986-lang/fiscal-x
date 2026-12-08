@@ -158,7 +158,7 @@ export default function DocfacilPage() {
     activeFolderId !== "all" ? `/docfacil/gerar/${modeloId}?folderId=${activeFolderId}` : `/docfacil/gerar/${modeloId}`;
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         title="Docfacil"
         subtitle="Modelos e documentos oficiais"

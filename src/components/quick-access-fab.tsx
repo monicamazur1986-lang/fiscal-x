@@ -185,17 +185,13 @@ export function QuickAccessFab() {
 
   return (
     <>
-      {/* Anel pontilhado giratório + brilho pulsante atrás da bolinha —
-          convida a pessoa a tocar e deixa claro que é arrastável. */}
-      <div
-        aria-hidden
-        style={{ left: pos.x - 6, top: pos.y - 6, width: size + 12, height: size + 12 }}
-        className="no-print fixed z-[108] pointer-events-none rounded-full border-2 border-dashed border-[#1F7A5C]/40 animate-[spin_12s_linear_infinite]"
-      />
+      {/* Um anel fino e parado em volta da bolinha: marca que ela é um
+          controle (e arrastável) sem o giro e o brilho pulsante que
+          disputavam atenção com o documento o tempo todo. */}
       <div
         aria-hidden
         style={{ left: pos.x - 4, top: pos.y - 4, width: size + 8, height: size + 8 }}
-        className="no-print fixed z-[109] pointer-events-none rounded-full bg-[#1F7A5C]/35 blur-lg animate-pulse"
+        className="no-print fixed z-[108] pointer-events-none rounded-full border border-[#1F7A5C]/25"
       />
       <button
         ref={buttonRef}
@@ -211,7 +207,7 @@ export function QuickAccessFab() {
           height: size,
           background: 'radial-gradient(circle at 30% 28%, #2BA784, #0E4A44 65%, #0B3A35)',
         }}
-        className="no-print fixed z-[111] touch-none select-none rounded-full shadow-xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-transform cursor-grab active:cursor-grabbing"
+        className="no-print fixed z-[111] touch-none select-none rounded-full shadow-flutuante flex items-center justify-center text-white transition-transform cursor-grab active:cursor-grabbing"
       >
         <LifeBuoy
           className={`absolute transition-all duration-300 ${open ? 'rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
@@ -228,10 +224,10 @@ export function QuickAccessFab() {
           <div className="fixed inset-0 z-[109] bg-[#262420]/10 backdrop-blur-[1px]" onClick={() => setOpen(false)} />
           <div
             style={getPanelStyle(pos, size)}
-            className="no-print fixed z-[110] flex flex-col bg-[#FCFAF5] border border-[#E4DFD1] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
+            className="no-print fixed z-[110] flex flex-col bg-[#FCFAF5] border border-[#E4DFD1] rounded-xl shadow-flutuante overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between gap-2 px-3.5 h-10 shrink-0 border-b border-[#E4DFD1] bg-white/60">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#9C7A3C]">Acesso Rápido</span>
+              <span className="text-xs font-semibold text-[#9C7A3C]">Acesso Rápido</span>
               <div className="flex items-center gap-1">
                 {/* Ajuste de tamanho do botão — fica junto do painel, não no
                     próprio botão, porque ali embaixo ele compete com o
@@ -269,17 +265,17 @@ export function QuickAccessFab() {
                   key={a.href}
                   type="button"
                   onClick={() => abrirJanela(a)}
-                  className="group flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center hover:bg-[#F5F2EA] active:scale-95 transition-all"
+                  className="group flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center hover:bg-[#F5F2EA] transition-all"
                 >
                   <div
-                    className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110"
+                    className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0 transition-transform"
                     style={{ backgroundColor: `${a.color}1A` }}
                   >
                     <span className="text-[20px] leading-none" role="img" aria-hidden="true">{a.emoji}</span>
                   </div>
                   <span className="text-[11px] leading-tight text-[#262420] font-medium">{a.label}</span>
                   {a.emDesenvolvimento && (
-                    <span className="rounded-full bg-amber-100 px-1.5 py-[2px] text-[7px] font-black uppercase tracking-[0.1em] leading-none text-amber-700">
+                    <span className="rounded-full bg-amber-100 px-1.5 py-[2px] text-[11px] font-semibold leading-none text-amber-700">
                       em dev
                     </span>
                   )}
@@ -294,7 +290,7 @@ export function QuickAccessFab() {
         <div
           key={j.href}
           onMouseDown={() => trazerParaFrente(j.href)}
-          className="no-print fixed bg-white border border-[#E4DFD1] shadow-2xl rounded-lg overflow-hidden flex flex-col"
+          className="no-print fixed bg-white border border-[#E4DFD1] shadow-flutuante rounded-lg overflow-hidden flex flex-col"
           style={{
             top: (compacto ? 72 : 64) + j.offset,
             right: 16 + j.offset,
@@ -311,7 +307,7 @@ export function QuickAccessFab() {
           <div className="flex items-center justify-between gap-2 px-3 h-11 shrink-0 bg-[#0E4A44] text-white">
             <div className="flex items-center gap-2 min-w-0">
               <j.icon className="h-4 w-4 shrink-0" />
-              <span className="text-xs font-black uppercase tracking-widest truncate">{j.label}</span>
+              <span className="text-xs font-semibold truncate">{j.label}</span>
             </div>
             <button
               type="button"

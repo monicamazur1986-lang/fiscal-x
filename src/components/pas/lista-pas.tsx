@@ -300,7 +300,7 @@ export function SecaoPas({ grupo, children }: { grupo: GrupoPas; children: React
         {grupo.tom === 'seu' && <UserCheck className="h-3.5 w-3.5 shrink-0" />}
         {grupo.tom === 'julgamento' && <Gavel className="h-3.5 w-3.5 shrink-0" />}
         {grupo.tom === 'andamento' && <ListChecks className="h-3.5 w-3.5 shrink-0" />}
-        <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">{grupo.titulo}</h2>
+        <h2 className="text-xs font-semibold">{grupo.titulo}</h2>
         <span className="text-[10px] font-bold tabular-nums opacity-70">{grupo.processos.length}</span>
       </div>
       <div className="space-y-2">{children}</div>
@@ -311,7 +311,7 @@ export function SecaoPas({ grupo, children }: { grupo: GrupoPas; children: React
 export function VazioPas({ isRoot, filtro }: { isRoot: boolean; filtro?: 'todos' | 'arquivados' | 'pasta' }) {
   if (filtro === 'arquivados') {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-2xl bg-white">
+      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
         <Archive className="h-8 w-8 text-[#A39D8C]" />
         <p className="text-sm text-[#6B6659] max-w-sm">Nenhum processo arquivado.</p>
       </div>
@@ -319,14 +319,14 @@ export function VazioPas({ isRoot, filtro }: { isRoot: boolean; filtro?: 'todos'
   }
   if (filtro === 'pasta') {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-2xl bg-white">
+      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
         <Folder className="h-8 w-8 text-[#A39D8C]" />
         <p className="text-sm text-[#6B6659] max-w-sm">Nenhum processo nesta pasta ainda — mova um pelo menu de cada processo.</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-2xl bg-white">
+    <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
       <Inbox className="h-8 w-8 text-[#A39D8C]" />
       <p className="text-sm text-[#6B6659] max-w-sm">
         {isRoot

@@ -29,12 +29,16 @@ export async function GET(req: NextRequest) {
   }
 
   const now = new Date();
-  // Busca ampla (24h pra trás até agora) e filtra a hora exata do alerta em
-  // código — evita precisar de índice composto no Firestore para algo simples.
+  // Busca ampla e filtra a hora exata do alerta em código — evita precisar de
+  // índice composto no Firestore para algo simples. A janela vai 24h para
+  // trás (o que atrasou) e 25h para frente: um alerta "1 dia antes" precisa
+  // achar o compromisso enquanto ele ainda está no futuro. Antes a janela
+  // parava em "agora", e todo alerta antecipado só disparava na hora marcada.
   const windowStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const windowEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000);
   const snapshot = await db.collection('inspecoes')
     .where('data', '>=', Timestamp.fromDate(windowStart))
-    .where('data', '<=', Timestamp.fromDate(now))
+    .where('data', '<=', Timestamp.fromDate(windowEnd))
     .get();
 
   let checked = 0;
@@ -44,15 +48,23 @@ export async function GET(req: NextRequest) {
     const insp = docSnap.data();
     checked++;
 
-    if (insp.status === 'arquivado' || insp.alertaEnviadoEm) continue;
+    if (insp.alertaEnviadoEm) continue;
+    if (insp.status === 'arquivado' || insp.status === 'concluido' || insp.status === 'cancelada' || insp.deleted) continue;
+    // -1 = "sem alerta" (opção da Programação da Agenda).
+    if (typeof insp.alertaMinutosAntes === 'number' && insp.alertaMinutosAntes < 0) continue;
 
     const dataInsp: Date = insp.data instanceof Timestamp ? insp.data.toDate() : new Date(insp.data);
     const minutosAntes = insp.alertaMinutosAntes ?? 0;
     const horarioAlerta = new Date(dataInsp.getTime() - minutosAntes * 60000);
     if (horarioAlerta > now) continue;
 
-    const fiscalId: string | undefined = insp.fiscalId;
-    if (fiscalId) {
+    // O dono e os colegas com quem foi compartilhado (Programação da Agenda):
+    // todos recebem o mesmo lembrete.
+    const destinatarios = Array.from(new Set<string>(
+      [insp.fiscalId, ...((insp.compartilhadoCom as string[] | undefined) || [])].filter(Boolean)
+    ));
+    const titulo = insp.tipoAgenda === 'programacao' ? 'Inspeção programada' : 'Lembrete de Agendamento';
+    for (const fiscalId of destinatarios) {
       const userSnap = await db.collection('users').doc(fiscalId).get();
       const tokens: string[] = userSnap.exists ? (userSnap.data()?.fcmTokens || []) : [];
 
@@ -63,7 +75,7 @@ export async function GET(req: NextRequest) {
             await messaging.send({
               token,
               notification: {
-                title: 'Lembrete de Agendamento',
+                title: titulo,
                 body: `${insp.titulo} às ${dataInsp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`,
               },
               webpush: { fcmOptions: { link: '/agenda' } },

@@ -193,7 +193,7 @@ export function PasPecaReviewDialog({
             palavra/letra na borda em vez de encolher junto. */}
         <div className="document-paper-wrapper custom-scrollbar">
           <FolhaEscalada deps={[revisao.titulo, assinaturaUrl, assinadoForaDoSistema, dataAtoStr]}>
-            <div className="flex flex-row items-center justify-between gap-4 mb-1 pb-2 border-b border-zinc-200">
+            <div className="flex flex-row items-center justify-between gap-4 mb-1 pb-2 border-b border-stone-200">
               <PasTimbreOficial
                 logoUrl={logoUrl}
                 headerRichText={headerRichText}

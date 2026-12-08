@@ -1,7 +1,7 @@
 
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { Inter, Source_Serif_4 } from 'next/font/google';
+import { Public_Sans, Source_Serif_4 } from 'next/font/google';
 import { Toaster } from "@/components/ui/toaster"
 import { cn } from '@/lib/utils';
 import { AppHeader } from '@/components/app-header';
@@ -12,7 +12,9 @@ import { AgendamentoAlarmListener } from '@/components/agendamento-alarm-listene
 import { PwaInstallListener } from '@/components/pwa-install-listener';
 import { AvisoAtualizacao } from '@/components/aviso-atualizacao';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+// Public Sans: desenhada para interfaces de serviço público — sóbria, legível
+// em tela pequena e sem o ar de "app genérico" da Inter.
+const publicSans = Public_Sans({ subsets: ['latin'], variable: '--font-sans' });
 const sourceSerif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' });
 
 export const metadata: Metadata = {
@@ -44,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f1f5f9',
+  themeColor: '#FAF8F3',
   width: 'device-width',
   initialScale: 1,
   // maximumScale: 1 + userScalable: false travava o pinch-to-zoom em toda
@@ -66,7 +68,7 @@ export default function RootLayout({
       <body
         className={cn(
           "min-h-screen font-sans antialiased selection:bg-primary/10",
-          inter.variable,
+          publicSans.variable,
           sourceSerif.variable
         )}
       >
@@ -78,10 +80,10 @@ export default function RootLayout({
         >
           <AuthProvider>
             <AuthGuard>
-              <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-human-warm text-slate-900 transition-colors duration-300">
+              <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-human-warm text-stone-900 transition-colors duration-300">
                 <AppHeader />
                 <main className="flex flex-1 flex-col relative">
-                  <div className="relative z-10 flex flex-col flex-1 p-4 sm:p-8">
+                  <div className="relative z-10 flex flex-col flex-1 p-2 sm:p-6 lg:p-8">
                     {children}
                   </div>
                 </main>

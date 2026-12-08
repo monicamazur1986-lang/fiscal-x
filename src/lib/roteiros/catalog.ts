@@ -28,22 +28,14 @@ export type RoteiroCatalogItem = {
 
 export const roteirosCatalog: RoteiroCatalogItem[] = [
   {
-    id: 'odontologia',
+    id: 'rdc-1002-2025-odontologia',
     grupo: 'servicos-saude',
-    titulo: 'Roteiro de Inspeção de Odontologia',
+    titulo: 'Roteiro de Inspeção Sanitária — Serviços Odontológicos e Laboratórios de Prótese Dentária',
     categoria: 'Saúde',
     iconName: 'tooth',
-    base: 'Resolução SESA nº 0414/2001',
-    itens: 183,
-  },
-  {
-    id: 'odontologia-prudentopolis',
-    titulo: 'Guia de Inspeção Consultórios/Clínicas Odontológicas',
-    categoria: 'Saúde',
-    iconName: 'tooth',
-    base: 'RDC 063/11 e Res. SESA',
-    municipioId: 'prudentopolis',
-    itens: 57,
+    base: 'RDC Anvisa nº 1.002/2025',
+    itens: 286,
+    pdfUrl: '/documentos-roteiros/Roteiro_Inspecao_RDC_1002_2025.pdf',
   },
   {
     id: 'clinica-estetica-prudentopolis',

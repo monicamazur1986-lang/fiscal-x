@@ -48,6 +48,28 @@ function StaticField({ value, className }: { value?: string | null; className?: 
   return <div className={className}>{value || ""}</div>;
 }
 
+/**
+ * Texto rico como vai para o PDF: sem parágrafos vazios, sem quebras de linha
+ * repetidas e sem quebras no começo/fim. Texto colado de outros programas
+ * trazia linhas em branco (e quebras de linha entre as tags, que o
+ * white-space: pre-wrap do editor desenhava como linha vazia). Só no PDF —
+ * na edição o fiscal continua vendo exatamente o que digitou.
+ */
+function compactarHtml(html?: string | null): string {
+  return String(html || '')
+    .replace(/(<\/(?:p|div|li|ul|ol|h[1-6])>)\s+/gi, '$1')
+    .replace(/\s+(<(?:p|div|li|ul|ol|h[1-6])[\s>])/gi, '$1')
+    .replace(/<(p|div|h[1-6])[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, '')
+    .replace(/(?:<br\s*\/?>\s*){2,}/gi, '<br>')
+    .replace(/^(?:\s|&nbsp;|<br\s*\/?>)+/i, '')
+    .replace(/(?:\s|&nbsp;|<br\s*\/?>)+$/i, '');
+}
+
+/** Campo sem conteúdo de verdade (só tags, espaços ou &nbsp;). */
+function estaVazio(html?: string | null): boolean {
+  return !String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+}
+
 type ItemApreendido = { produto: string; marcaLote: string; quantidade: string; unidade: string; extras: Record<string, string> };
 
 // Rol exemplificativo — não é uma lista fechada, o fiscal pode digitar
@@ -98,7 +120,7 @@ function ItensApreendidosTable({ itens, onChange, colunas, onColunasChange, disa
     <div className="p-2">
       <table className="w-full" style={{ borderCollapse: 'collapse', fontSize: '9.5pt' }}>
         <thead>
-          <tr className="bg-zinc-50">
+          <tr className="bg-stone-50">
             <th className="border border-black/20 p-1 text-left w-8">#</th>
             <th className="border border-black/20 p-1 text-left">PRODUTO / DESCRIÇÃO</th>
             <th className="border border-black/20 p-1 text-left w-40">MARCA / LOTE</th>
@@ -109,7 +131,7 @@ function ItensApreendidosTable({ itens, onChange, colunas, onColunasChange, disa
                 <div className="flex items-center justify-between gap-1">
                   <span className="truncate">{col}</span>
                   {!disabled && (
-                    <button type="button" onClick={() => removerColuna(col)} className="no-print text-zinc-400 hover:text-rose-500 shrink-0" aria-label={`Remover coluna ${col}`}>
+                    <button type="button" onClick={() => removerColuna(col)} className="no-print text-stone-400 hover:text-rose-500 shrink-0" aria-label={`Remover coluna ${col}`}>
                       <X className="h-3 w-3" />
                     </button>
                   )}
@@ -133,7 +155,7 @@ function ItensApreendidosTable({ itens, onChange, colunas, onColunasChange, disa
                         if (e.key === 'Escape') setNovaColuna(null);
                       }}
                       placeholder="Nome"
-                      className="w-16 bg-white border border-zinc-200 rounded px-1 text-[9pt] font-normal normal-case"
+                      className="w-16 bg-white border border-stone-200 rounded px-1 text-[9pt] font-normal normal-case"
                     />
                     <button type="button" onClick={confirmarNovaColuna} aria-label="Confirmar nova coluna" className="text-emerald-600 hover:text-emerald-700 shrink-0">
                       <Check className="h-3.5 w-3.5" />
@@ -146,7 +168,7 @@ function ItensApreendidosTable({ itens, onChange, colunas, onColunasChange, disa
         </thead>
         <tbody>
           {itens.length === 0 && (
-            <tr><td colSpan={totalColunas} className="border border-black/20 p-2 text-center text-zinc-400 italic">Nenhum bem relacionado.</td></tr>
+            <tr><td colSpan={totalColunas} className="border border-black/20 p-2 text-center text-stone-400 italic">Nenhum bem relacionado.</td></tr>
           )}
           {itens.map((item, i) => (
             <tr key={i}>
@@ -201,7 +223,7 @@ function ItensApreendidosTable({ itens, onChange, colunas, onColunasChange, disa
             type="button"
             onClick={adicionar}
             className={cn(
-              "no-print mt-2 flex items-center gap-1.5 rounded-lg font-black uppercase tracking-widest transition-colors",
+              "no-print mt-2 flex items-center gap-1.5 rounded-lg font-semibold transition-colors",
               itens.length === 0
                 ? "bg-primary px-4 py-2.5 text-[11px] text-white shadow-sm hover:bg-primary/90"
                 : "border border-primary/25 bg-white px-3 py-2 text-[10px] text-primary hover:bg-primary/5"
@@ -261,7 +283,7 @@ function SeletorModalidadeIntimacao({
         ? "border-[#0E4A44]/30 bg-[#E4EEEC] ring-2 ring-inset ring-[#0E4A44]/20"
         : "border-[#E4DFD1] bg-[#FAF8F3]"
     )}>
-      <p className="text-[9px] font-black uppercase tracking-widest text-[#0E4A44] mb-2">
+      <p className="text-[11px] font-semibold text-[#0E4A44] mb-2">
         Modalidade da intimação {atual === null && <span className="text-[#9C7A3C]">— escolha uma</span>}
       </p>
 
@@ -281,7 +303,7 @@ function SeletorModalidadeIntimacao({
             )}
           >
             <span className={cn(
-              "flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest",
+              "flex items-center gap-1.5 text-[11px] font-semibold",
               atual === b.chave ? "text-white" : "text-[#0E4A44]"
             )}>
               {atual === b.chave && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -378,7 +400,7 @@ function HeaderContent({ config }: { config: MunicipalityConfig }) {
         {hasLogo ? (
           <img src={displayLogoUrl} data-header-logo className="max-w-full max-h-full w-auto h-auto object-contain block" alt="Brasão" crossOrigin={isDataUrl ? undefined : "anonymous"} />
         ) : (
-          <Landmark className="w-[60px] h-[60px] md:w-[70px] md:h-[70px] text-zinc-300" strokeWidth={1} />
+          <Landmark className="w-[60px] h-[60px] md:w-[70px] md:h-[70px] text-stone-300" strokeWidth={1} />
         )}
       </div>
       <div className="flex-1 text-center">
@@ -440,6 +462,25 @@ export function DocumentoOficialBody({
   const isReuNomeLonga = reuNome.length > LONG_NAME_THRESHOLD;
   const isTecnicoNomeLonga = tecnicoNome.length > LONG_NAME_THRESHOLD;
 
+  // Espaçamento sempre simples: documentos gravados antes dos textos-padrão
+  // passarem a usar quebra simples trazem linhas em branco entre os
+  // parágrafos. Limpa uma vez, fora do foco (nunca enquanto o fiscal digita,
+  // para não mexer no cursor).
+  const textosParaCompactar = ['prazo', 'teor', 'legislacaoBase'] as const;
+  const valoresParaCompactar = textosParaCompactar.map(c => watch(c as any) as string | undefined);
+  React.useEffect(() => {
+    if (isFinalized || isGeneratingPdf) return;
+    const focado = document.activeElement as HTMLElement | null;
+    if (focado?.isContentEditable) return;
+    textosParaCompactar.forEach((campo, i) => {
+      const atual = valoresParaCompactar[i];
+      if (!atual) return;
+      const limpo = compactarHtml(atual);
+      if (limpo !== atual) setValue(campo as any, limpo);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFinalized, isGeneratingPdf, ...valoresParaCompactar]);
+
   const recusouAssinar = watch("recusouAssinar");
   const signatureResponsavel = watch("signatureResponsavel");
   const dataRecebimento = watch("dataRecebimento");
@@ -478,10 +519,13 @@ export function DocumentoOficialBody({
   // Seções 1, 2 e 3 são fixas; as seguintes existem conforme o tipo do
   // documento (ver autuacao-estrutura.ts), então o número de cada uma sai de
   // uma contagem e não de um literal — assim a sequência nunca pula.
+  // No PDF, prazo em branco não vira uma caixa titulada vazia (que alguém
+  // poderia preencher à mão depois): a seção sai e as seguintes sobem de número.
+  const mostrarPrazo = !!estrutura.prazo && !(isGeneratingPdf && estaVazio(watch('prazo')));
   const numeroDaSecao = (() => {
     let n = 3;
     const itens = estrutura.listaDeItens ? ++n : 0;
-    const prazo = estrutura.prazo ? ++n : 0;
+    const prazo = mostrarPrazo ? ++n : 0;
     const ciencia = ++n;
     return { itens, prazo, ciencia };
   })();
@@ -525,12 +569,12 @@ export function DocumentoOficialBody({
         <div className="data-cell">
           <span className="data-label">RAZÃO SOCIAL / NOME FANTASIA:</span>
           <FormField control={control} name="autor" render={({ field }) => (
-            <RichTextEditor value={field.value || ""} onChange={field.onChange} disabled={isFinalized} fontSize="10.5pt" minHeight="1.1em" />
+            <RichTextEditor value={isGeneratingPdf ? compactarHtml(field.value) : (field.value || "")} onChange={field.onChange} disabled={isFinalized} fontSize="10.5pt" minHeight="1.1em" />
           )} />
         </div>
       </div>
       <div className="data-row">
-        <div className="data-cell">
+        <div className="data-cell" style={{ flex: '1 1 60%' }}>
           <span className="data-label">CNPJ / CPF:</span>
           <div className="flex items-center justify-start gap-4">
             <FormField control={control} name="cnpj" render={({ field }) => (
@@ -543,7 +587,7 @@ export function DocumentoOficialBody({
                 disabled={isSearchingCnpj}
                 size="sm"
                 className={cn(
-                  "h-8 gap-1.5 px-3.5 rounded-lg font-black text-[9px] uppercase tracking-widest no-print shrink-0",
+                  "h-8 gap-1.5 px-3.5 rounded-lg font-semibold text-[11px] no-print shrink-0",
                   // Cheio enquanto o campo está vazio — é por onde o
                   // preenchimento começa, e a lupa apagada no canto não
                   // dizia isso. Depois de preenchido vira discreto: o
@@ -563,25 +607,23 @@ export function DocumentoOficialBody({
             </p>
           )}
         </div>
+        <div className="data-cell" style={{ flex: '1 1 40%' }}>
+          <span className="data-label">TELEFONE:</span>
+          <FormField control={control} name="telefone" render={({ field }) => (
+            isGeneratingPdf ? <StaticField value={field.value} className="data-field-input" /> : <input value={field.value || ""} onChange={field.onChange} disabled={isFinalized} className="data-field-input" />
+          )} />
+        </div>
       </div>
       <div className="data-row">
-        <div className="data-cell">
+        <div className="data-cell" style={{ flex: '1 1 68%' }}>
           <span className="data-label">ENDEREÇO COMPLETO:</span>
           <FormField control={control} name="endereco" render={({ field }) => (
             isGeneratingPdf ? <StaticField value={field.value} className="data-field-input" /> : <Textarea value={field.value || ""} onChange={field.onChange} disabled={isFinalized} rows={1} className="data-field-input min-h-[1.5em] resize-none border-none rounded-none p-0 bg-transparent shadow-none" />
           )} />
         </div>
-      </div>
-      <div className="data-row">
-        <div className="data-cell" style={{ flex: '0 0 60%' }}>
+        <div className="data-cell" style={{ flex: '1 1 32%' }}>
           <span className="data-label">BAIRRO:</span>
           <FormField control={control} name="bairro" render={({ field }) => (
-            isGeneratingPdf ? <StaticField value={field.value} className="data-field-input" /> : <input value={field.value || ""} onChange={field.onChange} disabled={isFinalized} className="data-field-input" />
-          )} />
-        </div>
-        <div className="data-cell">
-          <span className="data-label">TELEFONE:</span>
-          <FormField control={control} name="telefone" render={({ field }) => (
             isGeneratingPdf ? <StaticField value={field.value} className="data-field-input" /> : <input value={field.value || ""} onChange={field.onChange} disabled={isFinalized} className="data-field-input" />
           )} />
         </div>
@@ -700,8 +742,8 @@ export function DocumentoOficialBody({
         >
           <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Plus className="h-4 w-4 text-primary" /></div>
           <div>
-            <p className="font-black text-[10px] uppercase tracking-widest text-primary">Adicionar Responsável Técnico</p>
-            <p className="text-[9px] text-zinc-500 mt-0.5">Opcional — nome, RG/CPF e conselho de classe, com assinatura própria.</p>
+            <p className="font-semibold text-xs text-primary">Adicionar Responsável Técnico</p>
+            <p className="text-[9px] text-stone-500 mt-0.5">Opcional — nome, RG/CPF e conselho de classe, com assinatura própria.</p>
           </div>
         </button>
       ) : null
@@ -733,8 +775,12 @@ export function DocumentoOficialBody({
       </div>
     </div>,
 
-    <div key="fundamentacao" className="section-box" style={{ borderTop: 'none' }}>
-      <div className="flex w-full items-stretch border-b border-black/10 bg-zinc-50/40 px-2 py-2">
+    // data-pdf-divisivel: texto corrido — o PDF pode cortar este bloco numa
+    // borda de linha para preencher o fim da folha (generate-intimacao-pdf.tsx,
+    // paginarPreenchendo) em vez de empurrá-lo inteiro e deixar meia página
+    // em branco.
+    <div key="fundamentacao" data-pdf-divisivel="" className="section-box" style={{ borderTop: 'none' }}>
+      <div className="flex w-full items-stretch border-b border-black/10 bg-stone-50/40 px-2 py-2">
         <div className="data-cell min-w-0 flex-1 border border-black/10 bg-white px-2 py-1.5">
           <span className="data-label">TIPO DA AUTUAÇÃO:</span>
           <div className="data-field-input !min-h-0 !p-0 !border-0 !bg-transparent !shadow-none !rounded-none text-center text-[9pt] font-black uppercase tracking-[0.08em]">{tipoAutuacaoSelecionado}</div>
@@ -753,14 +799,14 @@ export function DocumentoOficialBody({
         {!isFinalized && !isGeneratingPdf && <AssistenteIAFormDialog onApply={(t, f) => { const ct = getValues('teor') || ""; setValue('teor', (ct && ct !== '<br>' ? ct + '<br>' : "") + t); if (f) { const cb = getValues('legislacaoBase') || ""; setValue('legislacaoBase', (cb && cb !== '<br>' ? cb + '; ' : "") + f); } }} />}
       </div>
       <div className="flex flex-col">
-        <div className="p-2 border-b border-black/10"><span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span><RichTextEditor value={watch('legislacaoBase') || ""} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight="2em" /></div>
+        <div className="campo-pdf p-2 border-b border-black/10"><span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('legislacaoBase')) : (watch('legislacaoBase') || "")} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight={isGeneratingPdf ? "0" : "1.2em"} /></div>
         {/* Relato circunstanciado da infracao e elemento do AUTO DE INFRACAO
             (Art. 555, III). Nos demais termos o campo muda de sentido: passa a
             descrever o objeto do ato — alcance da interdicao, motivo da
             apreensao, penalidade aplicada. Ver src/lib/autuacao-estrutura.ts */}
-        <div className="p-2">
+        <div className="campo-pdf p-2">
           <span className="data-label">{estrutura.relatoDosFatos ? "RELATO DOS FATOS CONSTATADOS:" : estrutura.objetoLabel + ":"}</span>
-          <RichTextEditor value={watch("teor") || ""} onChange={(v) => setValue("teor", v)} disabled={isFinalized} fontSize="10.5pt" minHeight={estrutura.relatoDosFatos ? "12em" : "6em"} />
+          <RichTextEditor value={isGeneratingPdf ? compactarHtml(watch("teor")) : (watch("teor") || "")} onChange={(v) => setValue("teor", v)} disabled={isFinalized} fontSize="10.5pt" minHeight={isGeneratingPdf ? "0" : "3.5em"} />
         </div>
       </div>
     </div>,
@@ -779,8 +825,8 @@ export function DocumentoOficialBody({
       </div>,
     ] : []),
 
-    ...(estrutura.prazo ? [
-      <div key="notificacao" className="section-box" style={{ borderTop: "none" }}>
+    ...(mostrarPrazo && estrutura.prazo ? [
+      <div key="notificacao" data-pdf-divisivel="" className="section-box" style={{ borderTop: "none" }}>
         <div className="sub-header-row">{numeroDaSecao.prazo}. {estrutura.prazo.titulo}</div>
       {/* As duas modalidades da intimação. Só aparece na edição e só neste
           termo — nos demais o texto do prazo não tem variante. Trocar reescreve
@@ -795,20 +841,24 @@ export function DocumentoOficialBody({
       {/* Na edição o campo reserva 4em para o fiscal ter onde escrever. No PDF,
           se ficou vazio, esse reservado vira uma caixa titulada com um vão de
           quatro linhas no meio do documento — melhor sair rente. */}
-      <div className="p-2 bg-zinc-50/20"><RichTextEditor value={watch('prazo')} onChange={(v) => { setValue('prazo', v); onPrazoChange?.(v); }} disabled={isFinalized} fontSize="9.5pt" minHeight={isGeneratingPdf && !(watch('prazo') || '').replace(/<[^>]*>/g, '').trim() ? '0' : '4em'} /></div>
+      <div className="campo-pdf p-2 bg-stone-50/20"><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('prazo')) : watch('prazo')} onChange={(v) => { setValue('prazo', v); onPrazoChange?.(v); }} disabled={isFinalized} fontSize="9.5pt" minHeight={isGeneratingPdf && !(watch('prazo') || '').replace(/<[^>]*>/g, '').trim() ? '0' : '2.4em'} /></div>
       </div>,
     ] : []),
 
-    <div key="ciencia-digital" className="section-box" style={{ borderTop: 'none' }}>
+    <div key="ciencia-digital" data-ciencia-digital className="section-box" style={{ borderTop: 'none' }}>
       <div className="sub-header-row">{numeroDaSecao.ciencia}. CIÊNCIA DIGITAL</div>
-      <div className="p-6">
-        <div className="grid grid-cols-2 gap-12">
-          <div className="space-y-12">
+      {/* Base legal da assinatura logo abaixo do título da seção, discreta —
+          no mesmo bloco das assinaturas (nunca separada delas no PDF), em vez
+          do rodapé de todas as folhas. */}
+      <p className="px-5 pt-1.5 text-center text-[6.5pt] italic leading-snug text-black/55">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
+      <div className="px-5 pt-2 pb-4">
+        <div className="grid grid-cols-2 gap-8">
+          <div className="space-y-6">
             {fields.map((f, i) => {
               const ehMinhaLinha = ehMinhaAssinatura((f as any).nome, profile?.displayName);
               return (
               <div key={f.id} className="flex flex-col items-center">
-                <div className="min-h-[50pt] flex flex-col items-center justify-end">
+                <div className="min-h-[42pt] flex flex-col items-center justify-end">
                   {(f as any).signature && <img src={(f as any).signature} className="h-10 object-contain mb-0" alt="S" />}
                   {/* Só a pessoa logada com este nome assina esta linha — nunca
                       um colega, mesmo com acesso de edição ao documento (ver
@@ -847,24 +897,24 @@ export function DocumentoOficialBody({
               );
             })}
           </div>
-          <div className="space-y-12">
+          <div className="space-y-6">
             {!recusouAssinar ? (
               <div className="flex flex-col items-center">
-                <div className="min-h-[50pt] flex flex-col items-center justify-end">
+                <div className="min-h-[42pt] flex flex-col items-center justify-end">
                   {signatureResponsavel && <img src={signatureResponsavel} className="h-10 object-contain mb-0" alt="S" />}
                   {!isFinalized && !isGeneratingPdf && <button type="button" onClick={() => onRequestSignature({ type: 'responsavel' })} className="no-print text-primary text-[6pt] font-black tracking-widest uppercase underline">[Assinar Autuado]</button>}
                 </div>
                 <div className="signature-block w-full"><p className="signature-name">{watch("reu") || "RESPONSÁVEL NO LOCAL"}</p><p className="signature-title">CIÊNCIA DO AUTUADO</p><p className="text-[7pt] italic mt-1 opacity-70">Ciente em {(signatureResponsavel && dataRecebimento) ? format(new Date(dataRecebimento), "dd/MM/yyyy") : "____/____/____"} às {(signatureResponsavel && dataRecebimento) ? format(new Date(dataRecebimento), "HH:mm") : "____:____"}h</p></div>
               </div>
             ) : (
-              <div className="text-center p-6 border-2 border-dashed border-rose-600 rounded-2xl bg-rose-50 flex flex-col items-center justify-center"><p className="font-black text-[10pt] uppercase text-rose-700 italic">RECUSA DE ASSINATURA REGISTRADA</p></div>
+              <div className="text-center p-6 border-2 border-dashed border-rose-600 rounded-xl bg-rose-50 flex flex-col items-center justify-center"><p className="font-black text-[10pt] uppercase text-rose-700 italic">RECUSA DE ASSINATURA REGISTRADA</p></div>
             )}
           </div>
         </div>
 
         {responsavelTecnicoNome && (
-          <div className="flex flex-col items-center mt-12 pt-8 border-t border-black/5">
-            <div className="min-h-[50pt] flex flex-col items-center justify-end">
+          <div className="flex flex-col items-center mt-5 pt-4 border-t border-black/5">
+            <div className="min-h-[42pt] flex flex-col items-center justify-end">
               {signatureResponsavelTecnico && <img src={signatureResponsavelTecnico} className="h-10 object-contain mb-0" alt="S" />}
               {!isFinalized && !isGeneratingPdf && <button type="button" onClick={() => onRequestSignature({ type: 'responsavelTecnico' })} className="no-print text-primary text-[6pt] font-black tracking-widest uppercase underline">[Assinar Responsável Técnico]</button>}
             </div>
@@ -875,6 +925,7 @@ export function DocumentoOficialBody({
             </div>
           </div>
         )}
+
       </div>
     </div>,
   ];
@@ -920,7 +971,14 @@ export function DocumentoOficialBody({
               que às vezes não renderiza nada (ex.: "+ Responsável Técnico"
               quando finalizado sem técnico) deslocaria os índices de todos
               os blocos seguintes. */}
-          {React.isValidElement(block) ? React.cloneElement(block as React.ReactElement<any>, { 'data-section-index': i }) : block}
+          {React.isValidElement(block) ? React.cloneElement(block as React.ReactElement<any>, {
+            'data-section-index': i,
+            // pdf-compacto (globals.css): no PDF, célula/linha/campo sem
+            // conteúdo some em vez de deixar espaço em branco preenchível.
+            // Vai no próprio bloco (não no <form>) para valer também nas
+            // cópias que a paginação mede e corta fora do documento.
+            className: cn((block as React.ReactElement<any>).props.className, isGeneratingPdf && 'pdf-compacto'),
+          }) : block}
         </React.Fragment>
       ))}
 
@@ -928,18 +986,17 @@ export function DocumentoOficialBody({
         </tbody>
         {
           // <tfoot> repete no rodapé de cada página impressa, mesmo truque já
-          // usado no <thead> pro cabeçalho. O texto de rodapé em si é opcional
-          // (só aparece se o gestor configurar em Identidade Municipal), mas a
-          // nota da base legal da assinatura eletrônica simples é fixa — por
-          // isso o <tfoot> deixou de depender de config.footerRichText.
-          <tfoot>
+          // usado no <thead> pro cabeçalho. Só existe com texto de rodapé
+          // configurado (Identidade Municipal): a nota da assinatura
+          // eletrônica, que o mantinha sempre presente, passou para o bloco
+          // de assinaturas. Sem rodapé, o PDF desenha só a numeração.
+          config.footerRichText && <tfoot>
             <tr><td style={{ padding: 0, border: 'none' }}>
               <footer
                 className="pt-1.5 mt-2 border-t border-black/20 text-center text-black"
                 style={{ fontFamily: "'Times New Roman', Times, serif" }}
               >
-                {config.footerRichText && <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
-                <p className="text-[6.5pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
+                {config.footerRichText && <div className="rodape-municipal" dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
               </footer>
             </td></tr>
           </tfoot>

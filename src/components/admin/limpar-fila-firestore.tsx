@@ -76,7 +76,7 @@ export function LimparFilaFirestore() {
         <CardTitle className="font-serif text-lg text-[#262420] flex items-center gap-2">
           <Database className="h-4 w-4 text-primary" /> Fila de gravações
         </CardTitle>
-        <CardDescription className="text-[#A39D8C] font-bold uppercase text-[9px] tracking-widest">
+        <CardDescription className="text-[#A39D8C] font-bold text-[11px]">
           Só usar quando o sistema parar de salvar
         </CardDescription>
       </CardHeader>
@@ -99,7 +99,7 @@ export function LimparFilaFirestore() {
             variant="outline"
             onClick={() => setConfirmando(true)}
             disabled={limpando}
-            className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 h-11 px-6 border-amber-300 text-amber-800 hover:bg-amber-50"
+            className="rounded-xl font-semibold text-sm gap-2 h-11 px-6 border-amber-300 text-amber-800 hover:bg-amber-50"
           >
             {limpando ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
             Esvaziar fila
@@ -108,9 +108,9 @@ export function LimparFilaFirestore() {
       </CardContent>
 
       <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
-        <AlertDialogContent className="rounded-[2rem]">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-black uppercase tracking-tighter text-xl italic">
+            <AlertDialogTitle className="font-semibold text-xl">
               Esvaziar a fila de gravações?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -129,13 +129,13 @@ export function LimparFilaFirestore() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl font-black uppercase text-[10px] tracking-widest">
+            <AlertDialogCancel className="rounded-xl font-semibold text-xs">
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); limpar(); }}
               disabled={limpando}
-              className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-amber-600 hover:bg-amber-700"
+              className="rounded-xl font-semibold text-xs bg-amber-600 hover:bg-amber-700"
             >
               {limpando ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Esvaziar'}
             </AlertDialogAction>

@@ -33,7 +33,7 @@ export function OfficialLetterhead({ className }: { className?: string }) {
         {hasLogo ? (
           <img src={displayLogoUrl} className="max-w-full max-h-full object-contain block" alt="Brasão" crossOrigin={isDataUrl ? undefined : "anonymous"} />
         ) : (
-          <Landmark className="w-2/3 h-2/3 text-zinc-300" strokeWidth={1} />
+          <Landmark className="w-2/3 h-2/3 text-stone-300" strokeWidth={1} />
         )}
       </div>
       <div className="text-center font-serif">
@@ -43,7 +43,7 @@ export function OfficialLetterhead({ className }: { className?: string }) {
           <>
             <p className="text-[10pt] font-black uppercase text-black">PREFEITURA MUNICIPAL DE {config.municipioNome || "MUNICÍPIO"}</p>
             <h2 className="text-[12pt] font-black uppercase leading-tight">{config.secretaria || "SECRETARIA MUNICIPAL DE SAÚDE"}</h2>
-            <h3 className="text-[10pt] font-bold uppercase text-zinc-700">{config.departamento || "VIGILÂNCIA SANITÁRIA"}</h3>
+            <h3 className="text-[10pt] font-bold uppercase text-stone-700">{config.departamento || "VIGILÂNCIA SANITÁRIA"}</h3>
           </>
         )}
       </div>

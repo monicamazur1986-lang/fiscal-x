@@ -92,14 +92,14 @@ export default function GestaoSuportePage() {
       {isRoot && needsMunicipioSelection ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 bg-white border-2 border-dashed border-[#E4DFD1] rounded-lg text-center">
           <Building2 className="h-10 w-10 text-[#D8D2C0]" />
-          <p className="text-sm font-black uppercase text-[#A39D8C]">Selecione um município para ver os chamados</p>
+          <p className="text-sm font-semibold text-[#A39D8C]">Selecione um município para ver os chamados</p>
         </div>
       ) : loading ? (
         <div className="py-16 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : chamados.length === 0 ? (
         <div className="py-20 flex flex-col items-center justify-center text-center opacity-70 bg-white rounded-lg border border-dashed border-[#E4DFD1]">
           <LifeBuoy className="h-8 w-8 text-[#D8D2C0] mb-3" />
-          <p className="text-[9px] font-black uppercase text-[#A39D8C] tracking-[0.2em]">Nenhum chamado registrado</p>
+          <p className="text-[11px] font-semibold text-[#A39D8C]">Nenhum chamado registrado</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -114,13 +114,13 @@ export default function GestaoSuportePage() {
                     </div>
                     <div>
                       <h3 className="font-serif text-sm text-[#262420]">{c.assunto}</h3>
-                      <p className="text-[9px] font-bold uppercase text-[#A39D8C] tracking-widest mt-0.5">
+                      <p className="text-[11px] font-bold text-[#A39D8C] mt-0.5">
                         {c.createdByName || c.createdByEmail} · {format(new Date(c.createdAt), "dd/MM/yyyy HH:mm")}{c.pagina ? ` · ${c.pagina}` : ''}
                       </p>
                     </div>
                   </div>
                   <Select value={c.status} onValueChange={(v) => atualizarStatus(c.id, v as Chamado['status'])}>
-                    <SelectTrigger className={cn("h-8 w-auto gap-2 rounded-full text-[9px] font-black uppercase px-3 border", STATUS_CONFIG[c.status].color)}>
+                    <SelectTrigger className={cn("h-8 w-auto gap-2 rounded-full text-[11px] font-semibold px-3 border", STATUS_CONFIG[c.status].color)}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -134,7 +134,7 @@ export default function GestaoSuportePage() {
 
                 {c.resposta && (
                   <div className="ml-12 bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
-                    <p className="text-[8px] font-black uppercase text-emerald-600 tracking-widest mb-1">Resposta{c.respondidoPor ? ` de ${c.respondidoPor}` : ''}</p>
+                    <p className="text-[11px] font-semibold text-emerald-600 mb-1">Resposta{c.respondidoPor ? ` de ${c.respondidoPor}` : ''}</p>
                     <p className="text-xs text-emerald-800">{c.resposta}</p>
                   </div>
                 )}

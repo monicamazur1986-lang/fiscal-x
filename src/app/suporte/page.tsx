@@ -20,7 +20,7 @@ const TIPO_CONFIG: Record<Chamado['tipo'], { label: string; icon: any; color: st
   erro: { label: "Erro / Falha no Sistema", icon: Bug, color: "text-rose-600 bg-rose-50" },
   duvida: { label: "Dúvida", icon: HelpCircle, color: "text-blue-600 bg-blue-50" },
   sugestao: { label: "Sugestão", icon: Lightbulb, color: "text-amber-600 bg-amber-50" },
-  outro: { label: "Outro Assunto", icon: MessageSquare, color: "text-zinc-600 bg-zinc-100" },
+  outro: { label: "Outro Assunto", icon: MessageSquare, color: "text-stone-600 bg-stone-100" },
 };
 
 const STATUS_CONFIG: Record<Chamado['status'], { label: string; color: string }> = {
@@ -64,24 +64,24 @@ export default function SuportePage() {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-primary rounded-xl text-white shadow-lg"><LifeBuoy className="h-5 w-5" /></div>
-            <h1 className="text-xl sm:text-2xl font-black italic tracking-tighter text-slate-900 uppercase">Suporte Técnico</h1>
+            <h1 className="text-xl sm:text-2xl font-semibold text-stone-900">Suporte Técnico</h1>
           </div>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <Button onClick={() => setIsDialogOpen(true)} className="h-11 px-5 rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest bg-primary text-white shadow-lg">
+          <Button onClick={() => setIsDialogOpen(true)} className="h-11 px-5 rounded-xl gap-2 font-semibold text-sm bg-primary text-white shadow-lg">
             <Plus className="h-4 w-4" /> Abrir Chamado
           </Button>
-          <DialogContent className="rounded-[2.5rem] sm:max-w-lg">
+          <DialogContent className="rounded-xl sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Reportar Erro / Suporte</DialogTitle>
+              <DialogTitle className="text-xl font-semibold">Reportar Erro / Suporte</DialogTitle>
               <DialogDescription>Descreva o problema ou a dúvida. Sua solicitação já chega com sua conta e a página onde você estava.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-5 py-2">
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase text-slate-500 ml-1">Tipo</Label>
+                <Label className="text-xs font-semibold text-stone-500 ml-1">Tipo</Label>
                 <Select value={tipo} onValueChange={(v) => setTipo(v as Chamado['tipo'])}>
-                  <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none font-bold text-xs">
+                  <SelectTrigger className="h-12 rounded-xl bg-stone-50 border-none font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -92,15 +92,15 @@ export default function SuportePage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase text-slate-500 ml-1">Assunto</Label>
-                <Input value={assunto} onChange={(e) => setAssunto(e.target.value)} placeholder="Resuma em poucas palavras" className="h-12 rounded-xl bg-slate-50 border-none font-bold text-xs" required />
+                <Label className="text-xs font-semibold text-stone-500 ml-1">Assunto</Label>
+                <Input value={assunto} onChange={(e) => setAssunto(e.target.value)} placeholder="Resuma em poucas palavras" className="h-12 rounded-xl bg-stone-50 border-none font-bold text-xs" required />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase text-slate-500 ml-1">Descrição</Label>
-                <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descreva com detalhes o que aconteceu ou sua dúvida..." className="min-h-[140px] rounded-xl bg-slate-50 border-none font-medium text-xs resize-none" required />
+                <Label className="text-xs font-semibold text-stone-500 ml-1">Descrição</Label>
+                <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descreva com detalhes o que aconteceu ou sua dúvida..." className="min-h-[140px] rounded-xl bg-stone-50 border-none font-medium text-xs resize-none" required />
               </div>
               <DialogFooter>
-                <Button type="submit" disabled={isSaving} className="w-full h-12 rounded-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
+                <Button type="submit" disabled={isSaving} className="w-full h-12 rounded-xl bg-primary text-white font-semibold text-sm">
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar"}
                 </Button>
               </DialogFooter>
@@ -113,32 +113,32 @@ export default function SuportePage() {
         {loading ? (
           <div className="py-16 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : chamados.length === 0 ? (
-          <div className="py-20 flex flex-col items-center justify-center text-center opacity-40 bg-white rounded-[2rem] border border-dashed border-zinc-200">
-            <LifeBuoy className="h-8 w-8 text-zinc-300 mb-3" />
-            <p className="text-[9px] font-black uppercase text-zinc-400 tracking-[0.2em]">Nenhum chamado aberto ainda</p>
+          <div className="py-20 flex flex-col items-center justify-center text-center opacity-40 bg-white rounded-xl border border-dashed border-stone-200">
+            <LifeBuoy className="h-8 w-8 text-stone-300 mb-3" />
+            <p className="text-[11px] font-semibold text-stone-400">Nenhum chamado aberto ainda</p>
           </div>
         ) : (
           chamados.map((c) => {
             const tipoCfg = TIPO_CONFIG[c.tipo];
             const statusCfg = STATUS_CONFIG[c.status];
             return (
-              <div key={c.id} className="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm space-y-3">
+              <div key={c.id} className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center shrink-0", tipoCfg.color)}>
                       <tipoCfg.icon className="h-4 w-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">{c.assunto}</h3>
-                      <p className="text-[9px] font-bold uppercase text-zinc-400 tracking-widest mt-0.5">{tipoCfg.label} · {format(new Date(c.createdAt), "dd/MM/yyyy HH:mm")}</p>
+                      <h3 className="text-sm font-semibold text-stone-900">{c.assunto}</h3>
+                      <p className="text-[11px] font-bold text-stone-400 mt-0.5">{tipoCfg.label} · {format(new Date(c.createdAt), "dd/MM/yyyy HH:mm")}</p>
                     </div>
                   </div>
-                  <Badge className={cn("text-[8px] font-black uppercase px-2.5 border", statusCfg.color)}>{statusCfg.label}</Badge>
+                  <Badge className={cn("text-[11px] font-semibold px-2.5 border", statusCfg.color)}>{statusCfg.label}</Badge>
                 </div>
-                <p className="text-xs text-zinc-600 leading-relaxed pl-12">{c.descricao}</p>
+                <p className="text-xs text-stone-600 leading-relaxed pl-12">{c.descricao}</p>
                 {c.resposta && (
                   <div className="ml-12 bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
-                    <p className="text-[8px] font-black uppercase text-emerald-600 tracking-widest mb-1">Resposta{c.respondidoPor ? ` de ${c.respondidoPor}` : ''}</p>
+                    <p className="text-[11px] font-semibold text-emerald-600 mb-1">Resposta{c.respondidoPor ? ` de ${c.respondidoPor}` : ''}</p>
                     <p className="text-xs text-emerald-800">{c.resposta}</p>
                   </div>
                 )}

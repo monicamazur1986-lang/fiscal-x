@@ -31,10 +31,10 @@ export function BetaNoticeGate() {
   return (
     <div className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-[#020617] p-6 text-center overflow-y-auto">
       <div className="w-full max-w-lg space-y-8 py-10">
-        <div className="p-10 rounded-[3rem] bg-amber-500/10 border border-amber-500/20 text-white flex flex-col items-center gap-6">
+        <div className="p-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-white flex flex-col items-center gap-6">
           <FlaskConical className="h-16 w-16 text-amber-400" />
-          <h2 className="text-2xl font-black uppercase italic tracking-tighter">Versão de Testes</h2>
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed text-left">
+          <h2 className="text-2xl font-semibold">Versão de Testes</h2>
+          <div className="space-y-4 text-sm text-stone-300 leading-relaxed text-left">
             <p>
               Você está acessando uma <strong className="text-white">versão em fase de testes</strong> do Fiscal-X.
               O sistema pode apresentar instabilidades, dados de exemplo ou funcionalidades incompletas, e passar
@@ -48,7 +48,7 @@ export function BetaNoticeGate() {
                 conteúdo, no todo ou em parte — sem autorização prévia e por escrito.
               </span>
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-stone-400">
               Ao clicar em "Concordo", você declara estar ciente e de acordo com essas condições.
             </p>
           </div>
@@ -57,7 +57,7 @@ export function BetaNoticeGate() {
           <Button
             onClick={handleAccept}
             disabled={saving}
-            className="h-14 w-full rounded-2xl bg-amber-500 hover:bg-amber-600 text-[#020617] font-black uppercase text-sm tracking-widest gap-2"
+            className="h-14 w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-[#020617] font-semibold text-sm gap-2"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Concordo
@@ -65,7 +65,7 @@ export function BetaNoticeGate() {
           <Button
             onClick={logout}
             variant="outline"
-            className="h-12 w-full rounded-2xl border-white/10 text-slate-400 text-xs font-black uppercase tracking-widest"
+            className="h-12 w-full rounded-xl border-white/10 text-stone-400 text-sm font-semibold"
           >
             Não concordo — sair
           </Button>

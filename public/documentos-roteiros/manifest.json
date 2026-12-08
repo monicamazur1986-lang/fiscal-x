@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "documents": [
     {
       "id": "guia-clinica-estetica",
@@ -149,6 +149,16 @@
       "esfera": "federal",
       "descricao": "Roteiro de inspeção sanitária (Sim/Não/N.A.) para serviços que executam Exames de Análises Clínicas (EAC) — Tipo I, II e III, Serviço Itinerante e Central de Distribuição —, com 164 itens organizados por artigo da RDC Anvisa nº 978/2025, que revoga a RDC nº 786/2023.",
       "keywords": "eac exames de analises clinicas laboratorio clinico rdc 978/2025 rdc 786/2023 revogada servico itinerante central de distribuicao",
+      "linkOficial": ""
+    },
+    {
+      "id": "rdc-1002-2025-odontologia",
+      "titulo": "Roteiro de Inspeção Sanitária — Serviços Odontológicos (RDC Anvisa nº 1.002/2025)",
+      "path": "/documentos-roteiros/Roteiro_Inspecao_RDC_1002_2025.pdf",
+      "categoria": "Saúde",
+      "esfera": "federal",
+      "descricao": "Roteiro de inspeção sanitária (C/NC/NA) para serviços odontológicos e laboratórios de prótese dentária, com 286 itens em 25 seções, base legal por artigo da RDC Anvisa nº 1.002/2025 e orientações da Norma Comentada da ANVISA (1ª ed., 27/11/2026).",
+      "keywords": "odontologia consultorio odontologico clinica odontologica protese dentaria laboratorio de protese rdc 1002/2025 norma comentada esterilizacao processamento de dm",
       "linkOficial": ""
     }
   ]

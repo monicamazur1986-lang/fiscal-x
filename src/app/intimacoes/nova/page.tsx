@@ -4,8 +4,7 @@ import { IntimacaoForm } from "@/components/intimacao-form";
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Intimacao } from "@/lib/types";
-import { ScrollText, Gavel, Lock, Unlock, PackageX, Trash2, Ban, Scale, ChevronRight, Loader2, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { ScrollText, Gavel, Lock, Unlock, PackageX, Trash2, Ban, Scale, ChevronRight, Loader2 } from "lucide-react";
 import { darkenHex } from "@/lib/dashboard-menu-items";
 
 // Mesmas opções de "termoOptions" (documento-oficial-body.tsx), agora como um
@@ -91,20 +90,10 @@ function EscolherTipoAutuacao() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA] p-4 sm:p-8">
+    <div className="flex-1 bg-[#F5F2EA] p-4 sm:p-8">
       <div className="max-w-xl mx-auto w-full space-y-6 py-8">
-        {/* Volta pro menu de Autuações. Sem isto, a única saída era o "Início"
-            do cabeçalho global, que leva pra dashboard — perdendo o caminho
-            que a pessoa estava percorrendo. */}
-        <Link
-          href="/intimacoes"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" /> Voltar
-        </Link>
-
         <div className="space-y-1.5 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#9C7A3C]">Nova Autuação</p>
+          <p className="text-xs font-semibold text-[#9C7A3C]">Nova Autuação</p>
           <h1 className="font-serif text-2xl sm:text-3xl text-[#262420]">Qual documento você vai lavrar?</h1>
         </div>
 
@@ -124,7 +113,7 @@ function EscolherTipoAutuacao() {
                 ['--tom-texto' as any]: darkenHex(tipo.accent, 34),
                 ['--sombra-icone' as any]: `${tipo.accent}52`,
               }}
-              className="group w-full flex items-center gap-3.5 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)] px-4 py-3.5 text-left transition-all duration-200 hover:bg-[var(--tom-hover)] hover:shadow-[0_6px_18px_-10px_rgba(38,36,32,0.35)] active:scale-[0.99]"
+              className="group w-full flex items-center gap-3.5 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)] px-4 py-3.5 text-left transition-all duration-200 hover:bg-[var(--tom-hover)] hover:shadow-[0_6px_18px_-10px_rgba(38,36,32,0.35)]"
             >
               <div
                 style={{ backgroundColor: `${tipo.accent}1A`, boxShadow: `0 6px 16px -4px var(--sombra-icone)` }}
@@ -213,7 +202,7 @@ function PreFilledForm() {
 
 export default function NovaIntimacaoPage() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+    <Suspense fallback={<div className="flex flex-1 min-h-[60vh] items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
       <PreFilledForm />
     </Suspense>
   )

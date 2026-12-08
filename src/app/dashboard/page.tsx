@@ -6,6 +6,7 @@ import Link from "next/link"
 import {
   HelpCircle,
   Camera,
+  Palette,
 } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import { useInspecoes } from "@/hooks/use-inspecoes"
@@ -13,11 +14,15 @@ import { useIntimacoes } from "@/hooks/use-intimacoes"
 import { calculateDeadline } from "@/lib/prazo"
 import { usePendingAlerts } from "@/hooks/use-pending-alerts"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { AvisoBoasVindas } from "@/components/aviso-boas-vindas"
 import { AlertCard } from "@/components/alert-card"
 import { DashboardMenuGrid } from "@/components/dashboard-menu-grid"
 import { DASHBOARD_MENU_ITEMS } from "@/lib/dashboard-menu-items"
 import { ProfileEditDialog } from "@/components/profile-edit-dialog"
+import { PersonalizarInicioDialog } from "@/components/personalizar-inicio-dialog"
+import { FundoDashboardCamada } from "@/components/fundo-dashboard"
+import { useFundoDashboard } from "@/hooks/use-fundo-dashboard"
+import { fundoEscuro, fundoPersonalizado } from "@/lib/fundos-dashboard"
+import { cn } from "@/lib/utils"
 import { isSameDay, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
@@ -27,25 +32,28 @@ export default function Dashboard() {
   const { inspecoes } = useInspecoes()
   const { intimacoes } = useIntimacoes()
   const { pendingUsersCount, pendingUserNames, pendingChamadosCount } = usePendingAlerts()
-  const [greeting, setGreeting] = useState("Olá")
-  const [currentTime, setCurrentTime] = useState("")
+  const [agora, setAgora] = useState<Date | null>(null)
+  const [isPersonalizarOpen, setIsPersonalizarOpen] = useState(false)
+  const { fundo, salvar: salvarFundo } = useFundoDashboard()
+  const comFundo = fundoPersonalizado(fundo)
+  const escuro = fundoEscuro(fundo)
 
+  // Relógio que vira junto com o minuto do aparelho (não 60s depois de abrir).
   useEffect(() => {
-    const updateDashboardHeader = () => {
-      const now = new Date()
-      const hour = now.getHours()
-
-      if (hour >= 5 && hour < 12) setGreeting("Bom dia")
-      else if (hour >= 12 && hour < 18) setGreeting("Boa tarde")
-      else setGreeting("Boa noite")
-
-      setCurrentTime(now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
+    let timer: ReturnType<typeof setTimeout>
+    const tick = () => {
+      const d = new Date()
+      setAgora(d)
+      timer = setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50)
     }
-
-    updateDashboardHeader()
-    const timer = setInterval(updateDashboardHeader, 60000)
-    return () => clearInterval(timer)
+    tick()
+    return () => clearTimeout(timer)
   }, [])
+
+  const hora = agora ? format(agora, "HH:mm") : ""
+  const dataLonga = agora ? format(agora, "EEEE, d 'de' MMMM", { locale: ptBR }) : ""
+  const h = agora?.getHours() ?? 12
+  const greeting = h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite"
 
   const agendaHoje = useMemo(() => {
     return inspecoes
@@ -67,6 +75,14 @@ export default function Dashboard() {
   const temAlertas = agendaHoje.length > 0 || prazosVencendoHoje.length > 0 || pendingChamadosCount > 0 || pendingUsersCount > 0;
 
   const userName = profile?.displayName || "Fiscal";
+  const funcao = profile?.role === 'root' ? "Administração do sistema" : profile?.role === 'admin' ? "Gestão da Vigilância Sanitária" : "Fiscal sanitário";
+  const subtitulo = [funcao, profile?.municipioNome].filter(Boolean).join(" · ");
+
+  // Sobre fundo personalizado (cor escura, foto, animação) os blocos viram
+  // painéis translúcidos, para o texto continuar legível.
+  const painel = comFundo
+    ? "rounded-2xl border border-white/50 bg-white/80 p-3 shadow-flutuante backdrop-blur-md sm:p-4"
+    : "";
 
   const pendingNotificationTitle = pendingUserNames.length === 1
     ? `${pendingUserNames[0]} aguardando aprovação`
@@ -75,58 +91,66 @@ export default function Dashboard() {
       : "";
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#F5F2EA] p-4 sm:p-6 lg:p-8">
-      <div className="max-w-6xl mx-auto w-full space-y-8">
+    <div className="relative flex-1 flex flex-col px-1 py-2 sm:p-0">
+      <FundoDashboardCamada fundo={fundo} />
+      <div className="relative z-10 max-w-5xl mx-auto w-full space-y-5 sm:space-y-7">
 
-        <section className="relative overflow-hidden rounded-2xl bg-[#EEEBE3] border border-[#E4DFD1] p-5 sm:p-8 shadow-[0_1px_2px_rgba(38,36,32,0.04),0_12px_28px_-14px_rgba(38,36,32,0.18)]">
-          <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#9C7A3C]/10 blur-[80px] rounded-full pointer-events-none" />
-          <div className="relative z-10 flex items-center gap-4 sm:gap-6">
-            {/* Halo suave atrás do avatar (mesmo tom do sistema) em vez de
-                mexer no formato da foto em si — dá destaque sem inventar
-                moldura estranha. Tocar na foto abre "Meu Perfil" direto
-                pra trocar a imagem, sem precisar achar o menu no topo. */}
+        <section
+          className={cn(
+            "relative rounded-2xl border p-4 sm:p-6",
+            comFundo ? "border-white/50 bg-white/80 shadow-flutuante backdrop-blur-md" : "border-linha bg-white shadow-folha"
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => setIsPersonalizarOpen(true)}
+            aria-label="Personalizar início"
+            title="Personalizar início"
+            className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-pedra transition-colors hover:bg-linha-suave hover:text-petroleo"
+          >
+            <Palette className="h-4 w-4" />
+          </button>
+
+          <div className="flex items-center gap-4 sm:gap-6">
+            {/* Tocar na foto abre "Meu Perfil" direto para trocá-la. */}
             <button
               type="button"
               onClick={() => setIsProfileOpen(true)}
               aria-label="Alterar foto de perfil"
               title="Alterar foto de perfil"
-              className="relative shrink-0 group"
+              className="relative shrink-0 group rounded-full"
             >
-              <div className="absolute inset-0 rounded-full bg-[#0E4A44]/15 blur-lg scale-125" />
-              <Avatar className="relative h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-white shadow-lg transition-transform group-hover:scale-[1.03] group-active:scale-95">
+              <Avatar className="h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24 ring-2 ring-white shadow-[0_0_0_1px_var(--linha)]">
                 <AvatarImage src={profile?.photoURL} className="object-cover" />
-                <AvatarFallback className="bg-[#0E4A44] text-white font-black text-3xl sm:text-4xl uppercase">
+                <AvatarFallback className="bg-petroleo text-white font-serif font-semibold text-2xl sm:text-3xl uppercase">
                   {userName[0]}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-[#0E4A44] text-white flex items-center justify-center ring-2 ring-white shadow-md group-hover:bg-[#0B3A35] transition-colors">
-                <Camera className="h-4 w-4" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-full bg-white text-grafite flex items-center justify-center border border-linha group-hover:text-petroleo transition-colors">
+                <Camera className="h-3.5 w-3.5" />
               </span>
             </button>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm sm:text-base font-medium text-[#6B6659]">{greeting},</p>
-              <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                <h1 className="font-serif text-2xl sm:text-4xl font-bold text-[#262420] truncate">{userName}</h1>
-                {isGestor && (
-                  <span className="shrink-0 text-[10px] font-black uppercase tracking-wide text-white bg-[#9C7A3C] px-2.5 py-1 rounded-full">Gestor</span>
-                )}
-              </div>
-              {/* Data e hora juntas, numa linha discreta — antes ficavam
-                  destacadas num bloco à parte, competindo com o nome pela
-                  atenção. */}
-              <p className="mt-1.5 text-xs sm:text-sm font-semibold text-[#9C7A3C] tabular-nums">
-                {currentTime} · <span className="capitalize">{format(new Date(), "dd 'de' MMMM", { locale: ptBR })}</span>
+
+            <div className="min-w-0 flex-1 pr-8 sm:pr-0">
+              <p className="text-sm text-grafite">{greeting},</p>
+              <h1 className="font-serif text-[1.35rem] sm:text-[1.75rem] lg:text-[2.1rem] font-semibold text-tinta truncate leading-tight">{userName}</h1>
+              {subtitulo && <p className="mt-0.5 truncate text-xs sm:text-[13px] text-pedra">{subtitulo}</p>}
+              {/* No celular, hora e data cabem numa linha sob o nome. */}
+              <p className="mt-1.5 text-xs text-grafite tabular-nums sm:hidden">
+                <span className="font-semibold text-tinta">{hora}</span> · <span className="capitalize">{dataLonga}</span>
               </p>
+            </div>
+
+            {/* No tablet e no computador, um relógio de verdade. */}
+            <div className="hidden shrink-0 border-l border-linha pl-6 pr-8 text-right sm:block">
+              <p className="font-serif text-[2.6rem] lg:text-[3.2rem] font-semibold leading-none tracking-tight text-tinta tabular-nums">{hora}</p>
+              <p className="mt-2 text-[13px] capitalize text-grafite">{dataLonga}</p>
             </div>
           </div>
         </section>
 
-        {/* Orientação do período de teste — antes dos avisos operacionais,
-            porque fala de como usar o sistema, não do que fazer hoje. */}
-        <AvisoBoasVindas uid={profile?.uid} />
-
-        <section className="space-y-2">
-          <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-[#9C7A3C]">Avisos</h2>
+        <section className={cn("space-y-2", painel)}>
+          <h2 className="px-1 text-[13px] font-medium text-grafite">Avisos</h2>
           {agendaHoje.length > 0 && (
             <AlertCard
               emoji="⏰"
@@ -175,12 +199,17 @@ export default function Dashboard() {
           )}
         </section>
 
-        <DashboardMenuGrid items={DASHBOARD_MENU_ITEMS} />
+        <div className={painel}>
+          <DashboardMenuGrid items={DASHBOARD_MENU_ITEMS} />
+        </div>
 
-        <div className="flex justify-center pb-10">
+        <div className="flex justify-center pb-6">
           <Link
             href="/ajuda"
-            className="flex items-center gap-1.5 text-xs font-medium text-[#A39D8C] hover:text-[#0E4A44] transition-colors"
+            className={cn(
+              "flex items-center gap-1.5 text-xs font-medium transition-colors",
+              escuro ? "text-white/80 hover:text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.4)]" : "text-pedra hover:text-petroleo"
+            )}
           >
             <HelpCircle className="h-3.5 w-3.5" /> Central de Ajuda
           </Link>
@@ -188,6 +217,12 @@ export default function Dashboard() {
       </div>
 
       <ProfileEditDialog isOpen={isProfileOpen} onOpenChange={setIsProfileOpen} />
+      <PersonalizarInicioDialog
+        aberto={isPersonalizarOpen}
+        onAbertoChange={setIsPersonalizarOpen}
+        fundo={fundo}
+        onEscolher={salvarFundo}
+      />
     </div>
   )
 }

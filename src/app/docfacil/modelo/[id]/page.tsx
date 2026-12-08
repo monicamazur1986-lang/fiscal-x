@@ -71,7 +71,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
     try {
       await salvarModelo({ tipo, descricao: descricao.trim(), tags, conteudo: conteudoParaSalvar }, isNovo ? undefined : id);
       toast({ title: "Modelo salvo" });
-      router.push("/docfacil");
+      router.replace("/docfacil");
     } catch (e) {
       toast({ variant: "destructive", title: "Erro ao salvar modelo" });
     } finally {
@@ -121,7 +121,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
   if (!isNovo && !loaded) {
     return (
       <div className="max-w-4xl mx-auto w-full p-8 flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="h-6 w-6 animate-spin text-zinc-300" />
+        <Loader2 className="h-6 w-6 animate-spin text-stone-300" />
       </div>
     );
   }
@@ -134,7 +134,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
   const isReadOnly = !isNovo && modeloAtual?.municipioId === DOCFACIL_MODELO_GLOBAL && profile?.role !== 'root';
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex-1 bg-white">
       <DocfacilTopbar
         backHref="/docfacil"
         title={isNovo ? "Novo Modelo" : "Editar Modelo"}
@@ -157,7 +157,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
         )}
         {/* Faixa de propriedades — compacta, tudo numa linha só, pra não competir com a folha do editor abaixo */}
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
-          <span className="text-xs text-zinc-400 tabular-nums shrink-0">
+          <span className="text-xs text-stone-400 tabular-nums shrink-0">
             {isNovo ? "Código: atribuído ao salvar" : `Nº ${String(codigoAtual ?? "").padStart(3, "0")}`}
           </span>
 
@@ -182,11 +182,11 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
 
           <div className="flex flex-wrap items-center gap-1.5">
             {tags.map((tag) => (
-              <span key={tag} className="flex items-center gap-1 bg-zinc-100 rounded px-2 py-1 text-xs text-zinc-600">
+              <span key={tag} className="flex items-center gap-1 bg-stone-100 rounded px-2 py-1 text-xs text-stone-600">
                 #{tag}
                 {!isReadOnly && (
                   <button type="button" onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}>
-                    <X className="h-3 w-3 text-zinc-400 hover:text-rose-500" />
+                    <X className="h-3 w-3 text-stone-400 hover:text-rose-500" />
                   </button>
                 )}
               </span>
@@ -198,7 +198,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(); } }}
                 onBlur={addTag}
                 placeholder="+ tag"
-                className="w-20 bg-transparent outline-none text-xs text-zinc-600 placeholder:text-zinc-400"
+                className="w-20 bg-transparent outline-none text-xs text-stone-600 placeholder:text-stone-400"
               />
             )}
           </div>
@@ -208,22 +208,22 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
       </div>
 
       <Dialog open={isConfirmSalvarOpen} onOpenChange={setIsConfirmSalvarOpen}>
-        <DialogContent className="rounded-[2.5rem] sm:max-w-md border-none shadow-2xl bg-white overflow-hidden p-0">
-          <DialogHeader className="p-8 bg-zinc-900 text-white border-b border-white/5">
+        <DialogContent className="rounded-xl sm:max-w-md border-none shadow-flutuante bg-white overflow-hidden p-0">
+          <DialogHeader className="p-8 bg-stone-900 text-white border-b border-white/5">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-violet-500/20 text-violet-400"><Sparkles className="h-6 w-6" /></div>
+              <div className="p-2.5 rounded-xl bg-violet-500/20 text-violet-400"><Sparkles className="h-6 w-6" /></div>
               <div>
-                <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">Revisar com IA?</DialogTitle>
-                <DialogDescription className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest mt-1">Última chance antes de salvar o modelo</DialogDescription>
+                <DialogTitle className="text-xl font-semibold">Revisar com IA?</DialogTitle>
+                <DialogDescription className="text-stone-400 text-xs font-bold mt-1">Última chance antes de salvar o modelo</DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="p-8">
-            <p className="text-[11px] font-bold text-slate-500 text-center leading-relaxed">Quer que a IA revise a gramática e o tom do texto antes de salvar o modelo?</p>
+            <p className="text-[11px] font-bold text-stone-500 text-center leading-relaxed">Quer que a IA revise a gramática e o tom do texto antes de salvar o modelo?</p>
           </div>
-          <DialogFooter className="p-8 bg-zinc-50 border-t border-zinc-100 flex gap-3">
-            <Button variant="ghost" onClick={handleConfirmSalvarSemRevisar} className="flex-1 h-12 rounded-xl font-black uppercase text-[10px] text-slate-500 hover:bg-slate-100">Salvar Sem Revisar</Button>
-            <Button onClick={handleConfirmSalvarComRevisao} disabled={isPolishing} className="flex-[2] h-12 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-black text-[10px] uppercase tracking-widest shadow-xl gap-2">
+          <DialogFooter className="p-8 bg-stone-50 border-t border-stone-100 flex gap-3">
+            <Button variant="ghost" onClick={handleConfirmSalvarSemRevisar} className="flex-1 h-12 rounded-xl font-semibold text-sm text-stone-500 hover:bg-stone-100">Salvar Sem Revisar</Button>
+            <Button onClick={handleConfirmSalvarComRevisao} disabled={isPolishing} className="flex-[2] h-12 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-flutuante gap-2">
               {isPolishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Revisar e Salvar
             </Button>
           </DialogFooter>

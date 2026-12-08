@@ -117,7 +117,7 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
           que temos. Concluir daí que o produto é irregular e lavrar auto por
           falta de registro seria autuar com base numa busca, não numa prova. */}
       {hasSearched && !isSearching && rows.length === 0 && (
-        <div className="rounded-2xl border border-[#E4DFD1] bg-white px-5 py-8 text-center">
+        <div className="rounded-xl border border-[#E4DFD1] bg-white px-5 py-8 text-center">
           <SearchX className="mx-auto h-8 w-8 text-[#A39D8C]" />
           <p className="mt-3 font-serif text-lg text-[#262420]">Nenhum registro encontrado</p>
           <p className="mt-1 text-sm text-[#6B6659]">
@@ -147,7 +147,7 @@ function DatasetPanel({ dataset }: { dataset: AnvisaDataset }) {
               <Info className="h-3.5 w-3.5" /> Mostrando os {MAX_RESULTS} primeiros resultados. Refine a busca para ver menos linhas.
             </div>
           )}
-          <div className="border border-[#E4DFD1] rounded-2xl overflow-hidden">
+          <div className="border border-[#E4DFD1] rounded-xl overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -183,29 +183,29 @@ export default function ConsultaAnvisaPage() {
 
   return (
     <div className="max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6 pb-40">
-      <header className="flex flex-wrap items-center gap-4 bg-white p-4 md:p-6 rounded-[2rem] border border-[#E4DFD1] shadow-sm">
+      <header className="flex flex-wrap items-center gap-4 bg-white p-4 md:p-6 rounded-xl border border-[#E4DFD1] shadow-sm">
         <div className="h-14 w-14 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#2F66681A' }}>
           <span className="text-[28px] leading-none" role="img" aria-hidden="true">🏛️</span>
         </div>
         <div>
           <h1 className="font-serif text-xl md:text-2xl font-bold text-[#262420] leading-tight">Consulta ANVISA</h1>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#A39D8C] mt-0.5">Empresas (AFE) e produtos regularizados</p>
+          <p className="text-xs font-bold text-[#A39D8C] mt-0.5">Empresas (AFE) e produtos regularizados</p>
         </div>
       </header>
 
-      <div className="flex items-start gap-3 p-4 rounded-2xl bg-blue-50 border border-blue-100 text-blue-700">
+      <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-50 border border-blue-100 text-blue-700">
         <Info className="h-4 w-4 shrink-0 mt-0.5" />
         <p className="text-xs leading-relaxed">
           Os dados vêm dos arquivos públicos da ANVISA (<span className="font-mono">dados.anvisa.gov.br</span>), sincronizados periodicamente para um índice próprio — a busca aqui é instantânea, sem precisar baixar nem carregar arquivo nenhum.
         </p>
       </div>
 
-      <div className="bg-white p-4 md:p-6 rounded-[2.5rem] border border-[#E4DFD1] shadow-sm">
+      <div className="bg-white p-4 md:p-6 rounded-xl border border-[#E4DFD1] shadow-sm">
         <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="rounded-[1.5rem] border border-[#E4DFD1] bg-[#FAF8F3] p-2">
+          <aside className="rounded-xl border border-[#E4DFD1] bg-[#FAF8F3] p-2">
             <div className="mb-2 flex items-center justify-between gap-2 px-2 pt-1">
-              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#A39D8C]">Objeto da pesquisa</p>
-              <span className="rounded-full bg-[#E4EEEC] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#0E4A44]">
+              <p className="text-xs font-semibold text-[#A39D8C]">Objeto da pesquisa</p>
+              <span className="rounded-full bg-[#E4EEEC] px-2 py-1 text-[11px] font-bold text-[#0E4A44]">
                 {activeDataset.label}
               </span>
             </div>
@@ -220,7 +220,7 @@ export default function ConsultaAnvisaPage() {
                     type="button"
                     onClick={() => setActiveTab(ds.key)}
                     className={cn(
-                      "w-full flex items-start gap-3 rounded-2xl border px-3 py-3 text-left transition-all",
+                      "w-full flex items-start gap-3 rounded-xl border px-3 py-3 text-left transition-all",
                       selected
                         ? "border-[#0E4A44]/40 bg-white shadow-sm"
                         : "border-transparent bg-transparent hover:border-[#E4DFD1] hover:bg-white/60"
@@ -230,7 +230,7 @@ export default function ConsultaAnvisaPage() {
                       <span className="text-[18px] leading-none" role="img" aria-hidden="true">{DATASET_EMOJI[ds.key] || "📄"}</span>
                     </span>
                     <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-black uppercase tracking-[0.1em] text-[#262420]">
+                      <span className="text-[11px] font-semibold text-[#262420]">
                         {ds.label}
                       </span>
                       <p className="mt-1 text-[10px] leading-relaxed text-[#6B6659]">
@@ -243,7 +243,7 @@ export default function ConsultaAnvisaPage() {
             </div>
           </aside>
 
-          <div className="min-w-0 rounded-[1.5rem] border border-[#E4DFD1] bg-[#FAF8F3]/60 p-3 md:p-5">
+          <div className="min-w-0 rounded-xl border border-[#E4DFD1] bg-[#FAF8F3]/60 p-3 md:p-5">
             <DatasetPanel dataset={activeDataset} />
           </div>
         </div>

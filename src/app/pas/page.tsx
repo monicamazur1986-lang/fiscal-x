@@ -231,7 +231,7 @@ function PasPageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       {/* O diálogo de confirmação do termo vinculado (e o próprio picker)
           fecham na hora do clique — mas o trabalho de verdade (gerar o PDF
           do Auto/Termo e subir pro Storage) continua rodando por vários
@@ -241,7 +241,7 @@ function PasPageInner() {
           diálogo estava aberto quando o clique aconteceu. */}
       {isCreating && (
         <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center">
-          <div className="bg-white rounded-2xl px-6 py-5 flex items-center gap-3 shadow-xl max-w-sm">
+          <div className="bg-white rounded-xl px-6 py-5 flex items-center gap-3 shadow-flutuante max-w-sm">
             <Loader2 className="h-5 w-5 animate-spin text-[#0E4A44] shrink-0" />
             <p className="text-sm text-[#262420]">Criando o processo e anexando os documentos de origem — isso pode levar alguns segundos.</p>
           </div>
@@ -424,14 +424,14 @@ function PasPageInner() {
             <AlertDialogCancel
               disabled={isCreating}
               onClick={() => aiParaConfirmarTermo && criarPasEAnexarOrigem(aiParaConfirmarTermo.ai, null)}
-              className="rounded-xl font-black uppercase text-[10px] tracking-widest"
+              className="rounded-xl font-semibold text-xs"
             >
               Só o Auto de Infração
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={isCreating}
               onClick={() => aiParaConfirmarTermo && criarPasEAnexarOrigem(aiParaConfirmarTermo.ai, aiParaConfirmarTermo.termoVinculado)}
-              className="rounded-xl font-black uppercase text-[10px] tracking-widest bg-[#0E4A44] hover:bg-[#0B3A35]"
+              className="rounded-xl font-semibold text-xs bg-[#0E4A44] hover:bg-[#0B3A35]"
             >
               {isCreating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Anexar também
             </AlertDialogAction>
@@ -444,7 +444,7 @@ function PasPageInner() {
 
 export default function PasPage() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+    <Suspense fallback={<div className="flex flex-1 min-h-[60vh] items-center justify-center bg-[#F5F2EA]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
       <PasPageInner />
     </Suspense>
   )

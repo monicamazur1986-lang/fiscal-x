@@ -295,7 +295,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
   // abas, porque nomeia as duas — aqui embaixo ele parecia título só desta.
   return (
     <div className="space-y-5 font-sans pb-40 pt-5">
-      <Card className="border border-[#F1EEE4] bg-white shadow-sm rounded-[2rem] overflow-hidden">
+      <Card className="border border-[#F1EEE4] bg-white shadow-sm rounded-xl overflow-hidden">
         <CardContent className="p-5 sm:p-8 space-y-6">
 
           {/* Tipo de documento + base legal PRIMEIRO: escolher o contexto antes
@@ -350,7 +350,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                   className="w-[var(--radix-popover-trigger-width)] p-2 rounded-xl border-[#E4DFD1] shadow-[0_20px_50px_rgba(0,0,0,0.18)] max-h-[55vh] overflow-y-auto custom-scrollbar overscroll-contain"
                 >
                   <div className="space-y-2">
-                    <div className="px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#6B6659]">Geral</div>
+                    <div className="px-2 text-[11px] font-semibold text-[#6B6659]">Geral</div>
                     {lawOptions.map((opt) => {
                       const selected = lawPreferences.includes(opt.id as LawPreference);
                       const optEmoji = lawOptionEmoji[opt.id] || "⚖️";
@@ -377,7 +377,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
 
                     <div className="my-1 h-px bg-[#E4DFD1]" />
 
-                    <div className="px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#6B6659]">Legislação opcional (biblioteca)</div>
+                    <div className="px-2 text-[11px] font-semibold text-[#6B6659]">Legislação opcional (biblioteca)</div>
                     <div className="space-y-2 pr-1">
                       {individualLawOptions.map((opt) => {
                         const selected = lawPreferences.includes(opt.id);
@@ -409,7 +409,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                       type="button"
                       size="sm"
                       onClick={() => setIsLegalMenuOpen(false)}
-                      className="w-full h-9 rounded-lg text-xs font-semibold"
+                      className="w-full h-9 rounded-lg text-sm font-semibold"
                     >
                       Selecionar
                     </Button>
@@ -441,7 +441,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
               type="button"
               onClick={toggleRecording}
               className={cn(
-                "w-full h-14 gap-2.5 rounded-2xl text-sm font-bold transition-all border-2",
+                "w-full h-14 gap-2.5 rounded-xl text-sm font-bold transition-all border-2",
                 isRecording
                   ? "bg-rose-500 border-rose-500 text-white shadow-[0_6px_16px_rgba(225,29,72,0.35)]"
                   : "bg-[#E4EEEC] border-[#1F7A5C]/30 text-[#0E4A44] hover:bg-[#D9E9E4]"
@@ -461,7 +461,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                 setCaseDescription(e.target.value.toUpperCase());
                 if (error) setError(null);
               }}
-              className="bg-[#FAF8F3] border border-[#E4DFD1] focus:border-primary/40 focus:bg-white rounded-2xl min-h-[200px] p-5 text-base font-normal leading-relaxed transition-all resize-none focus-visible:ring-0"
+              className="bg-[#FAF8F3] border border-[#E4DFD1] focus:border-primary/40 focus:bg-white rounded-xl min-h-[200px] p-5 text-base font-normal leading-relaxed transition-all resize-none focus-visible:ring-0"
               disabled={isLoading}
             />
           </div>
@@ -474,7 +474,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
           )}
 
           {error && (
-             <Alert variant="destructive" className="bg-rose-50 border-rose-100 rounded-2xl p-5 animate-in slide-in-from-top-4 relative">
+             <Alert variant="destructive" className="bg-rose-50 border-rose-100 rounded-xl p-5 animate-in slide-in-from-top-4 relative">
               <div className="flex items-start gap-3">
                 <div className="p-2 bg-rose-600 rounded-xl text-white shrink-0">
                   <MessageSquareWarning className="h-5 w-5" />
@@ -495,7 +495,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                   <div className="h-px bg-[#F1EEE4] w-full" />
 
                   {isLoading ? (
-                      <div className="flex flex-col items-center justify-center py-16 gap-3 bg-[#FAF8F3]/50 rounded-2xl border border-dashed border-[#E4DFD1]">
+                      <div className="flex flex-col items-center justify-center py-16 gap-3 bg-[#FAF8F3]/50 rounded-xl border border-dashed border-[#E4DFD1]">
                           <Loader2 className="h-8 w-8 animate-spin text-primary/40" />
                           <p className="text-xs font-medium text-[#A39D8C] animate-pulse">Redigindo texto técnico...</p>
                       </div>
@@ -541,7 +541,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                           </div>
 
                           {fundamentacao && (
-                              <div className="bg-[#0E4A44] p-5 rounded-2xl text-white border-l-4 border-l-[#9C7A3C]">
+                              <div className="bg-[#0E4A44] p-5 rounded-xl text-white border-l-4 border-l-[#9C7A3C]">
                                   <div className="flex items-center justify-between mb-1.5">
                                       <p className="text-[10px] font-semibold uppercase tracking-wide text-white/60">Enquadramento detectado</p>
                                       <Badge className={cn("text-[9px] font-medium border-none", engine === 'local' ? "bg-emerald-500/20 text-emerald-400" : "bg-blue-500/20 text-blue-400")}>{engine === 'local' ? "Local" : "Nuvem"}</Badge>
@@ -553,7 +553,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                                               <BookOpen className="h-3.5 w-3.5" /> Conferir e ajustar base legal ({matchedArticles.length})
                                           </button>
                                       </PopoverTrigger>
-                                      <PopoverContent align="start" className="w-[min(28rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-[#E4DFD1] rounded-xl shadow-xl">
+                                      <PopoverContent align="start" className="w-[min(28rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-[#E4DFD1] rounded-xl shadow-flutuante">
                                           <div className="p-4 space-y-3">
                                               <p className="text-[10px] font-semibold uppercase tracking-wide text-[#A39D8C]">Base usada na fundamentação</p>
                                               {matchedArticles.length === 0 && (
@@ -608,7 +608,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                               </div>
                           )}
 
-                          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#E4DFD1] relative overflow-hidden">
+                          <div className="bg-white p-6 sm:p-8 rounded-xl border border-[#E4DFD1] relative overflow-hidden">
                               <div className="flex items-center justify-between mb-6 border-b border-[#FAF8F3] pb-3">
                                   <span className="text-xs font-semibold text-[#262420]">Rascunho gerado</span>
                                   <div className="flex items-center gap-2">
@@ -650,7 +650,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                 onClick={handleGenerate}
                 disabled={isLoading || !caseDescription.trim() || !reportType || lawPreferences.length === 0 || coolDown > 0}
                 className={cn(
-                    "relative h-16 flex-col gap-1 rounded-2xl font-bold text-[11px] uppercase tracking-wide transition-all",
+                    "relative h-16 flex-col gap-1 rounded-xl font-bold text-[11px] uppercase tracking-wide transition-all",
                     coolDown > 0 ? "bg-[#E4DFD1] text-[#A39D8C] cursor-not-allowed" : "bg-primary hover:bg-primary/90 text-white shadow-md"
                 )}
              >
@@ -663,7 +663,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
                 type="button"
                 onClick={handleClearDraft}
                 disabled={!draft}
-                className="h-16 flex-col gap-1 rounded-2xl bg-[#E4DFD1] hover:bg-[#D8D0BC] text-[#262420] font-bold text-[11px] uppercase tracking-wide"
+                className="h-16 flex-col gap-1 rounded-xl bg-[#E4DFD1] hover:bg-[#D8D0BC] text-[#262420] font-bold text-[11px] uppercase tracking-wide"
             >
                 <RotateCcw className="h-5 w-5" />
                 Refazer
@@ -672,7 +672,7 @@ export function GerarRascunho({ caseDescription, setCaseDescription }: GerarRasc
             <Button
                 type="button"
                 onClick={handleResetAll}
-                className="h-16 flex-col gap-1 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] uppercase tracking-wide"
+                className="h-16 flex-col gap-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] uppercase tracking-wide"
             >
                 <Trash2 className="h-5 w-5" />
                 Deletar

@@ -125,6 +125,16 @@ export type Inspecao = {
   updatedByName?: string;
   alertaMinutosAntes?: number;
   alertaEnviadoEm?: string;
+  /** "programacao": inspeção planejada na lista compartilhada da Agenda
+   *  (ver components/agenda/programacao-inspecoes.tsx). Ausente nos demais. */
+  tipoAgenda?: 'programacao';
+  /** Ramo do estabelecimento (ex.: "Alimentos") — só na programação. */
+  atividade?: string;
+  /** Motivo da visita (rotina, denúncia, licença, retorno) — só na programação. */
+  motivo?: string;
+  /** Quem marcou como feita, e quando. */
+  concluidoPorNome?: string;
+  concluidoEm?: string;
   /** Link de volta pro processo/documento que gerou este lembrete de prazo
    * (ex.: `/pas/<id>`, `/intimacoes/<id>`) — ausente num compromisso manual
    * da Agenda ou num registro de vistoria de verdade. Ver criarLembretePrazo
@@ -150,6 +160,12 @@ export type Inspecao = {
     /** SIM/NÃO/ND nos roteiros comuns; '0'..'5' nos roteiros ROI da ANVISA, que são avaliados por nota (ver src/lib/roteiro-roi-radiologia.ts). */
     answers: Record<string, 'SIM' | 'NAO' | 'ND' | '0' | '1' | '2' | '3' | '4' | '5'>;
     observations: Record<string, string>;
+    /** Itens cuja orientação (Norma Comentada) o fiscal escolheu levar ao relatório. */
+    orientacaoNoRelatorio?: Record<string, boolean>;
+    /** Tipos de serviço/atividades marcados no início da vistoria (roteiros com perfisServico, ex.: RDC 1.002/2025) — filtram os itens aplicáveis. */
+    perfilServico?: string[];
+    /** Itens que o fiscal marcou para "responder depois" — alimentam a lista de pendentes. */
+    marcadosParaDepois?: string[];
     itemPhotos: Record<string, any[]>;
     /** Não conformidades incluídas manualmente pelo fiscal, fora do roteiro oficial. */
     customItems?: { id: string; text: string; crit: 'I' | 'N' | 'R' }[];

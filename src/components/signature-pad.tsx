@@ -182,20 +182,20 @@ export function SignaturePad({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={cn(
-        "p-0 overflow-hidden font-sans border-none shadow-2xl transition-all duration-300 rounded-[2.5rem] flex flex-col max-h-[98vh] w-[98vw] sm:w-[95vw]",
+        "p-0 overflow-hidden font-sans border-none shadow-flutuante transition-all duration-300 rounded-xl flex flex-col max-h-[98vh] w-[98vw] sm:w-[95vw]",
         isZoomedOut ? "sm:max-w-[550px]" : "sm:max-w-[900px]"
       )}>
-        <DialogHeader className="p-6 sm:p-8 bg-zinc-900 text-white shrink-0">
+        <DialogHeader className="p-6 sm:p-8 bg-stone-900 text-white shrink-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/20 rounded-xl">
                  <PenTool className="h-5 w-5 text-primary" />
               </div>
               <div>
-                 <DialogTitle className="text-xl font-black uppercase italic tracking-tighter">
+                 <DialogTitle className="text-xl font-semibold">
                    {title}
                  </DialogTitle>
-                 <DialogDescription className="text-zinc-400 text-[9px] font-bold uppercase tracking-widest mt-0.5">
+                 <DialogDescription className="text-stone-400 text-[11px] font-bold mt-0.5">
                    Escreva ou desenhe notas rápidas de campo.
                  </DialogDescription>
               </div>
@@ -206,22 +206,22 @@ export function SignaturePad({
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsZoomedOut(!isZoomedOut)}
-                className="hidden sm:flex h-9 px-4 text-[9px] font-black uppercase tracking-widest bg-white/5 hover:bg-white/10 text-white rounded-xl gap-2"
+                className="hidden sm:flex h-9 px-4 text-sm font-semibold bg-white/5 hover:bg-white/10 text-white rounded-xl gap-2"
                 >
                 {isZoomedOut ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
                 {isZoomedOut ? "Expandir" : "Reduzir"}
                 </Button>
-                <Button type="button" variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="h-9 w-9 rounded-xl text-zinc-500 hover:text-white">
+                <Button type="button" variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="h-9 w-9 rounded-xl text-stone-500 hover:text-white">
                    <X className="h-5 w-5" />
                 </Button>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="p-4 sm:p-8 space-y-4 flex-grow flex flex-col bg-zinc-50">
+        <div className="p-4 sm:p-8 space-y-4 flex-grow flex flex-col bg-stone-50">
           <div
             ref={containerRef}
-            className="border-2 border-dashed border-zinc-200 rounded-3xl bg-white relative overflow-hidden cursor-crosshair shadow-inner flex-grow min-h-[350px] sm:min-h-[400px]"
+            className="border-2 border-dashed border-stone-200 rounded-xl bg-white relative overflow-hidden cursor-crosshair shadow-inner flex-grow min-h-[350px] sm:min-h-[400px]"
           >
             <canvas
               ref={canvasRef}
@@ -230,23 +230,23 @@ export function SignaturePad({
             {!hasContent && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
                 <div className="flex flex-col items-center gap-3">
-                   <PenTool className="h-8 w-8 text-zinc-400" />
-                   <p className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.3em]">Espaço para Notas Manuais</p>
+                   <PenTool className="h-8 w-8 text-stone-400" />
+                   <p className="text-xs font-semibold text-stone-400">Espaço para Notas Manuais</p>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        <DialogFooter className="p-6 sm:p-8 bg-white border-t border-zinc-100 flex flex-col sm:flex-row gap-3">
-          <Button type="button" variant="outline" onClick={clear} className="flex-1 h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] border-zinc-200 text-zinc-400 hover:text-red-500 hover:bg-red-50 hover:border-red-200 transition-all">
+        <DialogFooter className="p-6 sm:p-8 bg-white border-t border-stone-100 flex flex-col sm:flex-row gap-3">
+          <Button type="button" variant="outline" onClick={clear} className="flex-1 h-14 rounded-xl font-semibold text-sm border-stone-200 text-stone-400 hover:text-red-500 hover:bg-red-50 hover:border-red-200 transition-all">
             <Eraser className="mr-2 h-4 w-4" /> Limpar Tudo
           </Button>
           <div className="flex flex-[2] gap-3">
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} className="flex-1 h-14 rounded-2xl font-black uppercase tracking-widest text-[10px]">
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} className="flex-1 h-14 rounded-xl font-semibold text-sm">
               Cancelar
             </Button>
-            <Button type="button" onClick={save} disabled={!hasContent} className="flex-[2] h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-[10px] shadow-lg shadow-emerald-600/20 active:scale-95 transition-all">
+            <Button type="button" onClick={save} disabled={!hasContent} className="flex-[2] h-14 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-lg transition-all">
               <Check className="mr-2 h-5 w-5" /> Salvar Nota
             </Button>
           </div>

@@ -103,7 +103,7 @@ export function RecalibrarNumeracao({
         <CardTitle className="font-serif text-lg text-[#262420] flex items-center gap-2">
           <Hash className="h-4 w-4 text-primary" /> Numeração das Autuações
         </CardTitle>
-        <CardDescription className="text-[#A39D8C] font-bold uppercase text-[9px] tracking-widest">
+        <CardDescription className="text-[#A39D8C] font-bold text-[11px]">
           {municipioNome || municipioId} · ano {ano}
         </CardDescription>
       </CardHeader>
@@ -123,7 +123,7 @@ export function RecalibrarNumeracao({
         ) : ultimoEmitido === null ? (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E4DFD1] bg-[#FAF8F3] px-4 py-3">
             <p className="text-sm text-[#6B6659]">Não foi possível ler o contador. Verifique a conexão.</p>
-            <Button type="button" variant="outline" onClick={carregar} className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shrink-0">
+            <Button type="button" variant="outline" onClick={carregar} className="rounded-xl font-semibold text-xs gap-2 shrink-0">
               <RotateCcw className="h-3.5 w-3.5" /> Tentar de novo
             </Button>
           </div>
@@ -131,13 +131,13 @@ export function RecalibrarNumeracao({
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-lg border border-[#E4DFD1] bg-[#FAF8F3] px-4 py-3">
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#A39D8C]">Próximo número hoje</p>
+                <p className="text-xs font-semibold text-[#A39D8C]">Próximo número hoje</p>
                 <p className="font-serif text-2xl text-[#262420] mt-1 tabular-nums">
                   {String(ultimoEmitido + 1).padStart(4, '0')}/{ano}
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="proximo-numero" className="text-[10px] font-black uppercase tracking-widest text-[#6B6659]">
+                <Label htmlFor="proximo-numero" className="text-xs font-semibold text-[#6B6659]">
                   Passar a numerar a partir de
                 </Label>
                 <Input
@@ -183,7 +183,7 @@ export function RecalibrarNumeracao({
                 type="button"
                 disabled={!mudou || salvando}
                 onClick={() => setConfirmarAberto(true)}
-                className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 h-11 px-6"
+                className="rounded-xl font-semibold text-sm gap-2 h-11 px-6"
               >
                 {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hash className="h-4 w-4" />}
                 Recalibrar
@@ -194,9 +194,9 @@ export function RecalibrarNumeracao({
       </CardContent>
 
       <AlertDialog open={confirmarAberto} onOpenChange={setConfirmarAberto}>
-        <AlertDialogContent className="rounded-[2rem]">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-black uppercase tracking-tighter text-xl italic">
+            <AlertDialogTitle className="font-semibold text-xl">
               Recalibrar a numeração?
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -208,11 +208,11 @@ export function RecalibrarNumeracao({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl font-black uppercase text-[10px] tracking-widest">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl font-semibold text-xs">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); recalibrar(); }}
               disabled={salvando}
-              className="rounded-xl font-black uppercase text-[10px] tracking-widest"
+              className="rounded-xl font-semibold text-xs"
             >
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Recalibrar'}
             </AlertDialogAction>

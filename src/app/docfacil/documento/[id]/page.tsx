@@ -47,13 +47,13 @@ export default function VisualizarDocumentoPage({ params }: { params: Promise<{ 
   if (loading || !documento) {
     return (
       <div className="max-w-4xl mx-auto w-full p-8 flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="h-6 w-6 animate-spin text-zinc-300" />
+        <Loader2 className="h-6 w-6 animate-spin text-stone-300" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex-1 bg-white">
       <DocfacilTopbar
         backHref="/docfacil"
         title={`${TIPO_LABEL[documento.tipo]} Nº ${documento.numero}`}
@@ -68,7 +68,7 @@ export default function VisualizarDocumentoPage({ params }: { params: Promise<{ 
           <FolhaEscalada ref={reportRef}>
             <div className="mb-1 pb-2 border-none">
               <OfficialLetterhead />
-              <p className="text-[14pt] font-black uppercase italic tracking-tighter mt-2 border-y border-zinc-200 py-1 text-center">{TIPO_LABEL[documento.tipo]} <span className="whitespace-nowrap">Nº {documento.numero}</span></p>
+              <p className="text-[14pt] font-black uppercase italic tracking-tighter mt-2 border-y border-stone-200 py-1 text-center">{TIPO_LABEL[documento.tipo]} <span className="whitespace-nowrap">Nº {documento.numero}</span></p>
             </div>
 
             <div className="mb-6 mt-6 space-y-1">

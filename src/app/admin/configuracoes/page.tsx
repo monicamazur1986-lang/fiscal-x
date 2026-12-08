@@ -142,7 +142,7 @@ export default function IdentidadeMunicipalPage() {
 
   if (!mounted || authLoading || configLoading || !profile) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex flex-1 min-h-[60vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
@@ -227,7 +227,7 @@ export default function IdentidadeMunicipalPage() {
         defaultPrazoRichText: prazoHtml,
       })
       toast({ title: "Padrões Salvos", description: "Configurações municipais aplicadas com sucesso." })
-      router.push("/dashboard")
+      router.replace("/dashboard")
     } catch (e: any) {
       toast({ variant: "destructive", title: "Erro ao salvar", description: e?.message })
     } finally { setSaving(false) }
@@ -285,7 +285,7 @@ export default function IdentidadeMunicipalPage() {
               </select>
             </div>
           ) : (
-            <p className="text-[10px] text-[#A39D8C] font-bold uppercase tracking-[0.2em] ml-1">
+            <p className="text-xs text-[#A39D8C] font-bold ml-1">
               Município: {profile?.municipioNome?.toUpperCase() || "SISTEMA"}
             </p>
           )}
@@ -295,10 +295,10 @@ export default function IdentidadeMunicipalPage() {
       {isRoot && needsMunicipioSelection ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 bg-white border-2 border-dashed border-[#E4DFD1] rounded-lg text-center">
           <Building2 className="h-10 w-10 text-[#D8D2C0]" />
-          <p className="text-sm font-black uppercase text-[#A39D8C]">Selecione um município para editar a identidade</p>
+          <p className="text-sm font-semibold text-[#A39D8C]">Selecione um município para editar a identidade</p>
         </div>
       ) : (
-      <Accordion type="single" collapsible className="w-full bg-white border border-[#E4DFD1] rounded-2xl shadow-sm px-4 sm:px-6">
+      <Accordion type="single" collapsible className="w-full bg-white border border-[#E4DFD1] rounded-xl shadow-sm px-4 sm:px-6">
         <AccordionItem value="brasao" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
             <SecaoTrigger emoji="🛡️" cor="#0E4A44" titulo="Brasão Oficial" descricao="Utilizado apenas em cabeçalhos A4" />
@@ -307,18 +307,18 @@ export default function IdentidadeMunicipalPage() {
             <Card className="lg:col-span-7 bg-white border-2 border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
                 <CardContent className="p-8 space-y-6">
                     <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#E4DFD1] rounded-lg bg-[#FAF8F3] gap-6">
-                        <div className="relative w-full max-w-[160px] aspect-square group shadow-inner bg-white rounded-[2rem] p-4 flex items-center justify-center">
+                        <div className="relative w-full max-w-[160px] aspect-square group shadow-inner bg-white rounded-xl p-4 flex items-center justify-center">
                             {config.logoUrl ? (
                               <img src={config.logoUrl} alt="Brasão" className="max-w-full max-h-full object-contain" />
                             ) : (
                               <Landmark className="w-2/3 h-2/3 text-[#D8D2C0]" strokeWidth={1} />
                             )}
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-active:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center rounded-[2rem]">
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-active:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
                                 <Button onClick={handleDeleteLogo} variant="destructive" size="icon" className="h-10 w-10 rounded-full"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                         </div>
                         <Label htmlFor="logo-upload" className="cursor-pointer w-full">
-                            <div className="flex items-center justify-center gap-3 bg-white text-primary h-12 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-[#FAF8F3] transition-all border border-[#E4DFD1] shadow-sm">
+                            <div className="flex items-center justify-center gap-3 bg-white text-primary h-12 rounded-xl font-semibold text-sm hover:bg-[#FAF8F3] transition-all border border-[#E4DFD1] shadow-sm">
                                 {uploadingLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                                 Carregar Brasão
                             </div>
@@ -328,8 +328,8 @@ export default function IdentidadeMunicipalPage() {
                 </CardContent>
             </Card>
 
-            <div className="lg:col-span-5 p-8 rounded-lg bg-[#262420] text-white space-y-4 shadow-2xl h-fit">
-                <div className="p-3 bg-white/10 rounded-2xl w-fit"><ShieldCheck className="h-6 w-6 text-[#9FD8CF]" /></div>
+            <div className="lg:col-span-5 p-8 rounded-lg bg-[#262420] text-white space-y-4 shadow-flutuante h-fit">
+                <div className="p-3 bg-white/10 rounded-xl w-fit"><ShieldCheck className="h-6 w-6 text-[#9FD8CF]" /></div>
                 <h3 className="font-serif text-lg">Segurança Visual</h3>
                 <p className="text-[10px] font-medium text-white/60 leading-relaxed text-justify">
                     As imagens aqui configuradas pertencem exclusivamente ao órgão fiscalizador do seu município. A marca do software (Sentinela) é gerenciada pelo Auditor Master do sistema.
@@ -345,7 +345,7 @@ export default function IdentidadeMunicipalPage() {
           <AccordionContent>
             <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-end pb-4">
-                    <Button onClick={resetToDefaultHeader} variant="ghost" className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-primary">
+                    <Button onClick={resetToDefaultHeader} variant="ghost" className="h-9 px-4 rounded-xl text-sm font-semibold text-[#6B6659] hover:text-primary">
                         <RotateCcw className="h-3 w-3 mr-2" /> Restaurar Padrão
                     </Button>
                 </CardHeader>
@@ -358,7 +358,7 @@ export default function IdentidadeMunicipalPage() {
                     <Button
                         onClick={handleSaveConfigs}
                         disabled={saving}
-                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black uppercase text-[11px] tracking-widest gap-4 shadow-lg"
+                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm gap-4 shadow-lg"
                     >
                         {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
                         Salvar Padrões Municipais
@@ -376,7 +376,7 @@ export default function IdentidadeMunicipalPage() {
             <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-end pb-4">
                     {footerHtml && (
-                        <Button onClick={() => setFooterHtml("")} variant="ghost" className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-rose-500">
+                        <Button onClick={() => setFooterHtml("")} variant="ghost" className="h-9 px-4 rounded-xl text-sm font-semibold text-[#6B6659] hover:text-rose-500">
                             <RotateCcw className="h-3 w-3 mr-2" /> Limpar
                         </Button>
                     )}
@@ -390,7 +390,7 @@ export default function IdentidadeMunicipalPage() {
                     <Button
                         onClick={handleSaveConfigs}
                         disabled={saving}
-                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black uppercase text-[11px] tracking-widest gap-4 shadow-lg"
+                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm gap-4 shadow-lg"
                     >
                         {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
                         Salvar Padrões Municipais
@@ -437,7 +437,7 @@ export default function IdentidadeMunicipalPage() {
                     <Button
                         onClick={handleSaveConfigs}
                         disabled={saving}
-                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black uppercase text-[11px] tracking-widest gap-4 shadow-lg"
+                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm gap-4 shadow-lg"
                     >
                         {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
                         Salvar Padrões Municipais
@@ -468,8 +468,8 @@ export default function IdentidadeMunicipalPage() {
                   </p>
                   <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase text-[#6B6659]">Considerações Gerais (introdução)</Label>
-                          <Button onClick={() => setRoteiroIntroHtml(getDefaultIntroHtml(selectedRoteiroId))} variant="ghost" className="h-8 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-primary">
+                          <Label className="text-xs font-semibold text-[#6B6659]">Considerações Gerais (introdução)</Label>
+                          <Button onClick={() => setRoteiroIntroHtml(getDefaultIntroHtml(selectedRoteiroId))} variant="ghost" className="h-8 px-3 rounded-lg text-[11px] font-semibold text-[#6B6659] hover:text-primary">
                               <RotateCcw className="h-3 w-3 mr-2" /> Restaurar Padrão
                           </Button>
                       </div>
@@ -479,8 +479,8 @@ export default function IdentidadeMunicipalPage() {
                   </div>
                   <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase text-[#6B6659]">Conclusão e Prazo Legal</Label>
-                          <Button onClick={() => setRoteiroConclusaoHtml(getDefaultConclusaoHtml(selectedRoteiroId))} variant="ghost" className="h-8 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-primary">
+                          <Label className="text-xs font-semibold text-[#6B6659]">Conclusão e Prazo Legal</Label>
+                          <Button onClick={() => setRoteiroConclusaoHtml(getDefaultConclusaoHtml(selectedRoteiroId))} variant="ghost" className="h-8 px-3 rounded-lg text-[11px] font-semibold text-[#6B6659] hover:text-primary">
                               <RotateCcw className="h-3 w-3 mr-2" /> Restaurar Padrão
                           </Button>
                       </div>
@@ -493,7 +493,7 @@ export default function IdentidadeMunicipalPage() {
                   <Button
                       onClick={handleSaveRoteiroTextos}
                       disabled={savingRoteiroTextos}
-                      className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black uppercase text-[11px] tracking-widest gap-4 shadow-lg"
+                      className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm gap-4 shadow-lg"
                   >
                       {savingRoteiroTextos ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
                       Salvar Textos deste Roteiro
@@ -529,8 +529,8 @@ export default function IdentidadeMunicipalPage() {
                   </div>
                   <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase text-[#6B6659]">Fundamento do Ato</Label>
-                          <Button onClick={() => setAutuacaoAtoHtml(textosPadraoDoTipo(selectedTipoTermo, effectiveMunicipioId).atoHtml)} variant="ghost" className="h-8 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-primary">
+                          <Label className="text-xs font-semibold text-[#6B6659]">Fundamento do Ato</Label>
+                          <Button onClick={() => setAutuacaoAtoHtml(textosPadraoDoTipo(selectedTipoTermo, effectiveMunicipioId).atoHtml)} variant="ghost" className="h-8 px-3 rounded-lg text-[11px] font-semibold text-[#6B6659] hover:text-primary">
                               <RotateCcw className="h-3 w-3 mr-2" /> Restaurar Padrão
                           </Button>
                       </div>
@@ -540,8 +540,8 @@ export default function IdentidadeMunicipalPage() {
                   </div>
                   <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                          <Label className="text-[10px] font-black uppercase text-[#6B6659]">Prazo e Defesa</Label>
-                          <Button onClick={() => setAutuacaoPrazoHtml(textosPadraoDoTipo(selectedTipoTermo, effectiveMunicipioId).prazoHtml)} variant="ghost" className="h-8 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest text-[#6B6659] hover:text-primary">
+                          <Label className="text-xs font-semibold text-[#6B6659]">Prazo e Defesa</Label>
+                          <Button onClick={() => setAutuacaoPrazoHtml(textosPadraoDoTipo(selectedTipoTermo, effectiveMunicipioId).prazoHtml)} variant="ghost" className="h-8 px-3 rounded-lg text-[11px] font-semibold text-[#6B6659] hover:text-primary">
                               <RotateCcw className="h-3 w-3 mr-2" /> Restaurar Padrão
                           </Button>
                       </div>
@@ -554,7 +554,7 @@ export default function IdentidadeMunicipalPage() {
                   <Button
                       onClick={handleSaveAutuacaoTextos}
                       disabled={savingAutuacaoTextos}
-                      className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black uppercase text-[11px] tracking-widest gap-4 shadow-lg"
+                      className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm gap-4 shadow-lg"
                   >
                       {savingAutuacaoTextos ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
                       Salvar Texto deste Termo

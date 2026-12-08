@@ -219,11 +219,13 @@ export function AcervoDocumentos({ titulo, subtitulo, escopo, situacao, novo, vo
   const relatorios = useMemo(
     () => {
       if (escopo !== 'relatorios') return [];
+      // Itens da Programação da Agenda moram na mesma coleção, mas não são vistorias.
+      const vistorias = inspecoes.filter(i => i.tipoAgenda !== 'programacao');
       if (situacao === 'compartilhadas') {
         const meuUid = profile?.uid;
-        return meuUid ? inspecoes.filter(i => (i.compartilhadoCom || []).includes(meuUid)) : [];
+        return meuUid ? vistorias.filter(i => (i.compartilhadoCom || []).includes(meuUid)) : [];
       }
-      return inspecoes.filter(i => i.status === situacao);
+      return vistorias.filter(i => i.status === situacao);
     },
     [inspecoes, escopo, situacao, profile?.uid]
   );
@@ -707,13 +709,13 @@ export function AcervoDocumentos({ titulo, subtitulo, escopo, situacao, novo, vo
     return (
       <div className="flex h-[80vh] w-full flex-col items-center justify-center gap-4 bg-[#F5F2EA]">
         <Loader2 className="h-8 w-8 animate-spin text-[#0E4A44]" />
-        <p className="text-xs font-medium text-[#A39D8C] uppercase tracking-widest">Sincronizando Arquivo Municipal...</p>
+        <p className="text-xs font-medium text-[#A39D8C]">Sincronizando Arquivo Municipal...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         backHref={voltarPara}
         title={titulo}
@@ -949,7 +951,7 @@ export function AcervoDocumentos({ titulo, subtitulo, escopo, situacao, novo, vo
             </div>
           )}
 
-          <div className="bg-white border border-[#E4DFD1] rounded-2xl divide-y divide-[#F1EEE4] overflow-hidden shadow-sm">
+          <div className="bg-white border border-[#E4DFD1] rounded-xl divide-y divide-[#F1EEE4] overflow-hidden shadow-sm">
             {filteredDocumentos.length > 0 ? (
               filteredDocumentos.map(item => {
                 const isRelatorio = item.kind === 'relatorio';

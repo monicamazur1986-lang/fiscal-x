@@ -122,7 +122,7 @@ export function FiscalXChat() {
   };
 
   return (
-    <Card className="border border-[#F1EEE4] bg-white shadow-sm rounded-[2rem] overflow-hidden">
+    <Card className="border border-[#F1EEE4] bg-white shadow-sm rounded-xl overflow-hidden">
       <CardContent className="p-5 sm:p-8 space-y-4">
       <div className="space-y-4 pb-2 max-h-[55vh] overflow-y-auto">
         {mensagens.length === 0 && (
@@ -155,7 +155,7 @@ export function FiscalXChat() {
           <div key={i} className={cn("flex", m.role === 'user' ? 'justify-end' : 'justify-start')}>
             <div
               className={cn(
-                "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
+                "max-w-[85%] rounded-xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
                 m.role === 'user'
                   ? "bg-[#0E4A44] text-white rounded-br-sm"
                   : m.isError
@@ -174,7 +174,7 @@ export function FiscalXChat() {
                           <BookOpen className="h-3.5 w-3.5" /> Base legal ({m.citacoes.length})
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent align="start" className="w-[min(26rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-[#E4DFD1] rounded-xl shadow-xl">
+                      <PopoverContent align="start" className="w-[min(26rem,90vw)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0 bg-white border-[#E4DFD1] rounded-xl shadow-flutuante">
                         <div className="p-4 space-y-3">
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#A39D8C]">Trechos usados na resposta</p>
                           {m.citacoes.map((c) => (
@@ -217,7 +217,7 @@ export function FiscalXChat() {
 
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-white border border-[#E4DFD1] rounded-2xl rounded-bl-sm px-4 py-3">
+            <div className="bg-white border border-[#E4DFD1] rounded-xl rounded-bl-sm px-4 py-3">
               <Loader2 className="h-4 w-4 animate-spin text-[#A39D8C]" />
             </div>
           </div>
@@ -273,7 +273,7 @@ export function FiscalXChat() {
             type="button"
             onClick={() => enviar()}
             disabled={loading || !input.trim()}
-            className="h-16 flex-col gap-1 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-[11px] uppercase tracking-wide shadow-md"
+            className="h-16 flex-col gap-1 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-[11px] uppercase tracking-wide shadow-md"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
             Enviar
@@ -282,7 +282,7 @@ export function FiscalXChat() {
             type="button"
             onClick={refazerUltima}
             disabled={loading || !ultimaPergunta}
-            className="h-16 flex-col gap-1 rounded-2xl bg-[#E4DFD1] hover:bg-[#D8D0BC] text-[#262420] font-bold text-[11px] uppercase tracking-wide"
+            className="h-16 flex-col gap-1 rounded-xl bg-[#E4DFD1] hover:bg-[#D8D0BC] text-[#262420] font-bold text-[11px] uppercase tracking-wide"
           >
             <RotateCcw className="h-5 w-5" />
             Refazer
@@ -291,7 +291,7 @@ export function FiscalXChat() {
             type="button"
             onClick={limparConversa}
             disabled={loading || mensagens.length === 0}
-            className="h-16 flex-col gap-1 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] uppercase tracking-wide"
+            className="h-16 flex-col gap-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] uppercase tracking-wide"
           >
             <Trash2 className="h-5 w-5" />
             Apagar

@@ -54,7 +54,7 @@ export default function ConfigSistemaGlobalPage() {
 
   if (!mounted || authLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#F5F2EA]">
+      <div className="flex flex-1 min-h-[60vh] items-center justify-center bg-[#F5F2EA]">
         <Loader2 className="h-10 w-10 animate-spin text-primary/40" />
       </div>
     )
@@ -143,7 +143,7 @@ export default function ConfigSistemaGlobalPage() {
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl text-[#262420]">Marca do Sistema</h1>
           </div>
-          <p className="text-[10px] text-[#A39D8C] font-bold uppercase tracking-[0.2em] ml-1">Configurações Master (ROOT)</p>
+          <p className="text-xs text-[#A39D8C] font-bold ml-1">Configurações Master (ROOT)</p>
         </div>
       </header>
 
@@ -153,7 +153,7 @@ export default function ConfigSistemaGlobalPage() {
                     <CardTitle className="font-serif text-2xl text-[#262420] flex items-center justify-center gap-3">
                         <Layout className="h-6 w-6 text-primary" /> Logotipo do Sistema
                     </CardTitle>
-                    <CardDescription className="text-[#A39D8C] font-bold uppercase text-[9px] tracking-widest">Este logo substitui o mascote padrão em todas as telas</CardDescription>
+                    <CardDescription className="text-[#A39D8C] font-bold text-[11px]">Este logo substitui o mascote padrão em todas as telas</CardDescription>
                 </CardHeader>
                 <CardContent className="p-10 space-y-10">
                     <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-[#E4DFD1] rounded-lg bg-[#FAF8F3] gap-10">
@@ -161,19 +161,19 @@ export default function ConfigSistemaGlobalPage() {
                             {systemLogo ? (
                                 <img src={systemLogo} alt="Marca Global" className="max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-105" />
                             ) : (
-                                <div className="text-center text-[#A39D8C]"><Sparkles className="h-20 w-20 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Mascote Padrão</p></div>
+                                <div className="text-center text-[#A39D8C]"><Sparkles className="h-20 w-20 mx-auto mb-4" /><p className="text-xs font-semibold">Mascote Padrão</p></div>
                             )}
 
                             {systemLogo && (
                                 <div className="absolute inset-0 bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-lg">
-                                    <Button onClick={handleRemoveLogo} variant="destructive" size="icon" className="h-12 w-12 rounded-full shadow-2xl"><Trash2 className="h-5 w-5" /></Button>
+                                    <Button onClick={handleRemoveLogo} variant="destructive" size="icon" className="h-12 w-12 rounded-full shadow-flutuante"><Trash2 className="h-5 w-5" /></Button>
                                 </div>
                             )}
                         </div>
 
                         <div className="w-full max-w-sm">
                             <Label htmlFor="system-logo-upload" className="cursor-pointer w-full group">
-                                <div className="flex items-center justify-center gap-4 bg-primary text-white h-16 rounded-2xl font-black uppercase text-[12px] tracking-widest group-hover:bg-primary/90 transition-all shadow-lg active:scale-95">
+                                <div className="flex items-center justify-center gap-4 bg-primary text-white h-16 rounded-xl font-semibold text-[12px] group-hover:bg-primary/90 transition-all shadow-lg">
                                     {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImageIcon className="h-5 w-5" />}
                                     {systemLogo ? "Substituir Imagem" : "Carregar Logotipo Oficial"}
                                 </div>
@@ -196,7 +196,7 @@ export default function ConfigSistemaGlobalPage() {
                     <CardTitle className="font-serif text-2xl text-[#262420] flex items-center justify-center gap-3">
                         <CalendarClock className="h-6 w-6 text-primary" /> Prazo de Acesso de Teste
                     </CardTitle>
-                    <CardDescription className="text-[#A39D8C] font-bold uppercase text-[9px] tracking-widest">
+                    <CardDescription className="text-[#A39D8C] font-bold text-[11px]">
                         Contado a partir do cadastro de cada usuário — sua conta (root) nunca é bloqueada
                     </CardDescription>
                 </CardHeader>
@@ -210,11 +210,11 @@ export default function ConfigSistemaGlobalPage() {
                             onChange={(e) => setPrazoInput(e.target.value)}
                             className="h-14 rounded-xl border-[#E4DFD1] text-center text-lg font-bold"
                         />
-                        <Button onClick={handleSavePrazo} disabled={savingPrazo} className="h-14 w-full sm:w-auto px-8 rounded-xl font-black uppercase text-[11px] tracking-widest">
+                        <Button onClick={handleSavePrazo} disabled={savingPrazo} className="h-14 w-full sm:w-auto px-8 rounded-xl font-semibold text-sm">
                             {savingPrazo ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
                         </Button>
                     </div>
-                    <p className="text-center text-[10px] font-bold uppercase tracking-widest text-[#A39D8C]">
+                    <p className="text-center text-xs font-bold text-[#A39D8C]">
                         {betaAccessDurationDays
                             ? `Ativo: ${betaAccessDurationDays} dias após o cadastro de cada usuário`
                             : "Sem limite definido — nenhuma conta é bloqueada por prazo"}
@@ -225,12 +225,12 @@ export default function ConfigSistemaGlobalPage() {
       </div>
 
       <footer className="p-8 rounded-lg bg-white border border-[#E4DFD1] flex items-center gap-6">
-          <div className="p-4 bg-[#FAF8F3] rounded-2xl shadow-sm">
+          <div className="p-4 bg-[#FAF8F3] rounded-xl shadow-sm">
             {storage ? <CheckCircle2 className="h-8 w-8 text-emerald-500" /> : <CloudOff className="h-8 w-8 text-amber-500" />}
           </div>
           <div>
               <h4 className="font-serif text-sm text-[#262420] leading-none">Status de Armazenamento</h4>
-              <p className="text-[9px] font-bold uppercase text-[#6B6659] mt-1.5 tracking-widest leading-relaxed">
+              <p className="text-[11px] font-bold text-[#6B6659] mt-1.5 leading-relaxed">
                   {storage
                     ? "As imagens são persistidas no Google Cloud Storage e replicadas globalmente."
                     : "O logo está sendo salvo localmente para o ambiente atual do sistema."}

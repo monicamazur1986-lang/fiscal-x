@@ -19,7 +19,8 @@ export default function RoteirosHubPage() {
   const { profile } = useAuth();
 
   const contagens = useMemo(() => {
-    const vivas = inspecoes.filter((i) => !i.deleted);
+    // Itens da Programação da Agenda moram na mesma coleção, mas não são vistorias.
+    const vivas = inspecoes.filter((i) => !i.deleted && i.tipoAgenda !== 'programacao');
     const meuUid = profile?.uid;
     return {
       emAndamento: vivas.filter((i) => i.status === 'rascunho').length,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Star, Pencil, Check } from "lucide-react";
 import {
@@ -24,8 +24,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { darkenHex, type DashboardMenuItem } from "@/lib/dashboard-menu-items";
+import { AbrindoIndicador } from "@/components/abrindo-indicador";
 
-const PAGE_SIZE = 6;
 
 function MenuTile({
   item,
@@ -47,16 +47,14 @@ function MenuTile({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    // Um brilho suave no canto (radial) por cima do degradê de base dá
-    // profundidade de vidro/esmalte em vez de uma cor chapada — e a sombra
-    // ganha um tom da própria cor do cartão, junto com a sombra neutra
-    // grande, pra ficar "aquele verde"/"aquele roxo" também por fora,
-    // não só dentro do cartão.
-    background: `radial-gradient(130% 130% at 12% 8%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 50%), linear-gradient(135deg, ${item.color} 0%, ${darkenHex(item.color, 32)} 100%)`,
-    boxShadow: `0 10px 24px -12px rgba(38,36,32,0.4), 0 6px 16px -10px ${item.color}80, inset 0 1px 0 0 rgba(255,255,255,0.18)`,
+    // Cor chapada da própria seção, sem brilho de vidro nem sombra colorida:
+    // a cor identifica o menu, não decora. Um filete escuro na base (inset)
+    // dá o peso de um cartão impresso, e a sombra é a mesma tinta do resto.
+    background: item.color,
+    boxShadow: `inset 0 -2px 0 0 ${darkenHex(item.color, 18)}, 0 1px 2px rgba(38,36,32,0.08)`,
   };
 
-  const baseClass = "group relative flex min-h-[124px] flex-col items-center justify-center gap-2 rounded-lg p-4 text-center transition-all duration-200";
+  const baseClass = "group relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-center transition-[filter] duration-150 sm:min-h-[108px] sm:gap-2 sm:p-4 lg:min-h-[120px]";
 
   const inner = (
     <>
@@ -75,23 +73,18 @@ function MenuTile({
           <Star className={cn("h-3.5 w-3.5", isFavorito ? "fill-amber-400 text-amber-400" : "text-[#C9C2AC]")} />
         </button>
       )}
-      <div className="flex h-10 w-10 items-center justify-center">
-        <span className="text-[28px] leading-none [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.25))]" role="img" aria-hidden="true">{item.emoji}</span>
-      </div>
+      <span className="flex h-8 w-8 items-center justify-center text-[24px] leading-none sm:h-10 sm:w-10 sm:text-[28px]" role="img" aria-hidden="true">{item.emoji}</span>
       <div className="min-w-0">
-        {/* text-shadow — não só font-weight — porque o contraste de branco
-            sobre as cores mais claras da paleta (ex.: o dourado do Fiscal
-            AI) cai abaixo do confortável; a sombra sutil devolve a leitura
-            sem precisar escurecer a cor do cartão. */}
-        <p className="font-serif text-[15px] font-bold text-white leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.35)]">{item.label}</p>
+        <p className="font-serif text-[13.5px] font-semibold text-white leading-tight sm:text-[15px] lg:text-[16px]">{item.label}</p>
         {item.emDesenvolvimento && (
-          <span className="mt-1.5 inline-block rounded-full bg-black/25 px-2 py-[3px] text-[8px] font-black uppercase tracking-[0.12em] leading-none text-white/90">
+          <span className="mt-1.5 inline-block rounded-full bg-black/20 px-2 py-[3px] text-[10px] font-medium leading-none text-white/90">
             Em desenvolvimento
           </span>
         )}
         <p
           className={cn(
-            "text-[10.5px] text-white/75 mt-1 leading-snug transition-opacity duration-200",
+            "hidden lg:block text-[11px] text-white/80 mt-1 leading-snug transition-opacity duration-200",
+            // Só aparece ao tocar/passar o mouse: fixa, poluía a tela inicial.
             !editing && "opacity-0 group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100"
           )}
         >
@@ -119,30 +112,24 @@ function MenuTile({
     <Link
       href={item.href}
       style={style}
-      className={cn(baseClass, "hover:-translate-y-1 hover:brightness-[1.06] active:scale-[0.98] active:duration-75")}
+      className={cn(baseClass, "hover:brightness-[1.08] active:brightness-95")}
     >
       {inner}
+      <AbrindoIndicador />
     </Link>
   );
 }
 
 /**
- * Menu inicial em páginas deslizáveis (como a tela inicial de um celular),
- * com favoritos fixados sempre na página 1 e reordenação por arrastar
- * (dentro de cada página) no modo "Organizar". A ordem/favoritos ficam
- * salvos no perfil do usuário (Firestore), então valem em qualquer aparelho
- * que ele logar — ver menuPreferences em src/hooks/use-auth.tsx.
- *
- * Arrastar entre páginas diferentes não é suportado (só dentro da mesma
- * página) — pra mover um item pra página 1, o jeito é marcá-lo como
- * favorito, que já o traz pra frente automaticamente.
+ * Menu inicial: todos os menus numa grade única (3/4/5 colunas conforme a
+ * tela), favoritos primeiro, reordenação por arrastar no modo "Organizar".
+ * A ordem/favoritos ficam salvos no perfil do usuário (Firestore), então
+ * valem em qualquer aparelho — ver menuPreferences em src/hooks/use-auth.tsx.
  */
 export function DashboardMenuGrid({ items }: { items: DashboardMenuItem[] }) {
   const { profile, updateProfileData } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
-  const [activePage, setActivePage] = useState(0);
-  const scrollerRef = useRef<HTMLDivElement>(null);
 
   const savedOrder = profile?.menuPreferences?.order || [];
   const favoritosSet = useMemo(
@@ -165,12 +152,6 @@ export function DashboardMenuGrid({ items }: { items: DashboardMenuItem[] }) {
     const resto = sequenciaCompleta.filter((h) => !favoritosSet.has(h));
     return [...favs, ...resto].map((h) => byHref.get(h)!);
   }, [items, savedOrder, favoritosSet]);
-
-  const pages = useMemo(() => {
-    const out: DashboardMenuItem[][] = [];
-    for (let i = 0; i < orderedItems.length; i += PAGE_SIZE) out.push(orderedItems.slice(i, i + PAGE_SIZE));
-    return out.length ? out : [[]];
-  }, [orderedItems]);
 
   const persist = useCallback(
     (order: string[], favoritos: string[]) => {
@@ -196,38 +177,24 @@ export function DashboardMenuGrid({ items }: { items: DashboardMenuItem[] }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   );
 
+  // Reordenação na grade inteira (antes era só dentro de cada "página").
   const handleDragEnd = useCallback(
-    (pageIndex: number) => (event: DragEndEvent) => {
+    (event: DragEndEvent) => {
       const { active, over } = event;
       if (!over || active.id === over.id) return;
-      const pageHrefs = pages[pageIndex].map((i) => i.href);
-      const oldIdx = pageHrefs.indexOf(String(active.id));
-      const newIdx = pageHrefs.indexOf(String(over.id));
+      const hrefs = orderedItems.map((i) => i.href);
+      const oldIdx = hrefs.indexOf(String(active.id));
+      const newIdx = hrefs.indexOf(String(over.id));
       if (oldIdx === -1 || newIdx === -1) return;
-      const reordered = arrayMove(pageHrefs, oldIdx, newIdx);
-      const fullHrefs = orderedItems.map((i) => i.href);
-      fullHrefs.splice(pageIndex * PAGE_SIZE, reordered.length, ...reordered);
-      persist(fullHrefs, Array.from(favoritosSet));
+      persist(arrayMove(hrefs, oldIdx, newIdx), Array.from(favoritosSet));
     },
-    [pages, orderedItems, favoritosSet, persist]
+    [orderedItems, favoritosSet, persist]
   );
-
-  const handleScroll = () => {
-    const el = scrollerRef.current;
-    if (!el || el.clientWidth === 0) return;
-    setActivePage(Math.round(el.scrollLeft / el.clientWidth));
-  };
-
-  const goToPage = (idx: number) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
-  };
 
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-[#9C7A3C]">Menu</h2>
+        <h2 className="text-[13px] font-medium text-grafite">Menu</h2>
         <button
           type="button"
           onClick={() => setEditing((e) => !e)}
@@ -247,52 +214,28 @@ export function DashboardMenuGrid({ items }: { items: DashboardMenuItem[] }) {
 
       {editing && (
         <p className="px-1 text-[11px] text-[#A39D8C]">
-          Arraste para reordenar dentro da página. Toque na estrela para fixar um favorito na página 1.
+          Arraste para reordenar. Toque na estrela para fixar um menu entre os primeiros.
         </p>
       )}
 
-      <div
-        ref={scrollerRef}
-        onScroll={handleScroll}
-        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth"
-      >
-        {pages.map((pageItems, pageIndex) => (
-          <div key={pageIndex} className="w-full shrink-0 snap-center">
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd(pageIndex)}>
-              <SortableContext items={pageItems.map((i) => i.href)} strategy={rectSortingStrategy}>
-                <nav className="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-1">
-                  {pageItems.map((item) => (
-                    <MenuTile
-                      key={item.href}
-                      item={item}
-                      editing={editing}
-                      isFavorito={favoritosSet.has(item.href)}
-                      onToggleFavorito={toggleFavorito}
-                    />
-                  ))}
-                </nav>
-              </SortableContext>
-            </DndContext>
-          </div>
-        ))}
-      </div>
-
-      {pages.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 pt-1">
-          {pages.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => goToPage(idx)}
-              aria-label={`Página ${idx + 1}`}
-              className={cn(
-                "h-1.5 rounded-full transition-all",
-                idx === activePage ? "w-5 bg-[#0E4A44]" : "w-1.5 bg-[#D8D2C0]"
-              )}
-            />
-          ))}
-        </div>
-      )}
+      {/* Grade única, todos os menus à vista — sem a rolagem lateral em
+          "páginas" de antes, que escondia parte deles. 3 colunas no celular,
+          4 no tablet e 5 no computador (duas fileiras). */}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={orderedItems.map((i) => i.href)} strategy={rectSortingStrategy}>
+          <nav className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5">
+            {orderedItems.map((item) => (
+              <MenuTile
+                key={item.href}
+                item={item}
+                editing={editing}
+                isFavorito={favoritosSet.has(item.href)}
+                onToggleFavorito={toggleFavorito}
+              />
+            ))}
+          </nav>
+        </SortableContext>
+      </DndContext>
     </section>
   );
 }

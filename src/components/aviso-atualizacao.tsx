@@ -70,7 +70,7 @@ export function AvisoAtualizacao() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="shrink-0 h-9 px-3 rounded-lg bg-[#0E4A44] hover:bg-[#0B3A35] text-white text-[11px] font-black uppercase tracking-widest transition-colors"
+          className="shrink-0 h-9 px-3 rounded-lg bg-[#0E4A44] hover:bg-[#0B3A35] text-white text-sm font-semibold transition-colors"
         >
           Atualizar
         </button>

@@ -40,6 +40,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import municipiosPR from "@/lib/municipios-pr.json"
+import { navegarVoltando, registrarVoltarLocal } from "@/lib/navegacao"
 
 function BibliotecaJuridicaConteudo() {
   const { profile } = useAuth();
@@ -129,8 +130,20 @@ function BibliotecaJuridicaConteudo() {
   const setSelectedTema = useCallback((tema: Tema | null) => {
     // `push` (e não `replace`) é o que cria o passo de histórico — é dele
     // que o voltar depende.
-    router.push(tema ? `${pathname}?pasta=${encodeURIComponent(tema)}` : pathname);
+    // Sair da pasta é voltar: usa a trilha (src/lib/navegacao.ts), que
+    // desfaz o passo em vez de empilhar a raiz de novo — senão o voltar
+    // seguinte reabria a pasta.
+    if (!tema) { navegarVoltando(router, pathname); return; }
+    router.push(`${pathname}?pasta=${encodeURIComponent(tema)}`);
   }, [router, pathname]);
+
+  // Documento aberto é uma subtela sem endereço próprio: o Voltar do
+  // cabeçalho fecha o documento antes de sair da Biblioteca.
+  useEffect(() => registrarVoltarLocal(() => {
+    if (!viewingDoc) return false;
+    setViewingDoc(null);
+    return true;
+  }), [viewingDoc]);
   const isSearching = search.trim().length > 0;
 
   // Contagem por pasta sempre a partir do acervo completo (não filtrado pela
@@ -182,91 +195,91 @@ function BibliotecaJuridicaConteudo() {
     'Normas Gerais e Institucionais': {
       icon: 'bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300 text-stone-800 border border-stone-200 shadow-sm',
       badge: 'bg-stone-100 text-stone-700 border border-stone-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-stone-50/80 to-white',
     },
     'Alimentos e Bebidas': {
       icon: 'bg-gradient-to-br from-emerald-100 via-emerald-200 to-emerald-300 text-emerald-800 border border-emerald-200 shadow-sm',
       badge: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-emerald-50/80 to-white',
     },
     'Farmácias e Medicamentos': {
       icon: 'bg-gradient-to-br from-sky-100 via-sky-200 to-sky-300 text-sky-800 border border-sky-200 shadow-sm',
       badge: 'bg-sky-50 text-sky-700 border border-sky-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-sky-50/80 to-white',
     },
     'Laboratórios e Serviços de Diagnóstico': {
       icon: 'bg-gradient-to-br from-cyan-100 via-cyan-200 to-cyan-300 text-cyan-800 border border-cyan-200 shadow-sm',
       badge: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-cyan-50/80 to-white',
     },
     'Serviços de Saúde (Assistência)': {
       icon: 'bg-gradient-to-br from-violet-100 via-violet-200 to-violet-300 text-violet-800 border border-violet-200 shadow-sm',
       badge: 'bg-violet-50 text-violet-700 border border-violet-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-violet-50/80 to-white',
     },
     'Cosméticos, Perfumaria, Higiene e Saneantes': {
       icon: 'bg-gradient-to-br from-pink-100 via-pink-200 to-pink-300 text-pink-800 border border-pink-200 shadow-sm',
       badge: 'bg-pink-50 text-pink-700 border border-pink-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-pink-50/80 to-white',
     },
     'Produtos e Equipamentos para Saúde': {
       icon: 'bg-gradient-to-br from-indigo-100 via-indigo-200 to-indigo-300 text-indigo-800 border border-indigo-200 shadow-sm',
       badge: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-indigo-50/80 to-white',
     },
     'Estética, Beleza e Bem-estar': {
       icon: 'bg-gradient-to-br from-fuchsia-100 via-fuchsia-200 to-fuchsia-300 text-fuchsia-800 border border-fuchsia-200 shadow-sm',
       badge: 'bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-fuchsia-50/80 to-white',
     },
     'Educação Infantil': {
       icon: 'bg-gradient-to-br from-yellow-100 via-yellow-200 to-yellow-300 text-yellow-800 border border-yellow-200 shadow-sm',
       badge: 'bg-yellow-50 text-yellow-700 border border-yellow-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-yellow-50/80 to-white',
     },
     'Hospedagem e Turismo': {
       icon: 'bg-gradient-to-br from-orange-100 via-orange-200 to-orange-300 text-orange-800 border border-orange-200 shadow-sm',
       badge: 'bg-orange-50 text-orange-700 border border-orange-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-orange-50/80 to-white',
     },
     'Serviços Funerários': {
-      icon: 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300 text-slate-800 border border-slate-200 shadow-sm',
-      badge: 'bg-slate-100 text-slate-700 border border-slate-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
-      glow: 'from-slate-50/80 to-white',
+      icon: 'bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300 text-stone-800 border border-stone-200 shadow-sm',
+      badge: 'bg-stone-100 text-stone-700 border border-stone-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
+      glow: 'from-stone-50/80 to-white',
     },
     'Saneamento, Resíduos e Meio Ambiente': {
       icon: 'bg-gradient-to-br from-teal-100 via-teal-200 to-teal-300 text-teal-800 border border-teal-200 shadow-sm',
       badge: 'bg-teal-50 text-teal-700 border border-teal-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-teal-50/80 to-white',
     },
     'Produtos Agropecuários e Veterinária': {
       icon: 'bg-gradient-to-br from-lime-100 via-lime-200 to-lime-300 text-lime-800 border border-lime-200 shadow-sm',
       badge: 'bg-lime-50 text-lime-700 border border-lime-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-lime-50/80 to-white',
     },
     'Controle de Pragas e Desinfestação': {
       icon: 'bg-gradient-to-br from-rose-100 via-rose-200 to-rose-300 text-rose-800 border border-rose-200 shadow-sm',
       badge: 'bg-rose-50 text-rose-700 border border-rose-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-rose-50/80 to-white',
     },
     'Radiação Ionizante e Produtos Químicos de Uso em Saúde': {
       icon: 'bg-gradient-to-br from-amber-100 via-amber-200 to-amber-300 text-amber-800 border border-amber-200 shadow-sm',
       badge: 'bg-amber-50 text-amber-700 border border-amber-200',
-      chip: 'bg-white text-slate-600 border border-slate-200',
+      chip: 'bg-white text-stone-600 border border-stone-200',
       glow: 'from-amber-50/80 to-white',
     },
   };
@@ -471,14 +484,14 @@ function BibliotecaJuridicaConteudo() {
 
   if (viewingDoc) {
     return (
-      <div className="min-h-screen bg-[#F5F2EA] font-sans">
+      <div className="flex-1 bg-[#F5F2EA] font-sans">
         <div className="max-w-6xl mx-auto w-full p-4 sm:p-8">
           <div className="bg-white rounded-lg border border-[#E4DFD1] shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)] overflow-hidden flex flex-col">
               <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-5 border-b border-[#F1EEE4]">
                   <div className="min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                           <Badge className="bg-[#E4EEEC] text-[#0E4A44] border-none font-medium text-[10px] px-2 uppercase">{viewingDoc.esfera}</Badge>
-                          <span className="text-[10px] uppercase text-[#A39D8C] tracking-widest">{viewingDoc.categoria}</span>
+                          <span className="text-xs text-[#A39D8C]">{viewingDoc.categoria}</span>
                       </div>
                       <h1 className="font-serif text-xl sm:text-2xl text-[#262420] leading-tight truncate">{viewingDoc.titulo}</h1>
                   </div>
@@ -571,7 +584,7 @@ function BibliotecaJuridicaConteudo() {
                       <div className="p-8 rounded-full bg-[#F5F2EA]">
                           <BookOpen className="h-16 w-16 text-[#D8D2C0]" />
                       </div>
-                      <p className="text-xs font-medium text-[#A39D8C] uppercase tracking-widest">Conteúdo não cadastrado</p>
+                      <p className="text-xs font-medium text-[#A39D8C]">Conteúdo não cadastrado</p>
                   </div>
               )}
 
@@ -611,7 +624,7 @@ function BibliotecaJuridicaConteudo() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="flex-1 bg-[#F5F2EA]">
       <DocfacilTopbar
         title="Biblioteca Jurídica"
         subtitle={isRoot ? (selectedMunicipioForRoot || "Todos os municípios") : "Legislação e normas aplicáveis"}
@@ -687,9 +700,9 @@ function BibliotecaJuridicaConteudo() {
         <div className="col-span-full py-16 flex flex-col items-center justify-center text-center gap-4 bg-rose-50 border border-rose-200 rounded-lg">
             <h3 className="text-sm font-semibold text-rose-800">⚠️ Erro 404: Arquivo Não Encontrado</h3>
             <p className="font-mono text-xs text-rose-700 bg-rose-100 p-3 rounded-md max-w-3xl">{error}</p>
-            <div className="text-left mt-2 p-5 bg-zinc-900 text-white rounded-lg max-w-3xl w-full">
-              <p className="font-mono text-xs text-zinc-300"><span className="text-yellow-400">COMO RESOLVER:</span><br/>O servidor não encontrou um arquivo essencial. Garanta que sua estrutura de pastas seja esta:</p>
-              <pre className="mt-3 text-xs text-zinc-400 bg-zinc-950 p-3 rounded-md overflow-x-auto">
+            <div className="text-left mt-2 p-5 bg-stone-900 text-white rounded-lg max-w-3xl w-full">
+              <p className="font-mono text-xs text-stone-300"><span className="text-yellow-400">COMO RESOLVER:</span><br/>O servidor não encontrou um arquivo essencial. Garanta que sua estrutura de pastas seja esta:</p>
+              <pre className="mt-3 text-xs text-stone-400 bg-stone-950 p-3 rounded-md overflow-x-auto">
                 {`SeuProjeto/
 └── public/
     ├── documentos-biblioteca/
@@ -760,7 +773,7 @@ function BibliotecaJuridicaConteudo() {
                                   )}
                               >
                                   <div className="min-w-0 flex-1 flex items-center gap-4">
-                                      <div className={cn("h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-[1.02]", palette.icon)}>
+                                      <div className={cn("h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200", palette.icon)}>
                                           <span className="text-[22px] leading-none" role="img" aria-hidden="true">{subjectEmoji}</span>
                                       </div>
                                       <div className="min-w-0 flex-1">

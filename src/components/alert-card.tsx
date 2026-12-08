@@ -24,7 +24,7 @@ export function AlertCard({ emoji, tone, title, description, href }: AlertCardPr
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-2xl border border-[#E4DFD1] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(38,36,32,0.04)] transition-colors hover:bg-[#FAF8F3]"
+      className="group flex items-center gap-4 rounded-xl border border-[#E4DFD1] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(38,36,32,0.04)] transition-colors hover:bg-[#FAF8F3]"
     >
       <div
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"

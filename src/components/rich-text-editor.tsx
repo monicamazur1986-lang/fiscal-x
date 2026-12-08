@@ -176,14 +176,14 @@ export function RichTextEditor({
     <div className={cn("relative group border-none leading-tight w-full", className)}>
       {!disabled && (
         <div className={cn(
-          "flex flex-wrap items-center gap-1 p-1 border rounded-md bg-zinc-100 no-print transition-all duration-200 shadow-lg z-[100] max-w-[calc(100vw-32px)] overflow-x-auto no-scrollbar",
+          "flex flex-wrap items-center gap-1 p-1 border rounded-md bg-stone-100 no-print transition-all duration-200 shadow-lg z-[100] max-w-[calc(100vw-32px)] overflow-x-auto no-scrollbar",
           (isFocused || isSizeMenuOpen) ? "opacity-100 scale-100 translate-y-0" : "opacity-0 pointer-events-none scale-95 translate-y-2"
         )} style={{ top: '-45px', left: '0', position: 'absolute' }}>
           <Button 
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()} 
             onClick={() => execCommand('bold')} 
             title="Negrito"
@@ -194,7 +194,7 @@ export function RichTextEditor({
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('italic')} 
             title="Itálico"
@@ -205,19 +205,19 @@ export function RichTextEditor({
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('underline')} 
             title="Sublinhado"
           >
             <Underline className="h-4 w-4" />
           </Button>
-          <div className="w-px h-4 bg-zinc-300 mx-1" />
+          <div className="w-px h-4 bg-stone-300 mx-1" />
           <Button 
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('justifyLeft')} 
             title="Alinhar à Esquerda"
@@ -228,7 +228,7 @@ export function RichTextEditor({
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('justifyCenter')} 
             title="Centralizar"
@@ -239,7 +239,7 @@ export function RichTextEditor({
             type="button" 
             variant="ghost" 
             size="icon" 
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300" 
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300" 
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('justifyRight')} 
             title="Alinhar à Direita"
@@ -250,19 +250,19 @@ export function RichTextEditor({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300"
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCommand('justifyFull')}
             title="Justificado"
           >
             <AlignJustify className="h-4 w-4" />
           </Button>
-          <div className="w-px h-4 bg-zinc-300 mx-1" />
+          <div className="w-px h-4 bg-stone-300 mx-1" />
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300"
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyCase('upper')}
             title="Maiúsculas"
@@ -273,7 +273,7 @@ export function RichTextEditor({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300"
+            className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => applyCase('lower')}
             title="Minúsculas"
@@ -286,7 +286,7 @@ export function RichTextEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-black hover:bg-zinc-200 active:bg-zinc-300"
+                className="h-7 w-7 text-black hover:bg-stone-200 active:bg-stone-300"
                 onMouseDown={(e) => { e.preventDefault(); captureSelection(); }}
                 title="Tamanho da Letra"
               >
@@ -319,7 +319,7 @@ export function RichTextEditor({
         onBlur={handleBlur}
         className={cn(
           "data-field-input outline-none overflow-y-visible whitespace-pre-wrap break-words text-black font-serif",
-          !value && !disabled && "before:content-[attr(data-placeholder)] before:text-zinc-300 before:pointer-events-none"
+          !value && !disabled && "before:content-[attr(data-placeholder)] before:text-stone-300 before:pointer-events-none"
         )}
         style={{
           minHeight,
@@ -329,7 +329,7 @@ export function RichTextEditor({
           // fundamentação) com o texto justificado — linhas quase coladas
           // dificultam achar onde uma termina e a próxima começa. 1.3 dá
           // esse respiro sem exagerar em campos curtos de uma linha.
-          lineHeight: '1.3',
+          lineHeight: '1.15',
           textAlign: 'justify',
           width: '100%',
           display: 'block',

@@ -50,7 +50,7 @@ export function PasTimbreOficial({
             crossOrigin={ehPdf ? (logoUrl.startsWith('data:') ? undefined : "anonymous") : undefined}
           />
         ) : (
-          <Landmark className="w-2/3 h-2/3 text-zinc-300" strokeWidth={1} />
+          <Landmark className="w-2/3 h-2/3 text-stone-300" strokeWidth={1} />
         )}
       </div>
       <div className="flex-1 text-center">
@@ -60,11 +60,11 @@ export function PasTimbreOficial({
           <>
             <p className={cn(ehPdf ? "text-[10pt]" : "text-[9pt]", "font-black uppercase text-black")}>PREFEITURA MUNICIPAL DE {nomeMunicipioExibicao.toUpperCase()}</p>
             <h2 className={cn(ehPdf ? "text-[12pt]" : "text-[10pt]", "font-black uppercase leading-tight")}>{secretaria || "SECRETARIA MUNICIPAL DE SAÚDE"}</h2>
-            <h3 className={cn(ehPdf ? "text-[10pt]" : "text-[9pt]", "font-bold uppercase text-zinc-700")}>{departamento || "VIGILÂNCIA SANITÁRIA"}</h3>
+            <h3 className={cn(ehPdf ? "text-[10pt]" : "text-[9pt]", "font-bold uppercase text-stone-700")}>{departamento || "VIGILÂNCIA SANITÁRIA"}</h3>
           </>
         )}
         {comTituloProcesso && (
-          <p className={cn(ehPdf ? "text-[13pt] mt-2 py-1" : "text-[10pt] mt-1.5 py-0.5", "font-black uppercase text-center tracking-tighter border-y border-zinc-200")}>
+          <p className={cn(ehPdf ? "text-[13pt] mt-2 py-1" : "text-[10pt] mt-1.5 py-0.5", "font-black uppercase text-center tracking-tighter border-y border-stone-200")}>
             Processo Administrativo Sanitário
           </p>
         )}

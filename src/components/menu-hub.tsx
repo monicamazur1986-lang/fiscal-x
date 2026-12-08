@@ -5,6 +5,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react"
 
 import { darkenHex } from "@/lib/dashboard-menu-items"
 import { cn } from "@/lib/utils"
+import { AbrindoIndicador } from "@/components/abrindo-indicador"
 
 export type CartaoHub = {
   href: string;
@@ -65,11 +66,11 @@ export function MenuHub({
   const demais = cartoes.filter((c) => !c.destaque);
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA] px-4 py-6 sm:px-8 sm:py-10">
+    <div className="flex-1 bg-[#F5F2EA] px-4 py-6 sm:px-8 sm:py-10">
       <div className="max-w-2xl mx-auto w-full space-y-6">
         {(chapeu || titulo) && (
           <div className="space-y-1.5 text-center">
-            {chapeu && <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#9C7A3C]">{chapeu}</p>}
+            {chapeu && <p className="text-xs font-semibold text-[#9C7A3C]">{chapeu}</p>}
             {titulo && <h1 className="font-serif text-2xl sm:text-3xl text-[#262420]">{titulo}</h1>}
             {subtitulo && <p className="text-sm text-[#6B6659] max-w-lg mx-auto">{subtitulo}</p>}
           </div>
@@ -110,18 +111,17 @@ function CartaoPrincipal({ cartao }: { cartao: CartaoHub }) {
         ['--sombra-icone' as any]: `${cartao.color}59`,
       }}
       className={cn(
-        "group relative flex items-center gap-5 rounded-[1.75rem] border border-[var(--tom-borda)] bg-[var(--tom)]",
+        "group relative flex items-center gap-5 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)]",
         "p-6 sm:p-7 shadow-[0_1px_2px_rgba(38,36,32,0.03)]",
-        "transition-all duration-200 hover:bg-[var(--tom-hover)] hover:-translate-y-0.5",
-        "hover:shadow-[0_14px_30px_-16px_rgba(38,36,32,0.45)] active:scale-[0.99] active:duration-75"
+        "transition-colors duration-150 hover:bg-[var(--tom-hover)]",
+        "active:brightness-95"
       )}
     >
       <div
         style={{
           backgroundColor: cartao.emoji ? `${cartao.color}1F` : cartao.color,
-          boxShadow: `0 8px 20px -6px var(--sombra-icone)`,
         }}
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[1.35rem] text-white transition-transform duration-200 group-hover:scale-105"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-white transition-transform duration-200"
       >
         {cartao.emoji ? (
           <span className="text-[34px] leading-none" role="img" aria-hidden="true">{cartao.emoji}</span>
@@ -131,13 +131,14 @@ function CartaoPrincipal({ cartao }: { cartao: CartaoHub }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="font-serif font-bold text-[21px] sm:text-[23px] leading-tight text-[#262420]">
+        <p className="font-serif font-semibold text-[20px] sm:text-[22px] leading-tight text-[#262420]">
           {cartao.label}
         </p>
         <p className="mt-1 text-[13px] leading-snug text-[#6B6659]">{cartao.descricao}</p>
       </div>
 
-      <ChevronRight className="h-6 w-6 shrink-0 text-[#262420] opacity-40 transition-all group-hover:translate-x-1 group-hover:opacity-100" />
+      <ChevronRight className="h-6 w-6 shrink-0 text-[#262420] opacity-40 transition-opacity group-hover:opacity-80" />
+      <AbrindoIndicador tom="claro" />
     </Link>
   );
 }
@@ -164,19 +165,18 @@ function LadrilhoArquivo({ cartao }: { cartao: CartaoHub }) {
         ['--sombra-icone' as any]: `${cartao.color}52`,
       }}
       className={cn(
-        "group flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E4DFD1] bg-white",
-        "px-3 py-6 text-center transition-all duration-200",
-        "hover:border-[var(--tom-borda)] hover:bg-[var(--tom)] hover:-translate-y-0.5",
-        "hover:shadow-[0_12px_26px_-16px_rgba(38,36,32,0.4)] active:scale-[0.98] active:duration-75"
+        "group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border border-[#E4DFD1] bg-white",
+        "px-3 py-6 text-center transition-colors duration-150",
+        "hover:border-[var(--tom-borda)] hover:bg-[var(--tom)]",
+        "active:brightness-95"
       )}
     >
       <div className="relative">
         <div
           style={{
             backgroundColor: cartao.emoji ? `${cartao.color}1A` : cartao.color,
-            boxShadow: `0 6px 16px -4px var(--sombra-icone)`,
           }}
-          className="flex h-14 w-14 items-center justify-center rounded-2xl text-white transition-all duration-200 group-hover:scale-105"
+          className="flex h-14 w-14 items-center justify-center rounded-xl text-white transition-colors duration-150"
         >
           {cartao.emoji ? (
             <span className="text-[28px] leading-none" role="img" aria-hidden="true">{cartao.emoji}</span>
@@ -188,7 +188,7 @@ function LadrilhoArquivo({ cartao }: { cartao: CartaoHub }) {
           <span
             className={cn(
               "absolute -right-1.5 -top-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5",
-              "text-[11px] font-black tabular-nums leading-none ring-2 ring-white",
+              "text-[11px] font-semibold tabular-nums leading-none ring-2 ring-white",
               vazio ? "bg-[#EEEBE3] text-[#A39D8C]" : "bg-[var(--tom-texto)] text-white"
             )}
           >
@@ -200,6 +200,7 @@ function LadrilhoArquivo({ cartao }: { cartao: CartaoHub }) {
       <p className="text-[13px] font-bold leading-tight text-[#3F3B33] group-hover:text-[var(--tom-texto)]">
         {cartao.label}
       </p>
+      <AbrindoIndicador tom="claro" />
     </Link>
   );
 }
