@@ -2,9 +2,10 @@
 # https://firebase.google.com/docs/app-hosting/configure
 
 runConfig:
-  # Increase this value if you'd like to automatically spin up
-  # more instances in response to increased traffic.
-  maxInstances: 5
+  # Teto de custo: no máximo 1 servidor ligado (e 0 quando ninguém usa).
+  # Combinado com orçamento de R$ 10/mês na conta de faturamento.
+  minInstances: 0
+  maxInstances: 1
 
 env:
   # Config pública do Firebase (não é segredo — já fica embutida no bundle do
