@@ -21,6 +21,7 @@ import {
   FileEdit,
   Copy,
 } from "lucide-react"
+import { Signature as SignatureTraco, Handshake as HandshakeTraco, Link2 as Link2Traco } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 
@@ -312,7 +313,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
         // mais nada, então a assinatura é a alteração inteira — já mesclada
         // acima. Um aviso curto basta, sem travar nada.
         if (gravada?.modoCompartilhamento === 'assinar') {
-            if (entrouAssinatura) toast({ title: `✍️ ${nome} assinou` });
+            if (entrouAssinatura) toast({ title: `${nome} assinou` });
             return;
         }
 
@@ -1048,6 +1049,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                             isSearchingCnpj={isSearchingCnpj}
                             livePageBreaks={livePageBreaksMain}
                             currentUser={profile}
+                            abrirRolDeInfracoes
                         />
                     </FolhaEscalada>
 
@@ -1066,7 +1068,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                         colega: pequeno, no canto, e leva direto à linha. */}
                     {faltaMinhaAssinatura && !isReadOnlyRender && !alteracaoDoColega && (
                         <button type="button" onClick={irParaAssinatura} className="no-print fixed bottom-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#7A4F9C]/30 bg-white/95 backdrop-blur shadow-md text-[11px] font-semibold text-[#7A4F9C] hover:bg-[#F6F1FB]">
-                            <span aria-hidden="true">✍️</span> Falta sua assinatura
+                            <SignatureTraco aria-hidden className="h-3.5 w-3.5" /> Falta sua assinatura
                         </button>
                     )}
 
@@ -1088,9 +1090,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                 : "border-2 border-[#7A4F9C]/35 bg-white ring-2 ring-[#7A4F9C]/5"
                         )}>
                             <div className="min-w-0 flex items-start gap-3">
-                                <div className="h-11 w-11 shrink-0 rounded-full bg-[#F0E9F7] flex items-center justify-center">
-                                    <span className="text-[22px] leading-none" role="img" aria-hidden="true">🤝</span>
-                                </div>
+                                <HandshakeTraco aria-hidden strokeWidth={1.5} className="h-8 w-8 text-colega shrink-0" />
                                 <div className="min-w-0">
                                     <p className="font-serif text-base text-[#262420]">Edição compartilhada</p>
                                     <p className="text-xs text-[#6B6659] mt-1">
@@ -1132,9 +1132,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                 tipoTermoAtual === TIPO_QUE_GERA_INTERDICAO_OU_APREENSAO ? (
                                     <>
                                         <div className="w-full min-w-0 flex items-start gap-3">
-                                            <div className="h-11 w-11 shrink-0 rounded-full bg-[#E4EEEC] flex items-center justify-center">
-                                                <span className="text-[22px] leading-none" role="img" aria-hidden="true">🔗</span>
-                                            </div>
+                                            <Link2Traco aria-hidden strokeWidth={1.5} className="h-8 w-8 text-petroleo shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="font-serif text-base text-[#262420]">Termo Vinculado</p>
                                                 <p className="text-xs text-[#6B6659] mt-1">Gera uma Interdição ou Apreensão com os mesmos dados do estabelecimento, autoridades e fundamentação, para assinatura própria e exportação em um único PDF.</p>
@@ -1152,9 +1150,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                                 ) : (
                                     <>
                                         <div className="w-full min-w-0 flex items-start gap-3">
-                                            <div className="h-11 w-11 shrink-0 rounded-full bg-[#E4EEEC] flex items-center justify-center">
-                                                <span className="text-[22px] leading-none" role="img" aria-hidden="true">🔗</span>
-                                            </div>
+                                            <Link2Traco aria-hidden strokeWidth={1.5} className="h-8 w-8 text-petroleo shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="font-serif text-base text-[#262420]">Auto de Infração Vinculado</p>
                                                 <p className="text-xs text-[#6B6659] mt-1">Gera um Auto de Infração com os mesmos dados do estabelecimento, autoridades e fundamentação, para assinatura própria e exportação em um único PDF.</p>
@@ -1168,9 +1164,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                             ) : (
                                 <>
                                     <div className="w-full min-w-0 flex items-start gap-3">
-                                        <div className="h-11 w-11 shrink-0 rounded-full bg-[#E4EEEC] flex items-center justify-center">
-                                            <span className="text-[22px] leading-none" role="img" aria-hidden="true">🔗</span>
-                                        </div>
+                                        <Link2Traco aria-hidden strokeWidth={1.5} className="h-8 w-8 text-petroleo shrink-0" />
                                         <p className="font-serif text-base text-[#262420] pt-2.5">{tipoAnexoAtual} Vinculado <span className="whitespace-nowrap">Nº {anexoMethods.watch('numeroProcesso')}</span></p>
                                     </div>
                                     {!anexoIsFinalized && !travaEdicaoCompleta && (

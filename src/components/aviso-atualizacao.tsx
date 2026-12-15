@@ -25,10 +25,24 @@ const INTERVALO_MS = 15 * 60 * 1000;
  *
  * Nunca interrompe o trabalho: é aviso, não recarregamento automático —
  * recarregar sozinho no meio de uma vistoria perderia o que não foi salvo.
+ *
+ * Para não virar aviso insistente:
+ *  - só avisa versão MAIS NOVA que a rodando. Durante uma publicação o
+ *    servidor alterna por alguns minutos entre a versão velha e a nova; antes,
+ *    qualquer diferença (inclusive para trás) acendia o aviso;
+ *  - quem clicou em Atualizar e voltou ainda na versão antiga (a página
+ *    ficou um tempo no cache do servidor) não é cobrado de novo pela mesma
+ *    versão nesta sessão;
+ *  - o "X" vale para aquela versão: só volta a aparecer quando sair outra.
  */
+const CHAVE_DISPENSADA = 'fiscalx:versao-dispensada';
+const CHAVE_TENTADA = 'fiscalx:versao-tentada';
+/** Carimbo de data ISO (o que scripts/gravar-versao.mjs grava localmente e no App Hosting). */
+const ehData = (v: string) => /^d{4}-d{2}-d{2}T/.test(v);
+const ler = (area: Storage, k: string) => { try { return area.getItem(k) } catch { return null } };
+const gravar = (area: Storage, k: string, v: string) => { try { area.setItem(k, v) } catch { /* modo privado */ } };
 export function AvisoAtualizacao() {
-  const [temAtualizacao, setTemAtualizacao] = useState(false);
-  const [dispensado, setDispensado] = useState(false);
+  const [publicada, setPublicada] = useState<string | null>(null);
 
   const conferir = useCallback(async () => {
     const rodando = process.env.NEXT_PUBLIC_BUILD_ID;
@@ -38,7 +52,12 @@ export function AvisoAtualizacao() {
       const res = await fetch('/versao.json', { cache: 'no-store' });
       if (!res.ok) return;
       const { build } = await res.json();
-      if (build && build !== rodando) setTemAtualizacao(true);
+      if (!build || build === rodando) { setPublicada(null); return; }
+      // Com carimbo de data dos dois lados, só conta se for mais nova.
+      if (ehData(build) && ehData(rodando) && build < rodando) return;
+      if (ler(localStorage, CHAVE_DISPENSADA) === build) return;
+      if (ler(sessionStorage, CHAVE_TENTADA) === build) return;
+      setPublicada(build);
     } catch {
       // Sem rede: não é erro que valha mostrar — tenta de novo na próxima.
     }
@@ -55,7 +74,16 @@ export function AvisoAtualizacao() {
     };
   }, [conferir]);
 
-  if (!temAtualizacao || dispensado) return null;
+  if (!publicada) return null;
+
+  const atualizar = () => {
+    gravar(sessionStorage, CHAVE_TENTADA, publicada);
+    window.location.reload();
+  };
+  const dispensar = () => {
+    gravar(localStorage, CHAVE_DISPENSADA, publicada);
+    setPublicada(null);
+  };
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[200] no-print w-[calc(100%-2rem)] max-w-sm">
@@ -69,14 +97,14 @@ export function AvisoAtualizacao() {
         </div>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={atualizar}
           className="shrink-0 h-9 px-3 rounded-lg bg-[#0E4A44] hover:bg-[#0B3A35] text-white text-sm font-semibold transition-colors"
         >
           Atualizar
         </button>
         <button
           type="button"
-          onClick={() => setDispensado(true)}
+          onClick={dispensar}
           aria-label="Agora não"
           className="shrink-0 h-9 w-9 rounded-lg flex items-center justify-center text-[#A39D8C] hover:text-[#262420] transition-colors"
         >

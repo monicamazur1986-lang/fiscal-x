@@ -1,16 +1,4 @@
-import {
-  FileText,
-  Sparkles,
-  ClipboardList,
-  CalendarDays,
-  Library,
-  Landmark,
-  ShieldAlert,
-  FileSignature,
-  LifeBuoy,
-  Scale,
-  type LucideIcon,
-} from "lucide-react";
+import { FileText, ClipboardList, CalendarDays, Library, Landmark, ShieldAlert, FileSignature, LifeBuoy, Scale, type LucideIcon, PenLine } from "lucide-react";
 
 export interface DashboardMenuItem {
   href: string;
@@ -28,6 +16,10 @@ export interface DashboardMenuItem {
   emDesenvolvimento?: boolean;
 }
 
+// HISTÓRICO — o menu agora usa cartões de traço monocromáticos (ícone de linha
+// em petróleo, ver dashboard-menu-grid.tsx e components/ui/cartao-icone.tsx);
+// `emoji` e `color` ficaram só por compatibilidade. Texto antigo:
+//
 // Cartões coloridos (mantendo a distinção visual rápida entre os itens), com
 // tons abatidos/profundos adaptados à paleta institucional — não os puros do
 // Tailwind, pra não destoar do papel/verde-petróleo/latão do resto do
@@ -44,7 +36,7 @@ export interface DashboardMenuItem {
 // mão do cartão cheio que ajuda a localização.
 export const DASHBOARD_MENU_ITEMS: DashboardMenuItem[] = [
   { href: "/intimacoes", label: "Autuações", description: "Lavrar, retomar rascunho ou consultar autuações emitidas", icon: FileText, emoji: "🧾", color: "#1F7A5C" },
-  { href: "/rascunho", label: "Fiscal AI", description: "Gerar rascunho ou tirar dúvidas com inteligência artificial", icon: Sparkles, emoji: "✨", color: "#9C7A3C" },
+  { href: "/rascunho", label: "Redação de autos", description: "Modelos prontos e artigos da legislação para o texto do auto", icon: PenLine, emoji: "✨", color: "#9C7A3C" },
   { href: "/agenda", label: "Agenda", description: "Compromissos e inspeções do dia", icon: CalendarDays, emoji: "📅", color: "#3D5A73" },
   { href: "/roteiros", label: "Roteiros", description: "Checklists técnicos de inspeção", icon: ClipboardList, emoji: "📋", color: "#6B4C80" },
   { href: "/pas", label: "PAS", description: "Processo Administrativo Sanitário", icon: Scale, emoji: "⚖️", color: "#7A2E3B" },

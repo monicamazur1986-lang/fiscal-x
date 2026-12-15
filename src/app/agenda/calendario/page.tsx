@@ -13,7 +13,7 @@ import { useState, useMemo, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { useInspecoes } from "@/hooks/use-inspecoes"
 import { useAuth } from "@/hooks/use-auth"
-import { Trash2, Loader2, Plus, BellRing } from "lucide-react"
+import { Trash2, Loader2, Plus, BellRing, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { format, isSameDay, addHours } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils"
 import type { Inspecao } from "@/lib/types"
 import { Textarea } from "@/components/ui/textarea"
+import { SeletorColegas, compartilhamentoNovo, useColegas } from "@/components/agenda/seletor-colegas"
 
 const ehProgramacao = (i: Inspecao) => i.tipoAgenda === 'programacao';
 
@@ -39,7 +40,7 @@ function Ponto({ insp }: { insp: Inspecao }) {
 export default function AgendamentosPage() {
   const router = useRouter()
   const { profile } = useAuth()
-  const { inspecoes, saveInspecao, deleteInspecao, loading, pendingSyncCount } = useInspecoes()
+  const { inspecoes, saveInspecao, deleteInspecao, compartilharInspecao, loading, pendingSyncCount } = useInspecoes()
 
   const [mounted, setMounted] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
@@ -58,6 +59,11 @@ export default function AgendamentosPage() {
   const [alertaMinutosAntes, setAlertaMinutosAntes] = useState(0)
   const [isAtivandoAlertas, setIsAtivandoAlertas] = useState(false)
   const [alertasAtivos, setAlertasAtivos] = useState(true)
+  // Compartilhar o compromisso — mesmo mecanismo da Programação: o colega
+  // marcado vê, edita e recebe o alerta junto.
+  const colegas = useColegas(isDialogOpen)
+  const [selecionados, setSelecionados] = useState<string[]>([])
+  const souDono = !editingInspecao || editingInspecao.fiscalId === profile?.uid
 
   useEffect(() => {
     setMounted(true)
@@ -91,7 +97,9 @@ export default function AgendamentosPage() {
       setDataAgendamento(format(editingInspecao.data, "yyyy-MM-dd"))
       setStatus(editingInspecao.status)
       setAlertaMinutosAntes(editingInspecao.alertaMinutosAntes ?? 0)
+      setSelecionados(editingInspecao.compartilhadoCom || [])
     } else {
+      setSelecionados([])
       setTitulo("")
       setDescricao("")
       // Clique com horário real (visão Semana) usa esse horário; clique num
@@ -106,7 +114,8 @@ export default function AgendamentosPage() {
 
   // Arquivados e excluídos saem da agenda; o resto aparece no calendário.
   const visiveis = useMemo(
-    () => inspecoes.filter(i => !i.deleted && i.status !== 'arquivado' && i.status !== 'cancelada'),
+    () => // Programação pendente (sem dia marcado) não tem lugar no calendário.
+    inspecoes.filter(i => !i.deleted && !i.semData && i.status !== 'arquivado' && i.status !== 'cancelada'),
     [inspecoes]
   );
 
@@ -115,6 +124,7 @@ export default function AgendamentosPage() {
     title: i.titulo,
     start: i.data,
     end: addHours(i.data, 1),
+    allDay: !!i.semHorario,
     resource: i,
   })), [visiveis]);
 
@@ -193,6 +203,11 @@ export default function AgendamentosPage() {
         // compromisso cujo alerta já tinha sido enviado).
         alertaEnviadoEm: '',
       }, editingInspecao?.id)
+
+      if (souDono) {
+        const novos = compartilhamentoNovo(editingInspecao, colegas, selecionados)
+        if (novos) await compartilharInspecao(resultado.id, novos, "editar")
+      }
 
       if (resultado.synced) {
         toast({ title: editingInspecao ? "Compromisso atualizado" : "Compromisso marcado" })
@@ -295,13 +310,16 @@ export default function AgendamentosPage() {
                       className="group -mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-md px-2 py-2 text-left hover:bg-papel transition-colors"
                     >
                       <Ponto insp={insp} />
-                      <span className="w-10 shrink-0 text-xs tabular-nums text-grafite pt-px">{format(insp.data, "HH:mm")}</span>
+                      <span className="w-10 shrink-0 text-xs tabular-nums text-grafite pt-px">{insp.semHorario ? "dia" : format(insp.data, "HH:mm")}</span>
                       <span className={cn(
                         "min-w-0 flex-1 text-sm leading-snug text-tinta",
                         insp.status === 'concluido' && "text-pedra line-through decoration-pedra/50"
                       )}>
                         {insp.titulo}
                       </span>
+                      {((insp.compartilhadoCom?.length ?? 0) > 0 || insp.fiscalId !== profile?.uid) && (
+                        <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-colega" aria-label="Compartilhado" />
+                      )}
                     </button>
                   </li>
                 ))}
@@ -365,9 +383,10 @@ export default function AgendamentosPage() {
                 </div>
               )}
             </div>
+            <SeletorColegas item={editingInspecao} colegas={colegas} selecionados={selecionados} onChange={setSelecionados} souDono={souDono} />
             <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} rows={2} className="resize-none" placeholder="Observações (opcional)" />
             <div className="flex items-center gap-2 pt-1">
-              {editingInspecao && (
+              {editingInspecao && souDono && (
                 <Button type="button" variant="ghost" size="icon" onClick={handleDelete} aria-label="Excluir compromisso" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
                   <Trash2 className="h-4 w-4" />
                 </Button>

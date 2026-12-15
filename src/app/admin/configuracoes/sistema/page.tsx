@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "@/hooks/use-auth"
 import { useAppConfig } from "@/hooks/use-app-config"
+import { MarcaComNome, MarcaSistema } from "@/components/brand-logo"
 import { storage } from "@/lib/firebase"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import {
@@ -148,46 +149,25 @@ export default function ConfigSistemaGlobalPage() {
       </header>
 
       <div className="grid grid-cols-1 gap-8">
+            {/* A marca do sistema é uma só e vem de public/marca.png — ver
+                components/brand-logo.tsx. O envio de logo por aqui foi
+                retirado: ele trocava a imagem dentro do app mas não o ícone
+                do atalho nem o da aba, e as artes ficavam misturadas. */}
             <Card className="bg-white border-2 border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
                 <CardHeader className="p-10 text-center space-y-2">
                     <CardTitle className="font-serif text-2xl text-[#262420] flex items-center justify-center gap-3">
                         <Layout className="h-6 w-6 text-primary" /> Logotipo do Sistema
                     </CardTitle>
-                    <CardDescription className="text-[#A39D8C] font-bold text-[11px]">Este logo substitui o mascote padrão em todas as telas</CardDescription>
+                    <CardDescription className="text-[#A39D8C] font-bold text-[11px]">A mesma marca no login, no cabeçalho, no ícone do app e na aba do navegador</CardDescription>
                 </CardHeader>
-                <CardContent className="p-10 space-y-10">
-                    <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-[#E4DFD1] rounded-lg bg-[#FAF8F3] gap-10">
-                        <div className="relative w-full max-w-[280px] aspect-square group shadow-sm bg-white rounded-lg p-8 flex items-center justify-center overflow-hidden">
-                            {systemLogo ? (
-                                <img src={systemLogo} alt="Marca Global" className="max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-105" />
-                            ) : (
-                                <div className="text-center text-[#A39D8C]"><Sparkles className="h-20 w-20 mx-auto mb-4" /><p className="text-xs font-semibold">Mascote Padrão</p></div>
-                            )}
-
-                            {systemLogo && (
-                                <div className="absolute inset-0 bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-lg">
-                                    <Button onClick={handleRemoveLogo} variant="destructive" size="icon" className="h-12 w-12 rounded-full shadow-flutuante"><Trash2 className="h-5 w-5" /></Button>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="w-full max-w-sm">
-                            <Label htmlFor="system-logo-upload" className="cursor-pointer w-full group">
-                                <div className="flex items-center justify-center gap-4 bg-primary text-white h-16 rounded-xl font-semibold text-[12px] group-hover:bg-primary/90 transition-all shadow-lg">
-                                    {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImageIcon className="h-5 w-5" />}
-                                    {systemLogo ? "Substituir Imagem" : "Carregar Logotipo Oficial"}
-                                </div>
-                                <input
-                                    id="system-logo-upload"
-                                    type="file"
-                                    className="sr-only"
-                                    accept="image/*"
-                                    onChange={handleFileUpload}
-                                    disabled={uploading}
-                                />
-                            </Label>
-                        </div>
+                <CardContent className="p-10 pt-0 flex flex-col items-center gap-6">
+                    <div className="flex flex-wrap items-center justify-center gap-8">
+                        <MarcaComNome largura={260} />
+                        <MarcaSistema size={96} />
                     </div>
+                    <p className="max-w-md text-center text-sm text-[#6B6659]">
+                        Para trocar a marca, a imagem nova vai para a pasta <code className="text-[#262420]">assets/marca</code> e o símbolo, a marca com o nome e os ícones são gerados de novo a partir dela — assim nenhuma tela fica com a arte antiga.
+                    </p>
                 </CardContent>
             </Card>
 

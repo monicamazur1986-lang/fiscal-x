@@ -2,17 +2,7 @@
 "use client"
 
 import Link from "next/link"
-import {
-  FileText,
-  Home,
-  CalendarDays,
-  Sparkles,
-  ClipboardList,
-  MessageSquare,
-  Library,
-  ShieldAlert,
-  Scale
-} from "lucide-react"
+import { FileText, Home, CalendarDays, ClipboardList, MessageSquare, Library, ShieldAlert, Scale, PenLine } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { SentinelaMascot } from "./brand-logo"
@@ -24,7 +14,7 @@ import { SentinelaMascot } from "./brand-logo"
 const navItems: { href: string; icon: typeof Home; label: string; emDesenvolvimento?: boolean }[] = [
   { href: "/dashboard", icon: Home, label: "Início" },
   { href: "/intimacoes", icon: FileText, label: "Autuações" },
-  { href: "/rascunho", icon: Sparkles, label: "Fiscal AI" },
+  { href: "/rascunho", icon: PenLine, label: "Redação de autos" },
   { href: "/recados", icon: MessageSquare, label: "Recados" },
   { href: "/agenda", icon: CalendarDays, label: "Agenda" },
   { href: "/roteiros", icon: ClipboardList, label: "Roteiros" },
@@ -42,7 +32,7 @@ export function AppSidebar() {
         <div className="flex h-14 items-center justify-center border-b px-2 lg:h-[60px] lg:justify-start lg:px-6">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="scale-75 -ml-2 lg:scale-100 lg:-ml-0">
-              <SentinelaMascot className="w-12 h-12" simplified />
+              <SentinelaMascot width={44} />
             </div>
           </Link>
         </div>

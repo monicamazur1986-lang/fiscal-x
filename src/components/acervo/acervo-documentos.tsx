@@ -1058,7 +1058,7 @@ export function AcervoDocumentos({ titulo, subtitulo, escopo, situacao, novo, vo
                                       <DropdownMenuItem onClick={() => handleOpenAdjustment(item.id)} className="rounded text-xs font-medium h-9 px-3 cursor-pointer gap-2"><Scale className="h-3.5 w-3.5" /> Ajustar prazo</DropdownMenuItem>
                                     )}
                                     {!isRelatorio && isFinal && intimacao?.tipoTermo === 'AUTO DE INFRAÇÃO' && !intimacao?.pasId && (
-                                      <DropdownMenuItem onClick={() => router.push(`/pas?abrir=${intimacao.id}`)} className="rounded text-xs font-medium h-9 px-3 cursor-pointer gap-2"><Gavel className="h-3.5 w-3.5" /> Abrir PAS</DropdownMenuItem>
+                                      <DropdownMenuItem onClick={() => router.push(`/pas/novo?ai=${intimacao.id}`)} className="rounded text-xs font-medium h-9 px-3 cursor-pointer gap-2"><Gavel className="h-3.5 w-3.5" /> Abrir PAS</DropdownMenuItem>
                                     )}
                                     {!isRelatorio && isFinal && (
                                       <>

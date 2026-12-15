@@ -111,6 +111,47 @@ function quebrarPorBr(el: HTMLElement): boolean {
 }
 
 /**
+ * Um quadro (ver pas-quadros.ts) com texto comprido, como a fundamentação de
+ * um julgamento, vira vários quadros de uma fatia cada, com as bordas de
+ * encontro apagadas: lido na sequência é o mesmo quadro, mas pode mudar de
+ * folha entre um parágrafo e outro. Repartir a tabela pelos filhos, como se
+ * faz com os demais blocos, soltaria linhas e células fora da tabela.
+ */
+function fatiarQuadro(tabela: HTMLElement): HTMLElement[] {
+  const fatias: HTMLElement[] = [];
+  const novaFatia = (linha: HTMLElement) => {
+    const t = tabela.cloneNode(false) as HTMLElement;
+    const corpo = document.createElement('tbody');
+    corpo.appendChild(linha);
+    t.appendChild(corpo);
+    t.style.marginBottom = '0';
+    fatias.push(t);
+  };
+  (Array.from(tabela.querySelectorAll(':scope > tbody > tr')) as HTMLElement[]).forEach((tr) => {
+    const td = tr.children.length === 1 ? (tr.children[0] as HTMLElement) : null;
+    let pedacos = td ? filhosDivisiveis(td) : [];
+    if (td && pedacos.length < 2 && quebrarPorBr(td)) pedacos = Array.from(td.children) as HTMLElement[];
+    if (!td || pedacos.length < 2) {
+      novaFatia(tr.cloneNode(true) as HTMLElement);
+      return;
+    }
+    pedacos.forEach((pedaco, i) => {
+      const linha = tr.cloneNode(false) as HTMLElement;
+      const celula = td.cloneNode(false) as HTMLElement;
+      if (i > 0) { celula.style.borderTop = 'none'; celula.style.paddingTop = '0'; }
+      if (i < pedacos.length - 1) { celula.style.borderBottom = 'none'; celula.style.paddingBottom = '0'; }
+      celula.appendChild(pedaco.cloneNode(true));
+      linha.appendChild(celula);
+      novaFatia(linha);
+    });
+  });
+  // Duas linhas vizinhas têm cada uma a sua borda; sem isto dobrariam.
+  fatias.forEach((f, i) => { if (i > 0) f.style.marginTop = '-1px'; });
+  if (fatias.length) fatias[fatias.length - 1].style.marginBottom = tabela.style.marginBottom;
+  return fatias;
+}
+
+/**
  * O html2canvas carrega cada `<img>` por conta própria e, quando uma delas
  * falha, ele rejeita uma promise interna passando o próprio `Event` de erro
  * (ver `img.onerror = reject` no Cache dele). Como essa promise fica no cache
@@ -198,6 +239,12 @@ export async function renderPasIntoPdf(
    *  folha real, mas sem o padding vertical — o espaço de cima e de baixo é
    *  reservado no PDF pelo timbre e pelo rodapé, desenhados à parte. */
   garantirEstiloDaFolha(staging);
+  // O html2canvas acha a linha de base do texto medindo um <img> de 1px que
+  // ele mesmo põe na página. O reset do Tailwind deixa todo <img> em bloco, a
+  // medida sai errada e o texto desce dentro dos quadros, encostando na borda.
+  const estiloMedida = document.createElement('style');
+  estiloMedida.textContent = 'img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP"] { display: inline !important; }';
+  staging.appendChild(estiloMedida);
   const criarFolha = () => {
     const folha = document.createElement('div');
     folha.className = `${sourceEl.className} ${CLASSE_FOLHA}`;
@@ -299,17 +346,28 @@ export async function renderPasIntoPdf(
       if (atual.offsetHeight <= alturaUtilPx) return;
       atual.removeChild(el);
 
+      // Cabe inteiro numa folha limpa? Então vai para ela. Se nem assim cabe,
+      // terá de ser repartido de qualquer jeito: começa já nesta folha, senão
+      // ela ficaria só com o título da peça.
       if (atual.childElementCount > 0) {
-        fecharFolha();
-        semMargemNoTopo(el);
-        atual.appendChild(el);
-        if (atual.offsetHeight <= alturaUtilPx) return;
-        atual.removeChild(el);
+        const prova = criarFolha();
+        prova.appendChild(el);
+        const cabeSozinho = prova.offsetHeight <= alturaUtilPx;
+        prova.removeChild(el);
+        staging.removeChild(prova);
+        if (cabeSozinho) {
+          fecharFolha();
+          semMargemNoTopo(el);
+          atual.appendChild(el);
+          return;
+        }
       }
 
       let filhos = filhosDivisiveis(el);
       if (filhos.length === 0 && quebrarPorBr(el)) filhos = Array.from(el.children) as HTMLElement[];
       if (filhos.length === 0) {
+        fecharFolha();
+        semMargemNoTopo(el);
         // Indivisível e maior que a folha (uma foto enorme, por exemplo):
         // vai sozinho numa folha e é reduzido proporcionalmente na hora de
         // desenhar — nunca cortado.
@@ -317,6 +375,18 @@ export async function renderPasIntoPdf(
         fecharFolha();
         return;
       }
+
+      // Quadro de mais de meia folha é fatiado para aproveitar o espaço; os
+      // menores mudam de folha inteiros.
+      filhos = filhos.flatMap((f) => {
+        if (!f.matches('table[data-quadro]')) return [f];
+        const molde = el.cloneNode(false) as HTMLElement;
+        molde.appendChild(f);
+        atual.appendChild(molde);
+        const altura = f.offsetHeight;
+        atual.removeChild(molde);
+        return altura > alturaUtilPx * 0.5 ? fatiarQuadro(f) : [f];
+      });
 
       // A casca repete o container em cada folha. Herdar a margem de topo do
       // original faria o vao aparecer de novo no alto de cada continuacao —

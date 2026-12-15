@@ -29,6 +29,7 @@ import {
 import { calculateDeadline } from "@/lib/prazo"
 import { baseLegalDoMunicipio } from "@/lib/base-legal-municipal"
 import { PAS_FASE_LABEL, PAS_FASE_COR } from "@/lib/pas-textos-padrao"
+import { diasDesde, esperaDoChefe, haDias, type SituacaoPas } from "@/lib/pas-situacao"
 import { cn } from "@/lib/utils"
 import type { Folder as FolderType, Pas } from "@/lib/types"
 
@@ -144,15 +145,14 @@ export function CartaoPas({
     return calculateDeadline({ status: 'finalizado', dataIntimacao: pas.dataCienciaAI, prazoDias: baseLegalDoMunicipio(pas.municipioId).defesa.dias, municipioId: pas.municipioId });
   }, [pas]);
 
+  const espera = pas.fase === 'arquivamento' ? undefined : esperaDoChefe(pas);
   const pastaAtual = pastas?.find((f) => f.id === pas.folderId);
   const mostrarResponsavel = !ocultarResponsavel && !!pas.responsavelAtualNome;
 
   return (
-    <div className="w-full flex items-center gap-1.5 bg-white border border-[#E4DFD1] rounded-xl p-2 pl-4 transition-all hover:border-[#7A2E3B]/40 hover:shadow-[0_10px_24px_-16px_rgba(38,36,32,0.4)]">
+    <div className="w-full flex items-center gap-1.5 bg-white border border-cartao-borda rounded-md p-2 pl-4 transition-colors hover:border-petroleo">
       <button onClick={onAbrir} className="flex-1 min-w-0 flex items-center gap-3 text-left py-2">
-        <div className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0 bg-[#7A2E3B]/10 text-[#7A2E3B]">
-          <Scale className="h-5 w-5" />
-        </div>
+        <Scale aria-hidden strokeWidth={1.5} className="hidden h-7 w-7 shrink-0 text-petroleo sm:block" />
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -177,6 +177,7 @@ export function CartaoPas({
               </span>
             )}
           </div>
+          {espera && <p className="mt-0.5 text-xs text-dourado">Aguarda a assinatura de {espera.nome} {haDias(diasDesde(espera.desde))}</p>}
         </div>
       </button>
 
@@ -308,58 +309,19 @@ export function SecaoPas({ grupo, children }: { grupo: GrupoPas; children: React
   );
 }
 
-export function VazioPas({ isRoot, filtro }: { isRoot: boolean; filtro?: 'todos' | 'arquivados' | 'pasta' }) {
-  if (filtro === 'arquivados') {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
-        <Archive className="h-8 w-8 text-[#A39D8C]" />
-        <p className="text-sm text-[#6B6659] max-w-sm">Nenhum processo arquivado.</p>
-      </div>
-    );
-  }
-  if (filtro === 'pasta') {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
-        <Folder className="h-8 w-8 text-[#A39D8C]" />
-        <p className="text-sm text-[#6B6659] max-w-sm">Nenhum processo nesta pasta ainda — mova um pelo menu de cada processo.</p>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-[#E4DFD1] rounded-xl bg-white">
-      <Inbox className="h-8 w-8 text-[#A39D8C]" />
-      <p className="text-sm text-[#6B6659] max-w-sm">
-        {isRoot
-          ? "Nenhum PAS aberto neste município."
-          : 'Nenhum processo aberto. Um PAS nasce sempre de um Auto de Infração já finalizado — use "Abrir PAS".'}
-      </p>
-    </div>
-  );
-}
+const TEXTO_VAZIO: Record<SituacaoPas, string> = {
+  andamento: 'Nenhum processo em andamento. Um PAS nasce sempre de um Auto de Infração já finalizado.',
+  julgamento: 'Nenhum processo aguardando julgamento.',
+  encaminhados: 'Nenhum processo encaminhado para você.',
+  arquivados: 'Nenhum processo arquivado.',
+};
 
-export function FiltroPastaPas({
-  ativa,
-  tom = 'normal',
-  onClick,
-  children,
-}: {
-  ativa: boolean;
-  tom?: 'normal' | 'arquivados';
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+export function VazioPas({ situacao, filtrado }: { situacao: SituacaoPas; filtrado?: boolean }) {
+  const Icone = filtrado ? Folder : situacao === 'arquivados' ? Archive : Inbox;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-colors",
-        ativa
-          ? (tom === 'arquivados' ? "bg-[#F1E9D6] text-[#9C7A3C]" : "bg-[#E4EEEC] text-[#0E4A44]")
-          : "text-[#6B6659] hover:bg-white"
-      )}
-    >
-      {children}
-    </button>
+    <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-cartao-borda bg-white px-6 py-16 text-center">
+      <Icone aria-hidden strokeWidth={1.5} className="h-8 w-8 text-pedra" />
+      <p className="max-w-sm text-sm text-grafite">{filtrado ? 'Nenhum processo neste filtro.' : TEXTO_VAZIO[situacao]}</p>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import type { Pas, PasPeca, PasPecaTipo } from '@/lib/types';
+import type { Pas, PasPeca, PasPecaTipo, PasVersaoPeca } from '@/lib/types';
 import { db } from '@/lib/firebase';
 import {
   collection,
@@ -9,7 +9,9 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   getDocs,
+  writeBatch,
   onSnapshot,
   orderBy,
   query,
@@ -21,6 +23,7 @@ import { useAuth } from './use-auth';
 import { normalizeId } from '@/lib/utils';
 import { attemptFirestoreWrite } from '@/lib/firestore-offline';
 import { textoDocumentoOrigem } from '@/lib/pas-textos-padrao';
+import { aplicarTrocas, type TrocaTexto } from '@/lib/pas-trocas';
 
 const LOCAL_STORAGE_KEY = 'fiscal_x_pas_v1';
 
@@ -209,6 +212,13 @@ export function usePas(options?: { municipioIdOverride?: string }) {
     await attemptFirestoreWrite(setDoc(doc(db, 'pas', id), { ...data, updatedAt: new Date().toISOString() }, { merge: true }));
   }, []);
 
+  // A gravação do processo mescla os campos, e mesclar não tira nada de
+  // dentro de `rascunhosPecas`: o rascunho só some se for apagado pelo nome.
+  const apagarRascunhoPeca = useCallback(async (id: string, chave: string) => {
+    if (!db) return;
+    await attemptFirestoreWrite(setDoc(doc(db, 'pas', id), { rascunhosPecas: { [chave]: deleteField() }, updatedAt: new Date().toISOString() }, { merge: true }));
+  }, []);
+
   // Exclusão de verdade (não é lixeira) — pensada pra corrigir um PAS aberto
   // por engano/teste. Apaga as peças primeiro (Firestore não apaga
   // subcoleção sozinho ao apagar o doc pai) e só depois o processo em si.
@@ -216,14 +226,21 @@ export function usePas(options?: { municipioIdOverride?: string }) {
     if (!db) return;
     const pecasSnap = await getDocs(collection(db, 'pas', id, 'pecas'));
     await Promise.all(pecasSnap.docs.map((d) => attemptFirestoreWrite(deleteDoc(d.ref))));
+    try {
+      const versoesSnap = await getDocs(collection(db, 'pas', id, 'versoesPecas'));
+      await Promise.all(versoesSnap.docs.map((d) => attemptFirestoreWrite(deleteDoc(d.ref))));
+    } catch (e) {
+      console.warn('PAS: versões anteriores das peças não foram apagadas:', e);
+    }
     await attemptFirestoreWrite(deleteDoc(doc(db, 'pas', id)));
   }, []);
 
-  return { processos, loading, criarPas, anexarDocumentosOrigemAoPas, atualizarPas, excluirPas, needsMunicipioSelection };
+  return { processos, loading, criarPas, anexarDocumentosOrigemAoPas, atualizarPas, apagarRascunhoPeca, excluirPas, needsMunicipioSelection };
 }
 
 /** Peças (autos) de um processo específico — subcoleção `pas/{pasId}/pecas`,
- * sempre em ordem cronológica/numérica, nunca editadas depois de criadas. */
+ * sempre em ordem numérica. Corrigir uma peça guarda antes a versão anterior
+ * em `pas/{pasId}/versoesPecas` (ver corrigirPeca). */
 export function usePasPecas(pasId: string | null) {
   const { profile } = useAuth();
   const [pecas, setPecas] = useState<PasPeca[]>([]);
@@ -244,6 +261,7 @@ export function usePasPecas(pasId: string | null) {
 
   type NovaPeca = {
     tipo: PasPecaTipo; titulo: string; conteudoHtml: string; anexoUrl?: string; assinaturaUrl?: string;
+    soAnexo?: boolean; autoridadeNome?: string; autoridadeCargo?: string;
     assinadoForaDoSistema?: boolean; refPecaId?: string; refPecaNumero?: number;
     anexosAdicionais?: { url: string; nome: string }[];
     /** Liga a peça à autuação (Intimacao) real que a originou — ex.: o TIP
@@ -284,6 +302,9 @@ export function usePasPecas(pasId: string | null) {
         ...(item.anexosAdicionais?.length ? { anexosAdicionais: item.anexosAdicionais } : {}),
         ...(item.assinaturaUrl ? { assinaturaUrl: item.assinaturaUrl } : {}),
         ...(item.assinadoForaDoSistema ? { assinadoForaDoSistema: true } : {}),
+        ...(item.soAnexo ? { soAnexo: true } : {}),
+        ...(item.autoridadeNome ? { autoridadeNome: item.autoridadeNome } : {}),
+        ...(item.autoridadeCargo ? { autoridadeCargo: item.autoridadeCargo } : {}),
         ...(item.refPecaId ? { refPecaId: item.refPecaId } : {}),
         ...(item.refPecaNumero !== undefined ? { refPecaNumero: item.refPecaNumero } : {}),
         ...(item.origemIntimacaoId ? { origemIntimacaoId: item.origemIntimacaoId } : {}),
@@ -350,38 +371,98 @@ export function usePasPecas(pasId: string | null) {
     }
   }, [pasId, pecas]);
 
-  /**
-   * CORRIGIR UM DADO DE IDENTIFICAÇÃO ERRADO EM TODA PEÇA ONDE ELE APARECE.
-   *
-   * Número do processo digitado errado na abertura do PAS é o caso que deu
-   * origem a isto: corrigir só `pas.numeroProcesso` arruma a capa e o
-   * cabeçalho, mas cada despacho/termo já lavrado guarda o número ERRADO no
-   * próprio texto (foi digitado ali, na hora em que a peça foi composta —
-   * ver textoDespachoInicial etc. em pas-textos-padrao.ts), e não muda
-   * sozinho quando o campo do processo é corrigido depois.
-   *
-   * NÃO é uma ferramenta de editar peça — troca só a ocorrência exata da
-   * string antiga pela nova, sem tocar em mais nada do texto (mesmo
-   * raciocínio de `String.split/join`, sem regex, pra não casar por
-   * engano um pedaço de outra palavra). Quem chama decide se cabe aqui
-   * (número do processo, nome do estabelecimento) — não é apropriado pra
-   * tudo: quem lavrou/assinou uma peça é fato histórico, não "erro" a
-   * corrigir em massa.
-   */
-  const corrigirTextoNasPecas = useCallback(async (buscar: string, substituir: string): Promise<{ pecasCorrigidas: number }> => {
+  /** Copia a peça como está para o histórico, no mesmo lote da alteração:
+   *  ou grava os dois, ou nenhum — nunca uma correção sem o teor anterior. */
+  const guardarVersao = useCallback((lote: ReturnType<typeof writeBatch>, peca: PasPeca, motivo?: string) => {
+    const { id, ...dados } = peca;
+    const versao: Omit<PasVersaoPeca, 'id'> = {
+      pecaId: id,
+      peca: dados,
+      ...(motivo?.trim() ? { motivo: motivo.trim() } : {}),
+      salvaEm: new Date().toISOString(),
+      salvaPorUid: profile!.uid,
+      salvaPorNome: profile!.displayName || 'Fiscal',
+    };
+    lote.set(doc(collection(db!, 'pas', pasId!, 'versoesPecas')), versao);
+  }, [pasId, profile]);
+
+  /** Corrige uma peça já lavrada. Campo `undefined` em `dados` é APAGADO da
+   *  peça (ex.: assinatura que caiu com a correção); campo ausente fica como
+   *  está. */
+  const corrigirPeca = useCallback(async (
+    pecaId: string,
+    dados: Partial<Pick<PasPeca, 'titulo' | 'conteudoHtml' | 'criadoEm' | 'anexoUrl' | 'anexosAdicionais' | 'assinaturaUrl' | 'assinadoForaDoSistema' | 'soAnexo' | 'criadoPorUid' | 'criadoPorNome'>>,
+    motivo?: string
+  ) => {
+    if (!pasId || !db || !profile) throw new Error('Processo não carregado.');
+    const atual = pecas.find((p) => p.id === pecaId);
+    if (!atual) throw new Error('Peça não encontrada.');
+    const lote = writeBatch(db);
+    guardarVersao(lote, atual, motivo);
+    lote.update(doc(db, 'pas', pasId, 'pecas', pecaId), {
+      ...Object.fromEntries(Object.entries(dados).map(([k, v]) => [k, v === undefined ? deleteField() : v])),
+      corrigidaEm: new Date().toISOString(),
+      corrigidaPorNome: profile.displayName || 'Fiscal',
+      correcoes: (atual.correcoes || 0) + 1,
+    });
+    await attemptFirestoreWrite(lote.commit());
+  }, [pasId, pecas, profile, guardarVersao]);
+
+  /** Versões anteriores de uma peça, da mais recente para a mais antiga. */
+  const buscarVersoes = useCallback(async (pecaId: string): Promise<PasVersaoPeca[]> => {
+    if (!pasId || !db) return [];
+    const snap = await getDocs(query(collection(db, 'pas', pasId, 'versoesPecas'), where('pecaId', '==', pecaId)));
+    return snap.docs
+      .map((d) => ({ ...d.data(), id: d.id }) as PasVersaoPeca)
+      .sort((a, b) => b.salvaEm.localeCompare(a.salvaEm));
+  }, [pasId]);
+
+  /** Troca a peça de lugar com a vizinha, acertando as retificações que
+   *  citam uma das duas pelo número. */
+  const moverPeca = useCallback(async (pecaId: string, passo: -1 | 1) => {
     if (!pasId || !db) throw new Error('Processo não carregado.');
-    if (!buscar || buscar === substituir) return { pecasCorrigidas: 0 };
-    const afetadas = pecas.filter((p) => p.conteudoHtml.includes(buscar));
-    for (const p of afetadas) {
-      // eslint-disable-next-line no-await-in-loop -- poucas peças, e cada uma reporta o próprio erro se falhar
-      await attemptFirestoreWrite(
-        updateDoc(doc(db, 'pas', pasId, 'pecas', p.id), {
-          conteudoHtml: p.conteudoHtml.split(buscar).join(substituir),
-        })
-      );
-    }
-    return { pecasCorrigidas: afetadas.length };
+    const i = pecas.findIndex((p) => p.id === pecaId);
+    const a = pecas[i];
+    const b = pecas[i + passo];
+    if (!a || !b) return;
+    const novo = new Map([[a.id, b.numero], [b.id, a.numero]]);
+    const lote = writeBatch(db);
+    pecas.forEach((p) => {
+      const numero = novo.get(p.id);
+      const ref = p.refPecaId ? novo.get(p.refPecaId) : undefined;
+      if (numero === undefined && ref === undefined) return;
+      lote.update(doc(db!, 'pas', pasId, 'pecas', p.id), {
+        ...(numero !== undefined ? { numero } : {}),
+        ...(ref !== undefined ? { refPecaNumero: ref } : {}),
+      });
+    });
+    await attemptFirestoreWrite(lote.commit());
   }, [pasId, pecas]);
 
-  return { pecas, loading, adicionarPeca, adicionarPecas, excluirPeca, corrigirTextoNasPecas };
+  /**
+   * Corrige um dado de IDENTIFICAÇÃO (número, nome, CNPJ, endereço) no texto
+   * de toda peça onde ele aparece: cada despacho/termo guarda o dado como foi
+   * digitado na hora, e não muda sozinho quando o processo é corrigido.
+   *
+   * Troca só a ocorrência exata, e nunca no meio de outro número ou palavra
+   * ("1/2026" não pode casar dentro de "11/2026"). Todas as trocas entram de
+   * uma vez porque chamadas separadas partiriam do mesmo texto antigo e a
+   * última desfaria as anteriores.
+   */
+  const corrigirTextoNasPecas = useCallback(async (trocas: TrocaTexto[]): Promise<{ pecasCorrigidas: number }> => {
+    if (!pasId || !db || !profile) throw new Error('Processo não carregado.');
+    const lote = writeBatch(db);
+    let pecasCorrigidas = 0;
+    for (const p of pecas) {
+      const novo = aplicarTrocas(p.conteudoHtml, trocas);
+      if (novo === p.conteudoHtml) continue;
+      guardarVersao(lote, p, 'Correção dos dados do processo');
+      lote.update(doc(db, 'pas', pasId, 'pecas', p.id), { conteudoHtml: novo, correcoes: (p.correcoes || 0) + 1 });
+      pecasCorrigidas += 1;
+    }
+    if (pecasCorrigidas > 0) await attemptFirestoreWrite(lote.commit());
+    return { pecasCorrigidas };
+  }, [pasId, pecas, profile, guardarVersao]);
+
+  return { pecas, loading, adicionarPeca, adicionarPecas, excluirPeca, corrigirPeca, moverPeca, buscarVersoes, corrigirTextoNasPecas };
 }

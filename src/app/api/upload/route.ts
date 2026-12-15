@@ -8,7 +8,7 @@ import { getAuth } from "firebase-admin/auth";
 // initializeApp() é global por processo — `getApps().length` só é 0 na
 // PRIMEIRA vez que qualquer rota chama isso no processo (build do Next ou
 // instância "quente" servindo várias rotas). Se algum outro módulo (ex.:
-// src/ai/usage-limit.ts, src/app/api/cron/*) rodar seu próprio initializeApp()
+// src/app/api/cron/*) rodar seu próprio initializeApp()
 // ANTES deste, sem passar storageBucket, esta rota herda esse app já
 // inicializado sem bucket — e o getStorage().bucket() abaixo falha com
 // "Bucket name not specified or invalid" mesmo com a env var certa aqui.

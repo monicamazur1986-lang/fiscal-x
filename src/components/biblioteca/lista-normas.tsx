@@ -10,13 +10,19 @@
  * "Mais consultados" guarda no aparelho quantas vezes cada documento foi
  * aberto (registrarConsulta) e mostra os mais usados no topo, enquanto
  * nenhum filtro está ativo.
+ *
+ * Visual de cartões de traço (components/ui/cartao-icone.tsx): ícones de
+ * linha em petróleo, cartões brancos de borda fina, filtro ativo preenchido.
+ * A esfera continua indicada por um ponto de cor discreto — é informação,
+ * não decoração.
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { ChevronRight, X } from "lucide-react"
+import { BookMarked, BookOpen, ChevronRight, ClipboardList, FileText, Landmark, NotebookPen, Scale, ScrollText, StickyNote, X } from "lucide-react"
 import type { LegislacaoDocumento } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ChipIcone, FaixaCartoes, type IconeTraco } from "@/components/ui/cartao-icone"
 
 const CHAVE_CONSULTAS = "fiscalx:biblioteca-consultas"
 
@@ -31,23 +37,9 @@ const rotuloDaEsfera = (e?: string) => ESFERAS.find((x) => x.id === (e || "").to
 /** Ordem fixa dos tipos de norma, da mais geral à mais específica. */
 const ORDEM_TIPOS = ["Código", "Lei", "Decreto", "RDC", "Resolução", "Portaria", "Instrução Normativa", "Nota Técnica", "Manual"]
 
-const EMOJI_TIPO: Record<string, string> = {
-  "Código": "📕", "Lei": "⚖️", "Decreto": "📜", "RDC": "🏛️", "Resolução": "📋",
-  "Portaria": "📄", "Instrução Normativa": "🗒️", "Nota Técnica": "📝", "Manual": "📘",
-}
-
-/** Emoji do tema numa caixinha tingida pela cor da esfera. */
-function Icone({ emoji, esfera, tamanho = "md" }: { emoji: string; esfera?: string; tamanho?: "md" | "sm" }) {
-  const cor = corDaEsfera(esfera)
-  return (
-    <span
-      className={cn("flex shrink-0 items-center justify-center rounded-xl", tamanho === "md" ? "h-11 w-11" : "h-9 w-9 rounded-lg")}
-      style={{ backgroundColor: `${cor}17`, boxShadow: `inset 0 0 0 1px ${cor}22` }}
-      aria-hidden
-    >
-      <span className={tamanho === "md" ? "text-[22px] leading-none" : "text-[18px] leading-none"}>{emoji}</span>
-    </span>
-  )
+const ICONE_TIPO: Record<string, IconeTraco> = {
+  "Código": BookMarked, "Lei": Scale, "Decreto": ScrollText, "RDC": Landmark, "Resolução": ClipboardList,
+  "Portaria": FileText, "Instrução Normativa": StickyNote, "Nota Técnica": NotebookPen, "Manual": BookOpen,
 }
 
 type Consultas = Record<string, { n: number; em: number }>
@@ -73,28 +65,13 @@ function partesDoTitulo(doc: LegislacaoDocumento): { numero: string; assunto: st
   return { numero: "", assunto: t }
 }
 
-function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={ativo}
-      className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
-        ativo ? "border-tinta bg-tinta text-white" : "border-linha bg-white text-grafite hover:border-pedra"
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Linha({ doc, emojiTema, onAbrir }: { doc: LegislacaoDocumento; emojiTema?: string; onAbrir: () => void }) {
+function Linha({ doc, iconeTema, onAbrir }: { doc: LegislacaoDocumento; iconeTema?: IconeTraco; onAbrir: () => void }) {
   const { numero, assunto } = partesDoTitulo(doc)
+  const Icone = iconeTema || ICONE_TIPO[doc.categoria] || FileText
   return (
     <li>
-      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-papel-claro">
-        <Icone emoji={emojiTema || EMOJI_TIPO[doc.categoria] || "📄"} esfera={doc.esfera} />
+      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-3.5 rounded-md border border-cartao-borda bg-white px-4 py-3 text-left transition-colors hover:border-petroleo">
+        <Icone aria-hidden strokeWidth={1.5} className="h-7 w-7 shrink-0 text-petroleo" />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] leading-snug text-tinta group-hover:text-petroleo transition-colors">
             {numero ? <><span className="font-semibold">{numero}</span><span className="text-grafite"> — {assunto}</span></> : <span className="font-semibold">{assunto}</span>}
@@ -106,20 +83,20 @@ function Linha({ doc, emojiTema, onAbrir }: { doc: LegislacaoDocumento; emojiTem
             {doc.tema && <><span aria-hidden>·</span><span className="truncate">{doc.tema}</span></>}
           </span>
         </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-pedra opacity-0 transition-opacity group-hover:opacity-100" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-pedra transition-colors group-hover:text-petroleo" />
       </button>
     </li>
   )
 }
 
 export function ListaNormas({
-  docs, temas, emojiDoTema, onAbrir, mostrarTema = true,
+  docs, temas, iconeDoTema, onAbrir, mostrarTema = true,
 }: {
   /** Documentos já filtrados pela busca da página. */
   docs: LegislacaoDocumento[]
   /** Temas na ordem da página. */
   temas: readonly string[]
-  emojiDoTema: (tema: string) => string
+  iconeDoTema: (tema: string) => IconeTraco
   onAbrir: (d: LegislacaoDocumento) => void
   /** Dentro de uma categoria o filtro de tema não faz sentido. */
   mostrarTema?: boolean
@@ -164,29 +141,29 @@ export function ListaNormas({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="w-14 shrink-0 text-xs text-pedra">Esfera</span>
           {esferasPresentes.map((e) => (
-            <Chip key={e.id} ativo={esfera === e.id} onClick={() => setEsfera(esfera === e.id ? null : e.id)}>
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: e.cor }} /> {e.rotulo}
-            </Chip>
+            <ChipIcone key={e.id} ativo={esfera === e.id} onClick={() => setEsfera(esfera === e.id ? null : e.id)} className="h-8 text-[13px]">
+              <span className="h-2 w-2 rounded-full ring-1 ring-white/60" style={{ backgroundColor: e.cor }} /> {e.rotulo}
+            </ChipIcone>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="w-14 shrink-0 text-xs text-pedra">Tipo</span>
           {tiposPresentes.map((t) => (
-            <Chip key={t} ativo={tipo === t} onClick={() => setTipo(tipo === t ? null : t)}>
-              {EMOJI_TIPO[t] && <span className="text-[14px] leading-none" aria-hidden>{EMOJI_TIPO[t]}</span>}{t}
-            </Chip>
+            <ChipIcone key={t} icone={ICONE_TIPO[t] || FileText} ativo={tipo === t} onClick={() => setTipo(tipo === t ? null : t)} className="h-8 text-[13px]">
+              {t}
+            </ChipIcone>
           ))}
         </div>
         {mostrarTema && <div className="flex flex-wrap items-center gap-1.5">
           <span className="w-14 shrink-0 text-xs text-pedra">Tema</span>
           <Select value={tema ?? "todos"} onValueChange={(v) => setTema(v === "todos" ? null : v)}>
-            <SelectTrigger className="h-8 w-auto min-w-[14rem] rounded-full text-[13px]">
+            <SelectTrigger className="h-8 w-auto min-w-[14rem] rounded-md border-cartao-borda text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos os temas</SelectItem>
               {temasPresentes.map((t) => (
-                <SelectItem key={t} value={t}>{emojiDoTema(t)} {t}</SelectItem>
+                <SelectItem key={t} value={t}>{t}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -206,15 +183,17 @@ export function ListaNormas({
           )}
         </div>
         {resultado.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-linha py-14 text-center text-sm text-pedra">
+          <p className="rounded-md border border-dashed border-cartao-borda py-14 text-center text-sm text-pedra">
             Nenhum documento com esses filtros.
           </p>
         ) : (
-          <ul className="divide-y divide-linha-suave overflow-hidden rounded-lg border border-linha bg-white">
-            {resultado.map((d) => (
-              <Linha key={d.id} doc={d} emojiTema={d.tema ? emojiDoTema(d.tema) : undefined} onAbrir={() => abrir(d)} />
-            ))}
-          </ul>
+          <FaixaCartoes>
+            <ul className="space-y-2">
+              {resultado.map((d) => (
+                <Linha key={d.id} doc={d} iconeTema={d.tema ? iconeDoTema(d.tema) : undefined} onAbrir={() => abrir(d)} />
+              ))}
+            </ul>
+          </FaixaCartoes>
         )}
       </section>
     </div>
@@ -223,10 +202,10 @@ export function ListaNormas({
 
 /** Atalhos para os documentos mais abertos neste aparelho. */
 export function MaisConsultados({
-  docs, emojiDoTema, onAbrir,
+  docs, iconeDoTema, onAbrir,
 }: {
   docs: LegislacaoDocumento[]
-  emojiDoTema: (tema: string) => string
+  iconeDoTema: (tema: string) => IconeTraco
   onAbrir: (d: LegislacaoDocumento) => void
 }) {
   const [consultas, setConsultas] = useState<Consultas>({})
@@ -241,17 +220,18 @@ export function MaisConsultados({
   return (
     <section>
       <h2 className="mb-3 text-[13px] font-semibold text-grafite">Mais consultados</h2>
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid gap-2.5 rounded-lg bg-faixa p-3 sm:grid-cols-2">
         {lista.map((d) => {
           const { numero, assunto } = partesDoTitulo(d)
+          const Icone = (d.tema && iconeDoTema(d.tema)) || ICONE_TIPO[d.categoria] || FileText
           return (
             <button
               key={d.id}
               type="button"
               onClick={() => { registrarConsulta(d.id); onAbrir(d) }}
-              className="flex items-center gap-3 rounded-xl border border-linha bg-white px-3 py-2.5 text-left shadow-folha transition-all hover:-translate-y-0.5 hover:border-petroleo/40"
+              className="flex items-center gap-3 rounded-md border border-cartao-borda bg-white px-3 py-2.5 text-left transition-colors hover:border-petroleo"
             >
-              <Icone emoji={(d.tema && emojiDoTema(d.tema)) || EMOJI_TIPO[d.categoria] || "📄"} esfera={d.esfera} tamanho="sm" />
+              <Icone aria-hidden strokeWidth={1.5} className="h-6 w-6 shrink-0 text-petroleo" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-tinta">{numero || assunto}</span>
                 {numero && <span className="block truncate text-xs text-grafite">{assunto}</span>}

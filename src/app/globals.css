@@ -22,6 +22,10 @@
     --papel: #F5F2EA;
     --papel-claro: #FAF8F3;
     --colega: #7A4F9C;
+    /* Cartões de traço (ícone de linha + nome, ver components/ui/cartao-icone.tsx):
+       borda cinza-esverdeada fina e a faixa clara sobre a qual eles ficam. */
+    --cartao-borda: #D3DDD8;
+    --faixa: #EEF3F1;
 
     --background: 43 41% 97%;
     --foreground: 40 9% 14%;

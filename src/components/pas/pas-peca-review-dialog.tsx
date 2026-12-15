@@ -2,18 +2,14 @@
 
 import { useEffect, useRef, useState } from "react"
 import { format } from "date-fns"
-import { ptBR } from "date-fns/locale"
-import { Loader2, PenTool, Check, Paperclip, X, Save } from "lucide-react"
+import { Loader2, Check, Paperclip, X, Save } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RichTextEditor } from "@/components/rich-text-editor"
-import { FolhaEscalada } from "@/components/folha-escalada"
-import { SignaturePad } from "@/components/signature-pad"
-import { PasTimbreOficial } from "@/components/pas/pas-timbre-oficial"
-import { useAuth } from "@/hooks/use-auth"
+import { CampoAssinatura } from "@/components/pas/campo-assinatura"
+import { FolhaPas } from "@/components/pas/folha-pas"
 
 export interface PasPecaConfirmacao {
   assinaturaUrl?: string;
@@ -110,11 +106,9 @@ export function PasPecaReviewDialog({
   secretaria,
   departamento,
 }: PasPecaReviewDialogProps) {
-  const { profile } = useAuth();
   const [conteudo, setConteudo] = useState("");
   const [assinaturaUrl, setAssinaturaUrl] = useState<string | undefined>(undefined);
   const [assinadoForaDoSistema, setAssinadoForaDoSistema] = useState(false);
-  const [isSignPadOpen, setIsSignPadOpen] = useState(false);
   const [isSalvando, setIsSalvando] = useState(false);
   const [isSalvandoRascunho, setIsSalvandoRascunho] = useState(false);
   const [anexoExternoFile, setAnexoExternoFile] = useState<File | undefined>(undefined);
@@ -184,57 +178,19 @@ export function PasPecaReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Folha A4 de verdade (timbre + corpo + fechamento juntos, numa peça
-            só) escalada pro tamanho da tela — mesmo padrão da autuação e do
-            relatório de roteiro (ver useEscalaFolha). Antes, o timbre e a
-            assinatura viviam numa caixa de largura solta enquanto o corpo
-            abria dentro do próprio editor, com sua folha de 210mm fixos: em
-            tela estreita as duas partes desalinhavam e o editor cortava
-            palavra/letra na borda em vez de encolher junto. */}
-        <div className="document-paper-wrapper custom-scrollbar">
-          <FolhaEscalada deps={[revisao.titulo, assinaturaUrl, assinadoForaDoSistema, dataAtoStr]}>
-            <div className="flex flex-row items-center justify-between gap-4 mb-1 pb-2 border-b border-stone-200">
-              <PasTimbreOficial
-                logoUrl={logoUrl}
-                headerRichText={headerRichText}
-                secretaria={secretaria}
-                departamento={departamento}
-                nomeMunicipioExibicao={nomeMunicipioExibicao}
-                tamanho="pdf"
-              />
-            </div>
-
-            <div className="pt-3 text-[9pt]">
-              <p><strong>Processo Administrativo Sanitário nº:</strong> {numeroProcesso}</p>
-              <p><strong>Autuado:</strong> {autuado}</p>
-              {cnpj && <p><strong>CNPJ:</strong> {cnpj}</p>}
-            </div>
-
-            <div className="pt-3">
-              <p className="text-[11pt] font-black uppercase text-center tracking-wide">{revisao.titulo}</p>
-            </div>
-
-            {/* Corpo — editável, direto na folha (mesmo componente usado no
-                corpo da autuação), sem um editor de rich text separado
-                criando uma segunda folha de largura própria por dentro
-                desta. */}
-            <div className="pt-4">
-              <RichTextEditor value={conteudo} onChange={setConteudo} fontSize="11pt" minHeight="6em" />
-            </div>
-
-            {/* Fechamento — local/data automáticos + nome de quem vai assinar.
-                Sem imagem de assinatura quando for assinar fisicamente depois
-                de impresso — a linha e o nome ficam prontos pra caneta. */}
-            <div className="pt-8 pb-2 text-center space-y-6">
-              <p className="text-[10pt]">{nomeMunicipioExibicao.toUpperCase()}, {format(new Date(`${dataAtoStr}T12:00:00`), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}.</p>
-              {assinaturaUrl && !assinadoForaDoSistema && <img src={assinaturaUrl} alt="Assinatura" className="h-14 mx-auto object-contain" />}
-              <div className="pt-1 mx-auto w-full max-w-[260pt] border-t border-black">
-                <p className="font-bold uppercase text-[10pt] mt-1">{nomeAssinante}</p>
-              </div>
-              <p className="text-[7pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
-            </div>
-          </FolhaEscalada>
-        </div>
+        {/* A mesma folha da leitura, da correção e do PDF (ver folha-pas.tsx),
+            com o corpo editável direto nela. */}
+        <FolhaPas
+          identificacao={{ numeroProcesso, autuado, cnpj, nomeMunicipioExibicao, logoUrl, headerRichText, secretaria, departamento }}
+          titulo={revisao.titulo}
+          data={new Date(`${dataAtoStr}T12:00:00`)}
+          nome={nomeAssinante}
+          assinaturaUrl={assinaturaUrl}
+          assinadoNoPapel={assinadoForaDoSistema}
+          deps={[dataAtoStr]}
+        >
+          <RichTextEditor value={conteudo} onChange={setConteudo} fontSize="11pt" minHeight="6em" />
+        </FolhaPas>
 
         <div className="space-y-2.5 py-2 border-t border-[#E4DFD1]">
           {/* Modo "já pronto (anexar PDF)": o campo de anexo é a AÇÃO
@@ -278,54 +234,12 @@ export function PasPecaReviewDialog({
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            {assinaturaUrl && !assinadoForaDoSistema ? (
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#1F7A5C] font-medium">Assinado digitalmente</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsSignPadOpen(true)} className="rounded-md text-xs">Assinar de novo</Button>
-              </div>
-            ) : profile?.assinaturaSalva ? (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  disabled={assinadoForaDoSistema}
-                  onClick={() => { setAssinaturaUrl(profile.assinaturaSalva); setAssinadoForaDoSistema(false); }}
-                  className="rounded-md gap-2 bg-[#0E4A44] hover:bg-[#0B3A35]"
-                >
-                  <PenTool className="h-4 w-4" /> Assinar Eletronicamente
-                </Button>
-                <Button type="button" variant="ghost" size="sm" disabled={assinadoForaDoSistema} onClick={() => setIsSignPadOpen(true)} className="rounded-md text-xs text-[#A39D8C]">
-                  Desenhar outra assinatura
-                </Button>
-                <SignaturePad
-                  title={`Assinar — ${revisao.titulo}`}
-                  isOpen={isSignPadOpen}
-                  onOpenChange={setIsSignPadOpen}
-                  onSave={(url) => { setAssinaturaUrl(url); setAssinadoForaDoSistema(false); }}
-                />
-              </div>
-            ) : (
-              <SignaturePad
-                title={`Assinar — ${revisao.titulo}`}
-                isOpen={isSignPadOpen}
-                onOpenChange={setIsSignPadOpen}
-                onSave={(url) => { setAssinaturaUrl(url); setAssinadoForaDoSistema(false); }}
-                trigger={
-                  <Button type="button" variant="outline" disabled={assinadoForaDoSistema} className="rounded-md gap-2">
-                    <PenTool className="h-4 w-4" /> Assinar aqui
-                  </Button>
-                }
-              />
-            )}
-          </div>
-          <label className="flex items-start gap-2 text-xs text-[#6B6659] cursor-pointer">
-            <Checkbox
-              checked={assinadoForaDoSistema}
-              onCheckedChange={(v) => { setAssinadoForaDoSistema(!!v); if (v) setAssinaturaUrl(undefined); }}
-              className="mt-0.5"
-            />
-            Já foi (ou vai ser) assinado no papel, fora do sistema — não travar aqui esperando assinatura digital.
-          </label>
+          <CampoAssinatura
+            titulo={revisao.titulo}
+            assinaturaUrl={assinaturaUrl}
+            noPapel={assinadoForaDoSistema}
+            onMudar={(v) => { setAssinaturaUrl(v.assinaturaUrl); setAssinadoForaDoSistema(v.noPapel); }}
+          />
 
           {!revisao.modoAnexo && (
             <div className="pt-2 border-t border-[#F1EEE4]">

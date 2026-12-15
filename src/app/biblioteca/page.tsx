@@ -18,6 +18,11 @@ import {
   Building2,
   ChevronsUpDown,
 } from "lucide-react"
+import {
+  Baby, BedDouble, Bug, Flower2, FlaskConical, Landmark as LandmarkTraco, Library as LibraryTraco, Pill, Radiation,
+  Recycle, Sparkles as SparklesTraco, SprayCan, Stethoscope, BriefcaseMedical, UtensilsCrossed, Wheat,
+} from "lucide-react"
+import { CartaoIcone, FaixaCartoes, type IconeTraco } from "@/components/ui/cartao-icone"
 import { useToast } from "@/hooks/use-toast"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -170,26 +175,24 @@ function BibliotecaJuridicaConteudo() {
       .map((t) => ({ nome: t, docs: groups[t] }));
   }, [filteredResults, isSearching, selectedTema])
 
-  // Emoji no lugar do ícone de linha — mesmo conceito já aplicado em
-  // Roteiros de Inspeção e nos menus de Autuação: o emoji já vem colorido e
-  // com volume (fonte do próprio sistema operacional), sem precisar de
-  // nenhum arquivo de imagem novo.
-  const temaEmoji: Record<Tema, string> = {
-    'Normas Gerais e Institucionais': '🏛️',
-    'Alimentos e Bebidas': '🍽️',
-    'Farmácias e Medicamentos': '💊',
-    'Laboratórios e Serviços de Diagnóstico': '🧪',
-    'Serviços de Saúde (Assistência)': '🩺',
-    'Cosméticos, Perfumaria, Higiene e Saneantes': '🧴',
-    'Produtos e Equipamentos para Saúde': '🧰',
-    'Estética, Beleza e Bem-estar': '💅',
-    'Educação Infantil': '👶',
-    'Hospedagem e Turismo': '🏨',
-    'Serviços Funerários': '🕊️',
-    'Saneamento, Resíduos e Meio Ambiente': '♻️',
-    'Produtos Agropecuários e Veterinária': '🌾',
-    'Controle de Pragas e Desinfestação': '🐛',
-    'Radiação Ionizante e Produtos Químicos de Uso em Saúde': '☢️',
+  // Ícone de traço de cada categoria (cartões de traço, ver
+  // components/ui/cartao-icone.tsx) — uma cor só, a petróleo.
+  const temaIcone: Record<Tema, IconeTraco> = {
+    'Normas Gerais e Institucionais': LandmarkTraco,
+    'Alimentos e Bebidas': UtensilsCrossed,
+    'Farmácias e Medicamentos': Pill,
+    'Laboratórios e Serviços de Diagnóstico': FlaskConical,
+    'Serviços de Saúde (Assistência)': Stethoscope,
+    'Cosméticos, Perfumaria, Higiene e Saneantes': SprayCan,
+    'Produtos e Equipamentos para Saúde': BriefcaseMedical,
+    'Estética, Beleza e Bem-estar': SparklesTraco,
+    'Educação Infantil': Baby,
+    'Hospedagem e Turismo': BedDouble,
+    'Serviços Funerários': Flower2,
+    'Saneamento, Resíduos e Meio Ambiente': Recycle,
+    'Produtos Agropecuários e Veterinária': Wheat,
+    'Controle de Pragas e Desinfestação': Bug,
+    'Radiação Ionizante e Produtos Químicos de Uso em Saúde': Radiation,
   };
 
   const paletteByGroup: Record<string, { icon: string; badge: string; chip: string; glow: string }> = {
@@ -647,7 +650,7 @@ function BibliotecaJuridicaConteudo() {
   // Sugestões da busca: termos que o fiscal mais procura em campo.
   const SUGESTOES = ["Boas práticas", "Licença sanitária", "Código de Saúde", "Infrações", "Odontologia"];
 
-  const emojiDoTema = (t: string) => temaEmoji[t as Tema] || "📄";
+  const iconeDoTema = (t: string): IconeTraco => temaIcone[t as Tema] || LibraryTraco;
   const pastaAberta = selectedTema as string | null;
   const temasComDocs = TEMA_ORDER.filter((t) => (docsByTema[t]?.length || 0) > 0);
 
@@ -753,7 +756,7 @@ function BibliotecaJuridicaConteudo() {
           </div>
       ) : isSearching ? (
           // Busca: procura em tudo, ignora a categoria.
-          <ListaNormas docs={filteredResults} temas={TEMA_ORDER} emojiDoTema={emojiDoTema} onAbrir={(d) => setViewingDoc(d)} />
+          <ListaNormas docs={filteredResults} temas={TEMA_ORDER} iconeDoTema={iconeDoTema} onAbrir={(d) => setViewingDoc(d)} />
       ) : pastaAberta ? (
           <div className="space-y-6">
             <button
@@ -766,13 +769,8 @@ function BibliotecaJuridicaConteudo() {
             {pastaAberta === 'todos' ? (
               <h2 className="font-serif text-2xl text-tinta">Todos os documentos</h2>
             ) : (
-              <div
-                className="flex items-center gap-4 rounded-2xl px-5 py-4"
-                style={{ backgroundColor: `${temaCor[pastaAberta as Tema] || '#0E4A44'}14` }}
-              >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-folha">
-                  <span className="text-[30px] leading-none" aria-hidden>{emojiDoTema(pastaAberta)}</span>
-                </span>
+              <div className="flex items-center gap-4 rounded-md border border-cartao-borda bg-white px-5 py-4">
+                {(() => { const I = iconeDoTema(pastaAberta); return <I aria-hidden strokeWidth={1.25} className="h-11 w-11 shrink-0 text-petroleo" /> })()}
                 <div className="min-w-0">
                   <h2 className="font-serif text-2xl leading-tight text-tinta">{pastaAberta}</h2>
                   <p className="text-sm text-grafite">{docsByTema[pastaAberta as Tema]?.length || 0} documentos</p>
@@ -782,57 +780,43 @@ function BibliotecaJuridicaConteudo() {
             <ListaNormas
               docs={pastaAberta === 'todos' ? documents : (docsByTema[pastaAberta as Tema] || [])}
               temas={TEMA_ORDER}
-              emojiDoTema={emojiDoTema}
+              iconeDoTema={iconeDoTema}
               mostrarTema={pastaAberta === 'todos'}
               onAbrir={(d) => setViewingDoc(d)}
             />
           </div>
       ) : (
           <div className="space-y-9">
-            <MaisConsultados docs={documents} emojiDoTema={emojiDoTema} onAbrir={(d) => setViewingDoc(d)} />
+            <MaisConsultados docs={documents} iconeDoTema={iconeDoTema} onAbrir={(d) => setViewingDoc(d)} />
 
             <section>
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 className="text-[13px] font-semibold text-grafite">Categorias</h2>
                 <span className="text-xs text-pedra">{documents.length} documentos no acervo</span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {temasComDocs.map((tema) => {
-                  const cor = temaCor[tema];
-                  const n = docsByTema[tema].length;
-                  return (
-                    <button
+              <FaixaCartoes>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {temasComDocs.map((tema) => (
+                    <CartaoIcone
                       key={tema}
-                      type="button"
+                      icone={temaIcone[tema]}
+                      titulo={tema}
+                      extra={docsByTema[tema].length}
                       onClick={() => setSelectedTema(tema)}
-                      className="group relative flex min-h-[8.5rem] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-flutuante"
-                      style={{ backgroundColor: `${cor}12`, borderColor: `${cor}2E` }}
-                    >
-                      <span className="pointer-events-none absolute -bottom-6 -right-6 h-24 w-24 rounded-full opacity-60 transition-transform duration-300 group-hover:scale-125" style={{ backgroundColor: `${cor}14` }} />
-                      <span className="relative flex items-start justify-between gap-2">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-folha">
-                          <span className="text-[26px] leading-none" aria-hidden>{temaEmoji[tema]}</span>
-                        </span>
-                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white" style={{ backgroundColor: cor }}>{n}</span>
-                      </span>
-                      <span className="relative mt-3 block font-serif text-[15px] leading-snug text-tinta sm:text-base">{tema}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setSelectedTema('todos' as Tema)}
-                  className="group flex min-h-[8.5rem] flex-col justify-between rounded-2xl bg-petroleo p-4 text-left text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-flutuante"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
-                    <span className="text-[26px] leading-none" aria-hidden>📚</span>
-                  </span>
-                  <span className="mt-3 flex items-center justify-between gap-2">
-                    <span className="font-serif text-base">Ver todos</span>
-                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </button>
-              </div>
+                      className="h-full"
+                    />
+                  ))}
+                  <CartaoIcone
+                    icone={LibraryTraco}
+                    titulo="Ver todos"
+                    descricao={`${documents.length} documentos`}
+                    onClick={() => setSelectedTema('todos' as Tema)}
+                    selecionado
+                    seta
+                    className="h-full"
+                  />
+                </div>
+              </FaixaCartoes>
             </section>
           </div>
       )}

@@ -249,10 +249,9 @@ service cloud.firestore {
       // limpar as peças ao excluir o processo inteiro (excluirPas) quanto pra
       // remover uma peça juntada por engano — documento errado ou duplicado
       // (excluirPeca); em ambos os casos, só dono do PAS ou gestor.
-      // O update existe só pela renumeração que vem logo depois desse
-      // excluirPeca (a folha seguinte assume o número da que saiu): peça não
-      // é editada em lugar nenhum do app — corrigir conteúdo é Termo de
-      // Retificação, que nasce como peça nova.
+      // O update cobre a renumeração e a CORREÇÃO de peça já lavrada
+      // (corrigirPeca em use-pas.ts), que sempre guarda antes o teor anterior
+      // em versoesPecas, abaixo. O tipo da peça nunca muda.
       match /pecas/{pecaId} {
         allow read: if isAuthenticated() && (
           isRoot() ||
@@ -284,14 +283,6 @@ service cloud.firestore {
             )
           )
         );
-        // A renumeração (excluirPeca) e, à parte, a correção de um dado de
-        // IDENTIFICAÇÃO errado — número do processo digitado errado na
-        // abertura, por exemplo — que precisa ser trocado no texto de toda
-        // peça onde apareceu (ver corrigirTextoNasPecas em use-pas.ts,
-        // ligado a "Editar nº" em pas/[id]/page.tsx). Não é edição de
-        // mérito: o app só chama isto pra uma troca de string pontual,
-        // sempre com o fiscal revendo antes quantas peças/ocorrências vão
-        // mudar. Nenhum outro campo de conteúdo muda por aqui.
         allow update: if isAuthenticated() && (
           isRoot() || (
             get(/databases/$(database)/documents/pas/$(id)).data.municipioId == getUserData().municipioId &&
@@ -302,7 +293,41 @@ service cloud.firestore {
               isAdmin()
             )
           )
-        ) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['numero', 'refPecaNumero', 'conteudoHtml']);
+        ) && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'numero', 'refPecaNumero', 'titulo', 'conteudoHtml', 'criadoEm', 'anexoUrl', 'anexosAdicionais',
+          'assinaturaUrl', 'assinadoForaDoSistema', 'soAnexo', 'criadoPorUid', 'criadoPorNome',
+          'corrigidaEm', 'corrigidaPorNome', 'correcoes'
+        ])
+        // Quem corrige só pode assinar por si: a autoria fica como estava ou
+        // passa para quem está gravando, nunca para um terceiro.
+        && (request.resource.data.criadoPorUid == resource.data.criadoPorUid || request.resource.data.criadoPorUid == request.auth.uid)
+        // Ato decisório: só o gestor (ou quem o lavrou) muda. Os demais
+        // continuam podendo renumerar e acertar dados de identificação.
+        && (
+          !(resource.data.tipo in ['despacho_instrucao', 'julgamento_primeira_instancia', 'despacho_encaminhamento_tip', 'despacho_arquivamento'])
+          || isRoot() || isAdmin() || resource.data.criadoPorUid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['numero', 'refPecaNumero', 'conteudoHtml', 'correcoes'])
+        );
+      }
+
+      // Teor anterior de cada peça corrigida. Só se acrescenta: ninguém
+      // altera, e só sai junto com o processo inteiro (excluirPas).
+      match /versoesPecas/{versaoId} {
+        function doProcesso() {
+          let p = get(/databases/$(database)/documents/pas/$(id)).data;
+          return isRoot() || (p.municipioId == getUserData().municipioId && (
+            p.createdBy == request.auth.uid ||
+            p.get('responsavelAtualUid', null) == request.auth.uid ||
+            request.auth.uid in p.get('compartilhadoCom', []) ||
+            isAdmin()
+          ));
+        }
+        allow read: if isAuthenticated() && doProcesso();
+        allow create: if isAuthenticated() && doProcesso() && request.resource.data.salvaPorUid == request.auth.uid;
+        allow delete: if isAuthenticated() && (isRoot() || (
+          get(/databases/$(database)/documents/pas/$(id)).data.municipioId == getUserData().municipioId &&
+          (get(/databases/$(database)/documents/pas/$(id)).data.createdBy == request.auth.uid || isAdmin())
+        ));
       }
     }
 

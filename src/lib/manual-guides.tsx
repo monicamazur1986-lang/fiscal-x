@@ -1,16 +1,4 @@
-import {
-  FileText,
-  Sparkles,
-  Archive,
-  ClipboardList,
-  CalendarDays,
-  Library,
-  Landmark,
-  ShieldAlert,
-  FileSignature,
-  LifeBuoy,
-  type LucideIcon,
-} from "lucide-react";
+import { FileText, Archive, ClipboardList, CalendarDays, Library, Landmark, ShieldAlert, FileSignature, LifeBuoy, type LucideIcon, PenLine } from "lucide-react";
 import {
   CenaCartoes,
   CenaFormulario,
@@ -41,7 +29,7 @@ export interface ManualGuide {
 // visual direta entre "o card que eu toco" e "o manual que eu leio".
 const CORES_MENU: Record<string, { icon: LucideIcon; cor: string }> = {
   "nova-autuacao": { icon: FileText, cor: "#1F7A5C" },
-  "fiscal-ai": { icon: Sparkles, cor: "#9C7A3C" },
+  "fiscal-ai": { icon: PenLine, cor: "#9C7A3C" },
   agenda: { icon: CalendarDays, cor: "#3D5A73" },
   documentos: { icon: Archive, cor: "#524E45" },
   roteiros: { icon: ClipboardList, cor: "#6B4C80" },
@@ -77,7 +65,7 @@ export const MANUAL_GUIDES: ManualGuide[] = [
       },
       {
         title: "Descreva a irregularidade",
-        text: "Escreva o que foi constatado na inspeção. Se preferir, use o Fiscal AI (o assistente de redação) pra transformar uma descrição informal num texto técnico formal antes de salvar.",
+        text: "Escreva o que foi constatado na inspeção. Se preferir, toque em \"Ajuda para redigir\": você conta o fato, escolhe o artigo e o texto entra pronto no campo.",
         scene: <CenaFormulario titulo="Nova Autuação" campos={3} destaqueIndex={2} botaoLabel="Continuar" />,
       },
       {
@@ -154,11 +142,6 @@ export const MANUAL_GUIDES: ManualGuide[] = [
         scene: <CenaTimbre destaque="corpo" />,
       },
       {
-        title: "Revise com o Fiscal AI (opcional)",
-        text: "Ao salvar, o sistema pergunta se você quer que a IA revise a gramática e o tom do texto antes de gravar — é opcional, dá pra salvar sem revisar também.",
-        scene: <CenaFormulario titulo="Revisar com IA?" campos={0} botaoLabel="Revisar e Salvar" destaqueBotao />,
-      },
-      {
         title: "Salve e gere o documento",
         text: "Depois de salvo, o documento fica disponível pra reabrir e gerar o arquivo final a qualquer momento, sempre com o mesmo timbre oficial.",
         scene: <CenaFormulario titulo="Docfacil" campos={1} botaoLabel="Salvar" destaqueBotao />,
@@ -191,35 +174,30 @@ export const MANUAL_GUIDES: ManualGuide[] = [
   },
   {
     slug: "fiscal-ai",
-    label: "Fiscal AI",
-    description: "Como transformar um relato da vistoria em rascunho técnico, ou tirar uma dúvida legal na hora.",
+    label: "Redação de autos",
+    description: "Como transformar o que foi encontrado na vistoria no texto do auto, com o artigo certo.",
     icon: CORES_MENU["fiscal-ai"].icon,
     color: CORES_MENU["fiscal-ai"].cor,
     steps: [
       {
-        title: "Descreva o que aconteceu",
-        text: "Na aba \"Gerar Rascunho\", escreva o relato da ocorrência com suas palavras (dá pra ditar por voz também). Não precisa se preocupar com termo técnico — essa parte é só o relato cru da vistoria.",
-        scene: <CenaFormulario titulo="Fiscal AI" campos={1} destaqueIndex={0} botaoLabel="Gerar rascunho" />,
+        title: "Escolha o documento",
+        text: "Intimação, Auto de Infração, Apreensão ou Interdição.",
+        scene: <CenaFormulario titulo="Redação de autos" campos={1} destaqueIndex={0} botaoLabel="Continuar" />,
       },
       {
-        title: "Escolha a finalidade e a base legal",
-        text: "Selecione se o texto é pra uma Intimação, Auto de Infração, Termo de Apreensão ou Interdição, e qual base legal usar (geral, estadual, municipal ou uma lei específica da Biblioteca).",
-        scene: <CenaFormulario titulo="Fiscal AI" campos={2} destaqueIndex={1} botaoLabel="Gerar rascunho" />,
+        title: "Conte o que foi encontrado",
+        text: "Escreva ou dite com suas palavras. O texto se monta na hora, na forma do documento.",
+        scene: <CenaFormulario titulo="Redação de autos" campos={2} destaqueIndex={1} botaoLabel="Continuar" />,
       },
       {
-        title: "Gere e confira o enquadramento",
-        text: "Toque em \"Gerar rascunho\". O resultado mostra o texto técnico pronto e o \"Enquadramento detectado\" — os artigos de lei usados na fundamentação, que dá pra conferir e ajustar antes de seguir em frente. Se aparecer aviso de cota, é só aguardar o tempo indicado e tentar de novo.",
-        scene: <CenaFormulario titulo="Fiscal AI" campos={0} botaoLabel="Gerar rascunho" destaqueBotao />,
+        title: "Escolha o artigo",
+        text: "O sistema mostra artigos parecidos com o seu relato, mas só entra o que você escolher. Leia antes de usar: enquadramento errado anula o auto. Também dá para buscar por palavra ou ver a lista de incisos.",
+        scene: <CenaBusca titulo="Artigos" destaque="resultado" />,
       },
       {
-        title: "Exporte para a autuação",
-        text: "Gostou do resultado? Toque em \"Exportar para o formulário de autuação\" — isso abre a tela de Nova Autuação já com o texto e a base legal preenchidos, só faltando revisar e gerar o PDF.",
-        scene: <CenaFormulario titulo="Rascunho gerado" campos={1} botaoLabel="Exportar para o formulário de autuação" destaqueBotao />,
-      },
-      {
-        title: "Ou tire uma dúvida na aba \"Perguntar\"",
-        text: "Se você só quer entender uma norma (sem gerar documento nenhum), use a aba \"Perguntar\": é um chat que responde só com base na legislação sanitária já cadastrada no sistema — nunca inventa lei ou artigo.",
-        scene: <CenaBusca titulo="Perguntar" destaque="campo" />,
+        title: "Leve para a autuação",
+        text: "Toque em \"Levar para a autuação\": a tela de Nova Autuação abre com o texto e a base legal preenchidos. Dentro da autuação, o mesmo recurso está em \"Ajuda para redigir\".",
+        scene: <CenaFormulario titulo="Texto pronto" campos={1} botaoLabel="Levar para a autuação" destaqueBotao />,
       },
     ],
   },

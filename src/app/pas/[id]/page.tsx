@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import {
-  Loader2, Timer, FileStack, Send, Paperclip, CheckCircle2,
-  AlertTriangle, ChevronDown, Download, X, FileDown, Landmark, Pencil, Trash2,
-  Sparkles, MoreHorizontal, Eye, Undo2, Save, ExternalLink,
+  Loader2, Send, Paperclip,
+  ChevronDown, Download, X, FileDown, Landmark, Pencil, Trash2,
+  MoreHorizontal, MoreVertical, Eye, Undo2, ExternalLink,
+  ArrowUp, ArrowDown, History, FilePen, Archive,
 } from "lucide-react"
+import { FolderOpen as FolderOpenTraco } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { DocfacilTopbar } from "@/components/docfacil/docfacil-topbar"
 import { Button } from "@/components/ui/button"
@@ -23,10 +25,18 @@ import {
   AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
 import { PasDica } from "@/components/pas/pas-dica"
-import { DocfacilEditor } from "@/components/docfacil-editor"
+import { PasAbas, abaInicialDaFase, type AbaPas } from "@/components/pas/pas-abas"
 import { PasTimbreOficial } from "@/components/pas/pas-timbre-oficial"
 import { PasPecaReviewDialog, type PasPecaRevisao } from "@/components/pas/pas-peca-review-dialog"
 import { PasPecaVisualizarDialog } from "@/components/pas/pas-peca-visualizar-dialog"
+import { PasCorrigirPecaDialog, type CorrecaoPeca } from "@/components/pas/pas-corrigir-peca-dialog"
+import { PasDadosDialog, type DadosPas } from "@/components/pas/pas-dados-dialog"
+import { PasJuntadaDialog, type DadosJuntada } from "@/components/pas/pas-juntada-dialog"
+import { PasRelatorioDialog } from "@/components/pas/pas-relatorio-dialog"
+import { PasVersoesDialog } from "@/components/pas/pas-versoes-dialog"
+import { AcoesDoChefe, PasAnexarAssinadoDialog, PasPrepararDialog, type AtoAssinado, type Chefe } from "@/components/pas/pas-ato-chefe"
+import { BarraEtapas, EtapaPas, type ResumoEtapa } from "@/components/pas/pas-etapa"
+import { AVISO_ASSINATURA, FechoPas, type IdentificacaoFolha } from "@/components/pas/folha-pas"
 import { PasEncaminharDialog } from "@/components/pas/pas-encaminhar-dialog"
 import municipiosPR from "@/lib/municipios-pr.json"
 import { usePas, usePasPecas } from "@/hooks/use-pas"
@@ -56,14 +66,43 @@ import {
   textoTermoInformacaoSemDefesa,
   textoDespachoEncerramentoInstrucao,
   textoAdmissibilidadeJulgamento,
+  textoJulgamento,
+  textoTermoJuntadaDocumento,
   textoDespachoEncaminhamentoTip,
   textoTermoRetificacao,
+  textoDespachoArquivamento,
+  textoArquivamentoPorDecisao,
+  textoJuntadaAtoAssinado,
+  textoMemorandoCobranca,
+  fundamentacaoInicial,
+  CARGO_CHEFE,
+  DECISOES_PRONTAS,
   PAS_PECA_TITULOS,
   PAS_FASE_LABEL,
   PAS_FASE_ORDEM,
   PAS_FASE_APOS_PECA,
 } from "@/lib/pas-textos-padrao"
+import { escaparHtml, quadro, type ItemQuadro } from "@/lib/pas-quadros"
+import { PARTES_RELATORIO, buscarNaoConformidades, comporRelatorio, lerRelatorio, relatorioInicial, relatorioVazio, temConteudo, textoDeHtml, type TextoRelatorio } from "@/lib/pas-relatorio"
+import { diasDesde, haDias } from "@/lib/pas-situacao"
 import { cn, normalizeId } from "@/lib/utils"
+
+/** Atos decisórios: só o gestor (ou quem lavrou) corrige — igual à regra de
+ *  pas/{id}/pecas em firestore.rules. */
+const PECAS_DO_GESTOR: PasPecaTipo[] = ['despacho_instrucao', 'julgamento_primeira_instancia', 'despacho_encaminhamento_tip', 'despacho_arquivamento'];
+
+/** Atos do chefe. Quem não é chefe prepara o documento e junta o papel
+ *  assinado; só quem tem o papel de chefe no sistema assina na tela. */
+type AtoDoChefe = 'despacho_instrucao' | 'julgamento_primeira_instancia' | 'despacho_encaminhamento_tip' | 'termo_imposicao_penalidade' | 'despacho_arquivamento';
+
+/** Peça só para imprimir, ainda fora dos autos: sem número e sem data. */
+type PecaParaPdf = PasPeca & { paraAssinar?: boolean };
+
+/** Compara por DIA: defesa recebida no último dia do prazo é tempestiva, a
+ *  qualquer hora. */
+function tempestividadeDe(recebida: Date, prazo: Date | null): 'tempestiva' | 'intempestiva' {
+  return prazo && format(recebida, "yyyy-MM-dd") <= format(prazo, "yyyy-MM-dd") ? 'tempestiva' : 'intempestiva';
+}
 
 /** Sobe o anexo externo escolhido na revisão (ver PasPecaReviewDialog),
  * quando houver — usado por todas as peças pra destravar uma etapa que não
@@ -143,7 +182,8 @@ function sugerirNomeDocumento(nomeArquivo: string): string {
  * capa vazia do sistema por cima do documento real. Um TIP antigo (peças
  * criadas antes deste mecanismo, texto redigido direto na peça) não tem
  * anexoUrl e continua exibido como texto normal. */
-function ehPecaSoLegendaDeAnexo(peca: { tipo: PasPecaTipo; titulo: string; anexoUrl?: string }): boolean {
+function ehPecaSoLegendaDeAnexo(peca: { tipo: PasPecaTipo; titulo: string; anexoUrl?: string; soAnexo?: boolean }): boolean {
+  if (peca.soAnexo) return true;
   if (peca.tipo === 'termo_imposicao_penalidade' && !!peca.anexoUrl) return true;
   return peca.tipo !== 'termo_juntada' && peca.titulo.startsWith(`${PAS_PECA_TITULOS.termo_juntada} — `);
 }
@@ -189,13 +229,21 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   const router = useRouter();
   const { toast } = useToast();
   const { profile } = useAuth();
-  const { processos, loading: loadingPas, atualizarPas, excluirPas, anexarDocumentosOrigemAoPas } = usePas();
-  const { pecas, loading: loadingPecas, adicionarPeca, adicionarPecas, excluirPeca, corrigirTextoNasPecas } = usePasPecas(id);
+  const { processos, loading: loadingPas, atualizarPas, apagarRascunhoPeca, excluirPas, anexarDocumentosOrigemAoPas } = usePas();
+  const { pecas, loading: loadingPecas, adicionarPeca, adicionarPecas, excluirPeca, corrigirPeca, moverPeca, buscarVersoes, corrigirTextoNasPecas } = usePasPecas(id);
   const { inspecoes, saveInspecao, deleteInspecao } = useInspecoes();
   const { intimacoes, updateIntimacaoMeta, saveIntimacao, generateNewNumeroProcesso } = useIntimacoes();
   const { config } = useAppConfig({ municipioIdOverride: profile?.municipioId });
 
   const pas = useMemo(() => processos.find(p => p.id === id), [processos, id]);
+  // Aba aberta: segue a fase do processo até a pessoa escolher outra. A
+  // escolha vale só para a fase em que foi feita — quando o processo avança
+  // (ou volta uma etapa), a tela abre de novo onde está a próxima ação.
+  // Etapa aberta à mão na barra; vale até o processo mudar de passo, quando a
+  // tela volta a mostrar sozinha a etapa do passo de agora.
+  const [etapaEscolhida, setEtapaEscolhida] = useState<{ etapa: number; passo: number } | null>(null);
+  const [abaEscolhida, setAbaEscolhida] = useState<{ aba: AbaPas; fase: PasFase } | null>(null);
+  const abaAtiva: AbaPas = !pas ? 'andamento' : abaEscolhida?.fase === pas.fase ? abaEscolhida.aba : abaInicialDaFase(pas.fase);
   const isGestor = profile?.role === 'admin' || profile?.role === 'root';
   const isAutuante = pas?.autuanteUid === profile?.uid;
   // Colega com quem o PAS foi compartilhado (ver compartilharComAutoridades
@@ -251,109 +299,19 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     return idInspecao ? inspecoes.find(i => String(i.id) === String(idInspecao)) : undefined;
   }, [inspecoes, autoInfracao?.inspecaoId]);
 
-  // Itens reprovados do roteiro, já no formato que o flow espera. O relatório
-  // guarda as respostas em checklistData; "NAO" é a reprovação.
-  const naoConformidades = useMemo(() => {
-    const dados: any = inspecaoOrigem?.checklistData;
-    if (!dados?.answers) return [] as { requisito: string; observacao?: string }[];
-    return Object.entries(dados.answers as Record<string, any>)
-      .filter(([, resposta]) => resposta === 'NAO')
-      .map(([itemId]) => ({
-        requisito: itemId,
-        observacao: typeof dados.observations?.[itemId] === 'string' ? dados.observations[itemId] : undefined,
-      }));
-  }, [inspecaoOrigem]);
+  // O número do AUTO, não o do processo: os dois nascem iguais, mas o do
+  // processo pode ser corrigido, e as peças citam o auto.
+  const numeroAI = autoInfracao?.numeroProcesso || pas?.numeroProcesso || '';
+  const numeroEhDoAuto = !autoInfracao || autoInfracao.numeroProcesso === pas?.numeroProcesso;
 
-  const [isGerandoIa, setIsGerandoIa] = useState(false);
-  // Lembra se o conteúdo atual do campo saiu da IA, para não realimentá-la
-  // com a própria saída na tentativa seguinte.
-  const geradoPelaIaRef = useRef(false);
-
-  // Redação assistida. Compõe a partir do que o sistema já sabe — auto de
-  // infração, itens não conformes da vistoria, peças dos autos, prazos — e
-  // devolve rascunho: nada é gravado aqui, o texto cai nos campos da tela
-  // para a autoridade ler, corrigir e só então emitir.
-  const handleGerarComIa = async (etapa: 'instrucao' | 'julgamento') => {
-    if (!pas || !profile) return;
-    setIsGerandoIa(true);
-    try {
-      const { gerarInstrucaoPas } = await import('@/ai/flows/gerar-instrucao-pas');
-      const dados: any = inspecaoOrigem?.checklistData;
-      const r = await gerarInstrucaoPas({
-        uid: profile.uid,
-        etapa,
-        numeroProcesso: pas.numeroProcesso,
-        estabelecimento: pas.estabelecimento.fantasia,
-        cnpj: pas.estabelecimento.cnpj,
-        endereco: pas.estabelecimento.endereco,
-        teorAutoInfracao: (autoInfracao?.teor || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
-        legislacaoBase: autoInfracao?.legislacaoBase,
-        dataCiencia: pas.dataCienciaAI ? format(new Date(pas.dataCienciaAI), "dd/MM/yyyy") : undefined,
-        naoConformidades,
-        conclusaoInspecao: (dados?.conclusaoHtml || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || undefined,
-        defesa: {
-          apresentada: !!pas.defesa,
-          tempestividade: pas.defesa?.tempestividade,
-          recebidaEm: pas.defesa?.recebidaEm ? format(new Date(pas.defesa.recebidaEm), "dd/MM/yyyy") : undefined,
-        },
-        termoVinculado,
-        quantidadeProvas: provasSelecionadas.length + provasRascunho.length,
-        pecas: pecas.map(pc => pc.titulo),
-        // Só entra como nota se o fiscal escreveu algo À MÃO. Depois de uma
-        // geração, o campo guarda o próprio rascunho da IA — reenviá-lo faria
-        // o modelo reescrever em cima do que ele mesmo produziu, acumulando
-        // desvios a cada nova tentativa. fatos agora é HTML (documento
-        // rico, com foto inserível) — despe a marcação antes de mandar pro
-        // prompt, que é texto corrido, não HTML.
-        notasDoFiscal: geradoPelaIaRef.current ? undefined : (fatos.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || undefined),
-      });
-
-      if (r.error) {
-        toast({ variant: "destructive", title: "Não foi possível gerar", description: r.error });
-        return;
-      }
-
-      // Julgamento continua em campo de texto simples — a conversão abaixo
-      // preserva as quebras de parágrafo e descarta o resto da marcação.
-      // O relatório NÃO passa mais por isso: agora é editado como
-      // documento rico (DocfacilEditor, com foto inserível no meio do
-      // texto), então o HTML da IA entra direto, preservando os títulos em
-      // negrito de cada seção em vez de achatar tudo pra texto puro.
-      const comoTexto = (html?: string) => (html || '')
-        .replace(/<\/p>|<br\s*\/?>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-
-      if (etapa === 'julgamento') {
-        if (r.julgamentoFundamentacaoHtml) setJulgamentoFundamentacao(comoTexto(r.julgamentoFundamentacaoHtml));
-        if (r.julgamentoDecisaoHtml) setJulgamentoDecisao(comoTexto(r.julgamentoDecisaoHtml));
-        toast({ title: "Rascunho do julgamento gerado", description: "Revise cada afirmação antes de emitir — a decisão é ato seu, não da IA." });
-      } else {
-        setFatos(r.relatorioInstrucaoHtml || '');
-        geradoPelaIaRef.current = true;
-        toast({ title: "Rascunho do relatório gerado", description: "Confira os fatos e os artigos citados antes de registrar." });
-      }
-    } catch (e) {
-      console.error('Erro na redação assistida do PAS:', e);
-      toast({ variant: "destructive", title: "Erro ao gerar o rascunho" });
-    } finally {
-      setIsGerandoIa(false);
-    }
-  };
+  // O relatório, parte por parte (ver pas-relatorio.ts).
+  const [relatorio, setRelatorio] = useState<TextoRelatorio>(relatorioVazio);
 
   const [isSalvandoRelatorio, setIsSalvandoRelatorio] = useState(false);
   const [isDefesaDialogOpen, setIsDefesaDialogOpen] = useState(false);
   const [isRegistrandoDefesa, setIsRegistrandoDefesa] = useState(false);
 
-  const [fatos, setFatos] = useState("");
-  // Uma coisa exclui a outra: ou a autoridade redige (com ou sem ajuda da
-  // IA) dentro do sistema, ou o relatório já foi feito fora e só entra
-  // como anexo — não as duas ao mesmo tempo, e anexar não pode depender de
-  // digitar algo primeiro (nem que seja um "segue em anexo" de fachada só
-  // pra passar da validação de conteúdo).
-  const [modoRelatorio, setModoRelatorio] = useState<'sistema' | 'anexo'>('sistema');
-  const provasInputRef = useRef<HTMLInputElement>(null);
+  const [isRelatorioOpen, setIsRelatorioOpen] = useState(false);
   // Nome digitado pela autoridade, não o nome bruto do arquivo (ver
   // sugerirNomeDocumento acima e provaParaNomear abaixo) — é o que entra no
   // texto do relatório, nos autos.
@@ -362,54 +320,25 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // nomear antes de entrar na lista (ver input de "Anexar arquivo" abaixo).
   const [provaParaNomear, setProvaParaNomear] = useState<File | null>(null);
   const [nomeProvaParaNomear, setNomeProvaParaNomear] = useState("");
-  // RASCUNHO DO RELATÓRIO. Diferente dos despachos (só existem depois de
-  // abrir a revisão — ver salvarRascunhoPeca mais abaixo), o relatório é
-  // digitado num campo livre ANTES da revisão. "Edita no computador, assina
-  // depois no tablet" perdia esse texto inteiro ao trocar de aparelho,
-  // mesmo com o rascunho dos despachos já resolvido — fatos era só estado
-  // local, sem sincronizar em lugar nenhum. fatos é o HTML de verdade
-  // (o mesmo formato de conteudoHtml — o relatório é um documento rico,
-  // com foto inserível no meio do texto, não texto puro), então o rascunho
-  // entra direto, sem conversão. provasRascunho guarda os arquivos
-  // ANEXADOS (não as fotos inseridas no corpo — essas já foram enviadas ao
-  // Storage na hora da inserção, ver handleImagemRelatorio) já enviados ao
-  // Storage neste rascunho — um `File` do navegador não sobrevive à troca
-  // de aparelho, só a URL depois de já estar na nuvem.
+  // RASCUNHO DO RELATÓRIO, guardado no processo para continuar em outro
+  // aparelho. provasRascunho são os anexos já enviados ao Storage: um `File`
+  // do navegador não sobrevive à troca de aparelho, o endereço na nuvem sim.
   const [provasRascunho, setProvasRascunho] = useState<{ url: string; nome: string }[]>([]);
   const [isSalvandoRascunhoRelatorio, setIsSalvandoRascunhoRelatorio] = useState(false);
   const rascunhoRelatorioCarregadoRef = useRef(false);
+  // Último estado que não precisa ser salvo de novo ao fechar a janela.
+  const relatorioSalvoRef = useRef(JSON.stringify(relatorioVazio()));
   useEffect(() => {
     if (rascunhoRelatorioCarregadoRef.current || !pas) return;
     rascunhoRelatorioCarregadoRef.current = true;
     const rascunho = pas.rascunhosPecas?.relatorio_instrucao;
     if (!rascunho) return;
-    setFatos((atual) => atual.trim() ? atual : rascunho.conteudoHtml);
+    const salvo = lerRelatorio(rascunho.conteudoHtml);
+    setRelatorio(salvo);
+    relatorioSalvoRef.current = JSON.stringify(salvo);
     if (rascunho.provas?.length) setProvasRascunho(rascunho.provas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pas]);
-
-  // Cada foto inserida pelo botão de imagem do editor sobe pro Storage na
-  // hora (mesmo caminho de uploadArquivoPas já usado nos outros anexos do
-  // PAS) — sem isto, o SunEditor embutiria a foto em base64 dentro do
-  // próprio HTML do relatório, e é exatamente essa combinação (foto em
-  // base64 dentro do campo) que já travou a fila de gravações da vistoria
-  // antes (ver comentário em saveInspecao, use-inspecoes.ts).
-  const handleImagemRelatorio = (files: File[], _info: unknown, uploadHandler: (response: unknown) => void) => {
-    if (!pas) return;
-    (async () => {
-      try {
-        const resultado = await Promise.all(files.map(async (file) => ({
-          url: await uploadArquivoPas(pas, file),
-          name: file.name,
-          size: file.size,
-        })));
-        uploadHandler({ result: resultado });
-      } catch (e) {
-        console.error('Erro ao enviar imagem do relatório do PAS:', e);
-        uploadHandler('Não foi possível enviar a imagem — tente de novo.');
-      }
-    })();
-  };
 
   const defesaArquivoRef = useRef<HTMLInputElement>(null);
   const [defesaArquivo, setDefesaArquivo] = useState<File | null>(null);
@@ -441,7 +370,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // mas fora da tela (position:fixed, left:-99999px) — precisa estar de
   // verdade no DOM (não display:none) pra offsetWidth/offsetHeight terem
   // valor real na hora de gerar o PDF.
-  const [pecasParaBaixar, setPecasParaBaixar] = useState<PasPeca[] | null>(null);
+  const [pecasParaBaixar, setPecasParaBaixar] = useState<PecaParaPdf[] | null>(null);
   const [nomeArquivoBaixar, setNomeArquivoBaixar] = useState("");
   // true pra download de etapa/processo completo (a capa entra junto, pronta
   // pra imprimir); false pra baixar uma peça avulsa, onde uma capa seria
@@ -487,7 +416,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pecasParaBaixar]);
 
-  const iniciarDownload = (pecasList: PasPeca[], nomeArquivo: string, comCapa = true) => {
+  const iniciarDownload = (pecasList: PecaParaPdf[], nomeArquivo: string, comCapa = true) => {
     if (pecasList.length === 0) return;
     setNomeArquivoBaixar(nomeArquivo);
     setIncluirCapaNoDownload(comCapa);
@@ -572,92 +501,150 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
 
   const [isEncaminharOpen, setIsEncaminharOpen] = useState(false);
 
-  const [isEditarNumeroOpen, setIsEditarNumeroOpen] = useState(false);
-  const [novoNumero, setNovoNumero] = useState("");
-  const [isSalvandoNumero, setIsSalvandoNumero] = useState(false);
+  // CORREÇÕES. Tudo o que já foi lavrado pode ser corrigido: a peça (texto,
+  // título, data, anexos, assinatura, ordem) e os dados do processo. O teor
+  // anterior de cada peça fica guardado (ver corrigirPeca em use-pas.ts).
+  const [pecaEmCorrecao, setPecaEmCorrecao] = useState<PasPeca | null>(null);
+  const [pecaComVersoes, setPecaComVersoes] = useState<PasPeca | null>(null);
+  const [isDadosOpen, setIsDadosOpen] = useState(false);
 
-  // Quantas peças JÁ LAVRADAS citam o número atual no próprio texto — cada
-  // despacho/termo guarda o número digitado na hora em que foi composto
-  // (ver textoDespachoInicial etc.), então só corrigir pas.numeroProcesso
-  // arruma a capa e o cabeçalho, e deixa o texto de cada peça com o número
-  // errado pra sempre. Mostrado ANTES de salvar, pra não pegar o fiscal de
-  // surpresa quando a correção também reescrever essas peças.
-  const pecasComNumeroAtual = pas ? pecas.filter(p => p.conteudoHtml.includes(pas.numeroProcesso)).length : 0;
+  const podeCorrigir = (peca: PasPeca) =>
+    podeAgirNoPas && (!PECAS_DO_GESTOR.includes(peca.tipo) || isGestor || peca.criadoPorUid === profile?.uid);
 
-  const handleSalvarNumero = async () => {
-    if (!pas || !novoNumero.trim()) return;
-    const numeroAntigo = pas.numeroProcesso;
-    const numeroNovo = novoNumero.trim();
-    setIsSalvandoNumero(true);
+  const handleSalvarCorrecao = async (peca: PasPeca, { dados, motivo }: CorrecaoPeca) => {
+    if (!pas) return;
+    await corrigirPeca(peca.id, dados, motivo);
+    // O processo aponta para o arquivo da defesa — troca junto com a peça.
+    if (dados.anexoUrl && pas.defesa && pas.defesa.anexoUrl === peca.anexoUrl) {
+      await atualizarPas(pas.id, { defesa: { ...pas.defesa, anexoUrl: dados.anexoUrl } });
+    }
+    toast({ title: `Peça nº ${peca.numero} corrigida`, description: "A versão anterior ficou no histórico da peça." });
+  };
+
+  const handleMoverPeca = async (peca: PasPeca, passo: -1 | 1) => {
     try {
-      await atualizarPas(pas.id, { numeroProcesso: numeroNovo });
-      if (numeroNovo !== numeroAntigo) {
-        // Troca só a ocorrência exata da string antiga pela nova — não é
-        // reescrever a peça, é corrigir o dado de identificação errado que
-        // ficou preso no texto (ver corrigirTextoNasPecas, use-pas.ts).
-        const { pecasCorrigidas } = await corrigirTextoNasPecas(numeroAntigo, numeroNovo);
-        toast({
-          title: "Número do processo atualizado",
-          description: pecasCorrigidas > 0
-            ? `Corrigido também no texto de ${pecasCorrigidas} ${pecasCorrigidas === 1 ? 'peça' : 'peças'} que citavam o número anterior.`
-            : undefined,
+      await moverPeca(peca.id, passo);
+    } catch (e) {
+      console.error('Erro ao mudar a ordem da peça:', e);
+      toast({ variant: "destructive", title: "Erro ao mudar a ordem" });
+    }
+  };
+
+  const handleSalvarDados = async (f: DadosPas): Promise<boolean> => {
+    if (!pas) return false;
+    try {
+      const dia = (iso: string) => format(new Date(iso), "yyyy-MM-dd");
+      const cienciaMudou = !!f.ciencia && f.ciencia !== (pas.dataCienciaAI ? dia(pas.dataCienciaAI) : '');
+      // Meio-dia local: meia-noite em UTC cairia no dia anterior no Brasil.
+      const ciencia = cienciaMudou ? new Date(`${f.ciencia}T12:00:00`).toISOString() : pas.dataCienciaAI;
+      const base = baseLegalDoMunicipio(pas.municipioId);
+      const prazo = ciencia ? addPrazo(new Date(ciencia), base.defesa.dias, base.contagemPrazo) : null;
+
+      let agendaLembreteId: string | undefined;
+      const prazoCorrendo = pas.fase === 'instrucao' && !pas.defesa && !pecas.some(p => p.tipo === 'termo_informacao');
+      if (cienciaMudou && prazo && pas.agendaLembreteId && prazoCorrendo) {
+        await cancelarLembretePrazo(deleteInspecao, pas.agendaLembreteId);
+        agendaLembreteId = await criarLembretePrazo(saveInspecao, {
+          titulo: `Prazo de defesa (PAS) vence em breve — ${f.fantasia.trim()}`,
+          prazoISO: prazo.toISOString(),
+          fiscalId: pas.autuanteUid,
+          fiscalNome: f.autuanteNome.trim(),
+          municipioId: pas.municipioId,
+          origemHref: `/pas/${pas.id}`,
         });
-      } else {
-        toast({ title: "Número do processo atualizado" });
       }
-      setIsEditarNumeroOpen(false);
-    } catch (e) {
-      console.error('Erro ao editar o número do PAS:', e);
-      toast({ variant: "destructive", title: "Erro ao salvar" });
-    } finally {
-      setIsSalvandoNumero(false);
-    }
-  };
 
-  // Documento complementar — qualquer arquivo que não se encaixe nas peças
-  // fixas (ex.: um laudo, um ofício recebido, uma foto adicional) entra nos
-  // autos como Termo de Juntada avulso, disponível a qualquer momento da
-  // instrução, sem depender de nenhuma etapa anterior.
-  const [isDocComplementarOpen, setIsDocComplementarOpen] = useState(false);
-  const [docComplementarDescricao, setDocComplementarDescricao] = useState("");
-  const docComplementarArquivoRef = useRef<HTMLInputElement>(null);
-  const [docComplementarArquivo, setDocComplementarArquivo] = useState<File | null>(null);
-  const [isSalvandoDocComplementar, setIsSalvandoDocComplementar] = useState(false);
+      const recebidaEm = pas.defesa && f.defesaRecebida && f.defesaRecebida !== dia(pas.defesa.recebidaEm)
+        ? new Date(`${f.defesaRecebida}T12:00:00`).toISOString()
+        : pas.defesa?.recebidaEm;
 
-  const handleSalvarDocComplementar = async () => {
-    if (!pas || !docComplementarDescricao.trim() || !docComplementarArquivo) {
-      toast({ variant: "destructive", title: "Descreva o documento e anexe o arquivo" });
-      return;
-    }
-    setIsSalvandoDocComplementar(true);
-    try {
-      const url = await uploadArquivoPas(pas, docComplementarArquivo);
-      await adicionarPeca({
-        tipo: 'termo_juntada',
-        titulo: `${PAS_PECA_TITULOS.termo_juntada} — Documento Complementar`,
-        conteudoHtml: `Junto ao presente processo o documento complementar a seguir descrito: <strong>${docComplementarDescricao.trim()}</strong>.`,
-        anexoUrl: url,
-        assinadoForaDoSistema: true,
+      await atualizarPas(pas.id, {
+        numeroProcesso: f.numeroProcesso.trim(),
+        // '' (e não ausente) para apagar: a gravação mescla com o que já existe.
+        estabelecimento: { fantasia: f.fantasia.trim(), cnpj: f.cnpj.trim(), endereco: f.endereco.trim() },
+        autuanteNome: f.autuanteNome.trim(),
+        dataCienciaAI: ciencia,
+        ...(cienciaMudou && prazo && pas.prazoDefesaData ? { prazoDefesaData: prazo.toISOString() } : {}),
+        ...(agendaLembreteId ? { agendaLembreteId } : {}),
+        ...(pas.defesa && recebidaEm ? { defesa: { ...pas.defesa, recebidaEm, tempestividade: tempestividadeDe(new Date(recebidaEm), prazo) } } : {}),
       });
-      await limparEncaminhamento();
-      setIsDocComplementarOpen(false);
-      setDocComplementarDescricao("");
-      setDocComplementarArquivo(null);
-      toast({ title: "Documento complementar adicionado" });
+
+      let pecasCorrigidas = 0;
+      if (f.corrigirPecas) {
+        const r = await corrigirTextoNasPecas([
+          ...(numeroEhDoAuto ? [] : [{ de: pas.numeroProcesso, para: f.numeroProcesso }]),
+          { de: pas.estabelecimento.fantasia, para: f.fantasia },
+          { de: pas.estabelecimento.cnpj || '', para: f.cnpj },
+          { de: pas.estabelecimento.endereco || '', para: f.endereco },
+        ]);
+        pecasCorrigidas = r.pecasCorrigidas;
+      }
+      toast({
+        title: "Dados do processo corrigidos",
+        description: pecasCorrigidas > 0 ? `${pecasCorrigidas} ${pecasCorrigidas === 1 ? 'peça também foi atualizada' : 'peças também foram atualizadas'}.` : undefined,
+      });
+      return true;
     } catch (e) {
-      console.error('Erro ao adicionar documento complementar ao PAS:', e);
-      toast({ variant: "destructive", title: "Erro ao adicionar o documento" });
-    } finally {
-      setIsSalvandoDocComplementar(false);
+      console.error('Erro ao corrigir os dados do PAS:', e);
+      toast({ variant: "destructive", title: "Erro ao salvar", description: descreverErro(e) });
+      return false;
     }
   };
 
-  // Documento de origem inserido À MÃO — cobre o caso de o Auto de Infração
-  // que deu origem a este PAS não ser encontrado (excluído, ou um processo
-  // "de teste" sem vínculo real) ou de ele ter sido lavrado em papel, fora
-  // do sistema. Sem isto, faltando o Auto de Infração digital, a tela só
-  // dizia "não encontrado" e travava ali — sem nenhum jeito de destravar a
-  // Instauração a não ser apagar o processo e recomeçar.
+  // JUNTADA — qualquer documento, em qualquer fase: a pessoa diz o que é,
+  // preenche os dados, e o termo já vem montado para revisar e assinar.
+  const [isJuntadaOpen, setIsJuntadaOpen] = useState(false);
+
+  const handleContinuarJuntada = async (d: DadosJuntada): Promise<boolean> => {
+    if (!pas) return false;
+    try {
+      const enviados: { url: string; nome: string }[] = [];
+      for (const arquivo of d.arquivos) {
+        // eslint-disable-next-line no-await-in-loop -- poucos arquivos, e a ordem importa
+        enviados.push({ url: await uploadArquivoPas(pas, arquivo), nome: sugerirNomeDocumento(arquivo.name) });
+      }
+      const titulo = `${PAS_PECA_TITULOS.termo_juntada} — ${d.documento}`;
+      setRevisao({
+        titulo,
+        conteudoInicial: textoTermoJuntadaDocumento({
+          documento: d.documento,
+          origem: d.origem,
+          numero: d.numero,
+          dataRecebimento: format(new Date(`${d.recebidoEm}T12:00:00`), "dd/MM/yyyy"),
+        }),
+        onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
+          try {
+            const termoPronto = await uploadAnexoExterno(pas, anexoExternoFile);
+            const extras = [...enviados.slice(1), ...(termoPronto ? [{ url: termoPronto, nome: 'Termo assinado' }] : [])];
+            await adicionarPeca({
+              tipo: 'termo_juntada',
+              titulo,
+              conteudoHtml: conteudoFinal,
+              anexoUrl: enviados[0].url,
+              anexosAdicionais: extras,
+              assinaturaUrl,
+              assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile,
+              criadoEm: dataAto,
+            });
+            await limparEncaminhamento();
+            toast({ title: "Documento juntado aos autos" });
+            setRevisao(null);
+          } catch (e) {
+            console.error('Erro ao juntar documento ao PAS:', e);
+            toast({ variant: "destructive", title: "Erro ao juntar o documento", description: descreverErro(e) });
+          }
+        },
+      });
+      return true;
+    } catch (e) {
+      console.error('Erro ao enviar os arquivos da juntada:', e);
+      toast({ variant: "destructive", title: "Erro ao enviar o arquivo", description: descreverErro(e) });
+      return false;
+    }
+  };
+
+  // Documento de origem inserido à mão — quando o Auto de Infração não está no
+  // sistema (excluído, ou lavrado em papel).
   const [isOrigemManualOpen, setIsOrigemManualOpen] = useState(false);
   const [origemManualNumero, setOrigemManualNumero] = useState("");
   const origemManualArquivoRef = useRef<HTMLInputElement>(null);
@@ -699,15 +686,15 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // mais abaixo (relatório + defesa/informação já completos).
   const [julgamentoFundamentacao, setJulgamentoFundamentacao] = useState("");
   const [julgamentoDecisao, setJulgamentoDecisao] = useState("");
-  // Mesma ideia do modoRelatorio: ou o gestor redige a decisão aqui dentro,
-  // ou ela já foi feita fora do sistema e só entra como anexo — não as
-  // duas ao mesmo tempo.
-  const [modoJulgamento, setModoJulgamento] = useState<'sistema' | 'anexo'>('sistema');
+  const [atoPreparando, setAtoPreparando] = useState<{ ato: AtoDoChefe; titulo: string; conteudoHtml: string } | null>(null);
+  const [atoAnexando, setAtoAnexando] = useState<AtoDoChefe | null>(null);
+  const [houvePenalidade, setHouvePenalidade] = useState(false);
   const [isEmitindoJulgamento, setIsEmitindoJulgamento] = useState(false);
   const [isEncaminhandoTip, setIsEncaminhandoTip] = useState(false);
   const [isAnexandoTip, setIsAnexandoTip] = useState(false);
   const [isArquivando, setIsArquivando] = useState(false);
   const [isVoltandoEtapa, setIsVoltandoEtapa] = useState(false);
+  const [faseParaVoltar, setFaseParaVoltar] = useState<PasFase | null>(null);
 
   const [isExcluindoPas, setIsExcluindoPas] = useState(false);
 
@@ -771,30 +758,28 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  // Remoção de peça juntada por engano (documento errado ou duplicado). Não
-  // é edição dos autos: pra corrigir o CONTEÚDO de uma peça válida o caminho
-  // continua sendo o Termo de Retificação, que preserva a original. Aqui é o
-  // caso em que a peça simplesmente não deveria existir.
+  // Remoção de peça juntada por engano (documento errado ou duplicado). Para
+  // consertar o conteúdo de uma peça válida existe "Corrigir"; aqui é o caso
+  // em que a peça simplesmente não deveria existir.
   const [pecaParaExcluir, setPecaParaExcluir] = useState<PasPeca | null>(null);
   const [isExcluindoPeca, setIsExcluindoPeca] = useState(false);
   // Quem está com o processo encaminhado (responsavelAtualUid) age no lugar
   // do autuante — inconsistente deixar essa pessoa emitir despacho e
   // registrar defesa, mas não conseguir corrigir uma peça lavrada errada
-  // nem usar "Voltar etapa" (ver podeEncaminhar, mesmo raciocínio).
+  // nem usar "Voltar etapa".
   const podeExcluirPeca = podeAgirNoPas;
-  // "Fazer o colega assumir o PAS no meu lugar" é isso: encaminhar já não é
-  // trava de permissão nenhuma (ver PasEncaminharDialog — a regra do
-  // Firestore já aceita responsavelAtualUid pra agir), só faltava o próprio
-  // autuante (não só o gestor) conseguir chamar a caixa. Quem já está com a
-  // "vez" (encaminhado antes) também pode passar adiante — permite uma
-  // cadeia de encaminhamentos, não só um handoff único do dono.
-  const podeEncaminhar = podeAgirNoPas;
 
   const handleExcluirPeca = async () => {
     if (!pecaParaExcluir || !pas) return;
     setIsExcluindoPeca(true);
     try {
       const { renumerado } = await excluirPeca(pecaParaExcluir.id);
+
+      // Sem isto o processo continuava "com defesa" depois de excluída a peça
+      // que a juntou, e o passo não reabria.
+      if (pas.defesa && pecaParaExcluir.anexoUrl && pas.defesa.anexoUrl === pecaParaExcluir.anexoUrl) {
+        await atualizarPas(pas.id, { defesa: null });
+      }
 
       // O SISTEMA VOLTA SOZINHO PRO FLUXO PADRÃO.
       //
@@ -911,17 +896,6 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     );
   }
 
-  // Roadmap sempre visível no topo — mostra o percurso inteiro do PAS, não
-  // só a fase atual, pra dar contexto de onde o processo está e o que ainda
-  // falta, mesmo em fases que ainda não têm ação própria na tela.
-  const ROADMAP_STEPS: { key: string; label: string; fases: PasFase[] }[] = [
-    { key: 'instauracao', label: 'Instauração', fases: ['instauracao'] },
-    { key: 'instrucao', label: 'Instrução', fases: ['instrucao'] },
-    { key: 'julgamento', label: 'Julgamento', fases: ['aguardando_julgamento', 'julgamento', 'recursal'] },
-    { key: 'arquivamento', label: 'Arquivamento', fases: ['arquivamento'] },
-  ];
-  const roadmapIndexAtual = ROADMAP_STEPS.findIndex(s => s.fases.includes(pas.fase));
-
   const temDocumentoOrigem = pecas.some(p => p.tipo === 'documento_origem');
   const temDespachoInstrucao = pecas.some(p => p.tipo === 'despacho_instrucao');
   const temRelatorioInstrucao = pecas.some(p => p.tipo === 'relatorio_instrucao');
@@ -939,6 +913,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   const baseLegalPas = baseLegalDoMunicipio(pas.municipioId);
   const prazoDefesaDate = pas.dataCienciaAI ? addPrazo(new Date(pas.dataCienciaAI), baseLegalPas.defesa.dias, baseLegalPas.contagemPrazo) : null;
   const deadline = pas.dataCienciaAI ? calculateDeadline({ status: 'finalizado', dataIntimacao: pas.dataCienciaAI, prazoDias: baseLegalPas.defesa.dias, municipioId: pas.municipioId }) : null;
+  const dataCienciaTexto = pas.dataCienciaAI ? format(new Date(pas.dataCienciaAI), "dd/MM/yyyy") : undefined;
   const prazoVencido = deadline ? deadline.remaining < 0 : false;
   // Não existe um cadastro de "coordenador(a)" no sistema — o modelo de
   // referência sempre endereça os despachos/termos a uma pessoa específica,
@@ -946,7 +921,14 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // processo (a autoridade que já está de fato acompanhando o caso). Antes
   // disso existir, os textos caem num endereçamento genérico ao cargo.
   const gestorResponsavel = pecas.find(p => p.tipo === 'despacho_instrucao');
-  const destinatarioGestor = gestorResponsavel ? { nome: gestorResponsavel.criadoPorNome, cargo: 'Coordenação da Vigilância Sanitária Municipal' } : undefined;
+  const esperaDoAto = (ato: AtoDoChefe) => pas.rascunhosPecas?.[ato]?.paraAssinar;
+  // Quem assina pelos atos do chefe: o deste processo ou, na falta, o último
+  // informado em outro processo do município.
+  const chefe: Chefe = pas.chefe
+    || (gestorResponsavel ? { nome: gestorResponsavel.autoridadeNome || gestorResponsavel.criadoPorNome, cargo: gestorResponsavel.autoridadeCargo || CARGO_CHEFE } : undefined)
+    || processos.filter(p => p.chefe && p.municipioId === pas.municipioId).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0]?.chefe
+    || { nome: '', cargo: CARGO_CHEFE };
+  const destinatarioGestor = chefe.nome ? chefe : undefined;
 
   // Julgamento: só a EMISSÃO de verdade exige a instrução completa (julgar
   // com o processo incompleto é ato prematuro, invalidável — Título III,
@@ -955,6 +937,71 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   const temJulgamento = pecas.some(p => p.tipo === 'julgamento_primeira_instancia');
   const temTip = pecas.some(p => p.tipo === 'termo_imposicao_penalidade');
   const podeEmitirJulgamento = temRelatorioInstrucao && temDefesaOuInformacao;
+
+  // A TRILHA. Cada passo está feito quando a peça dele está nos autos — e não
+  // quando a fase passou: excluída a peça, o passo reabre para ser refeito.
+  const pecasDe = (...tipos: PasPecaTipo[]) => pecas.filter(p => tipos.includes(p.tipo));
+  const feito = [
+    temDocumentoOrigem,
+    pecasDe('despacho_inicial').length > 0,
+    temDespachoInstrucao,
+    temRelatorioInstrucao,
+    temDefesaOuInformacao,
+    pecasDe('despacho_encerramento_instrucao').length > 0,
+    temJulgamento,
+    temTip,
+    pas.fase === 'arquivamento',
+  ];
+  // Fase (índice em PAS_FASE_ORDEM) até a qual cada passo ainda é "o de agora".
+  const faseDoPasso = [0, 0, 1, 1, 1, 1, 3, 3, 5];
+  const idxFase = PAS_FASE_ORDEM.indexOf(pas.fase);
+  const emAberto = feito.map((f, i) => i).filter(i => !feito[i] && faseDoPasso[i] >= idxFase);
+  // Com o despacho de instrução na mão do chefe, "agora" é o relatório, que
+  // não depende dele.
+  const passoAtual = emAberto.find(i => i !== 2 || !esperaDoAto('despacho_instrucao')) ?? emAberto[0] ?? -1;
+  const estadoDoPasso = (i: number) => (feito[i] ? 'feita' as const : i === passoAtual ? 'atual' as const : 'pendente' as const);
+  const instaurado = feito[1] || pas.fase !== 'instauracao';
+
+  // AS QUATRO ETAPAS que a pessoa vê, e os passos de cada uma.
+  const ETAPAS = [
+    { rotulo: 'Instauração', passos: [0, 1] },
+    { rotulo: 'Instrução', passos: [2, 3, 4, 5] },
+    { rotulo: 'Julgamento', passos: [6, 7] },
+    { rotulo: 'Arquivamento', passos: [8] },
+  ];
+  const encerrado = pas.fase === 'arquivamento';
+  const etapaAtual = encerrado ? 3 : Math.max(0, ETAPAS.findIndex(e => e.passos.includes(passoAtual)));
+  const etapaVista = etapaEscolhida?.passo === passoAtual ? etapaEscolhida.etapa : etapaAtual;
+  const verEtapa = (etapa: number) => setEtapaEscolhida({ etapa, passo: passoAtual });
+  const resumoEtapas: ResumoEtapa[] = ETAPAS.map((e, i) => ({
+    rotulo: e.rotulo,
+    total: e.passos.length,
+    // Processo encerrado sem TIP: a decisão não aplicou penalidade, nada falta.
+    feitos: e.passos.filter(n => feito[n] || (n === 7 && encerrado)).length,
+    atual: i === etapaAtual && !encerrado,
+    passou: i < etapaAtual,
+  }));
+  const faltaParaEncerrar = [!temRelatorioInstrucao && 'o relatório técnico', !temDefesaOuInformacao && 'a defesa'].filter(Boolean).join(' e ');
+
+  // Ver: o arquivo, quando a peça É o arquivo; senão a folha do termo, que
+  // traz os anexos listados embaixo.
+  const verPeca = (peca: PasPeca) => {
+    if (peca.anexoUrl && (peca.tipo === 'documento_origem' || ehPecaSoLegendaDeAnexo(peca))) window.open(peca.anexoUrl, '_blank', 'noopener');
+    else setPecaEmLeitura(peca);
+  };
+  const corrigirSePuder = (peca: PasPeca) => (podeCorrigir(peca) ? () => setPecaEmCorrecao(peca) : undefined);
+  const acoesDaPeca = { onVer: verPeca, onCorrigir: corrigirSePuder };
+
+  const identificacao: IdentificacaoFolha = {
+    numeroProcesso: pas.numeroProcesso,
+    autuado: pas.estabelecimento.fantasia,
+    cnpj: pas.estabelecimento.cnpj,
+    nomeMunicipioExibicao,
+    logoUrl: config.logoUrl,
+    headerRichText: config.headerRichText,
+    secretaria: config.secretaria,
+    departamento: config.departamento,
+  };
 
   // RASCUNHO DE DESPACHO/TERMO ANTES DE ASSINAR.
   //
@@ -965,7 +1012,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // rascunho não é ato processual, não tem número, não deveria aparecer na
   // lista de peças), por tipo — cada despacho/termo só tem um rascunho
   // pendente por vez, e ele some assim que a peça de verdade é gravada.
-  const salvarRascunhoPeca = async (chave: string, titulo: string, conteudoHtml: string, provas?: { url: string; nome: string }[]) => {
+  const salvarRascunhoPeca = async (chave: string, titulo: string, conteudoHtml: string, provas?: { url: string; nome: string }[]): Promise<boolean> => {
     try {
       // `provas` só vem preenchido quando quem chama tem provas pra guardar
       // (hoje, só o relatório) — omitido (undefined), preserva as que já
@@ -984,18 +1031,20 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           },
         },
       });
-      toast({ title: "Rascunho salvo", description: "Continue quando quiser — abra a mesma ação de novo pra retomar." });
+      toast({ title: "Rascunho salvo", description: "Para continuar, abra o mesmo passo." });
+      return true;
     } catch (e) {
       console.error('Erro ao salvar rascunho de peça do PAS:', e);
       toast({ variant: "destructive", title: "Erro ao salvar o rascunho" });
+      return false;
     }
   };
 
+  const guardarRascunhoDaRevisao = async (chave: string, titulo: string, html: string) => { await salvarRascunhoPeca(chave, titulo, html); };
+
   const limparRascunhoPeca = async (chave: string) => {
-    if (!pas.rascunhosPecas?.[chave]) return;
-    const { [chave]: _removido, ...restantes } = pas.rascunhosPecas;
     try {
-      await atualizarPas(pas.id, { rascunhosPecas: restantes });
+      await apagarRascunhoPeca(pas.id, chave);
     } catch (e) {
       // A peça já foi gravada — um rascunho velho sobrando não trava nada,
       // só reaparece (inofensivamente) na próxima vez que essa ação abrir.
@@ -1003,58 +1052,57 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     }
   };
 
+  // Só anda para a frente: lavrar de novo uma peça que faltava, com o processo
+  // já adiante, não pode fazê-lo recuar.
+  const faseSeAvanca = (fase: PasFase): { fase?: PasFase } =>
+    PAS_FASE_ORDEM.indexOf(fase) > PAS_FASE_ORDEM.indexOf(pas.fase) ? { fase } : {};
+
+  // O que está escrito na tela vale; sem nada escrito, vale o rascunho salvo.
+  const rascunhoJulgamento = pas.rascunhosPecas?.julgamento_primeira_instancia?.conteudoHtml;
+  const textoDoJulgamento = () => (!julgamentoFundamentacao.trim() && !julgamentoDecisao.trim() && rascunhoJulgamento) || textoJulgamento({
+    admissibilidade: textoAdmissibilidadeJulgamento({ temDefesa: !!pas.defesa, tempestividade: pas.defesa?.tempestividade }),
+    fundamentacaoHtml: escaparHtml(julgamentoFundamentacao).replace(/\n/g, '<br>'),
+    decisaoHtml: escaparHtml(julgamentoDecisao || 'A definir.').replace(/\n/g, '<br>'),
+  });
+  const julgamentoEscrito = () => {
+    if (rascunhoJulgamento && !julgamentoFundamentacao.trim() && !julgamentoDecisao.trim()) return true;
+    if (julgamentoFundamentacao.trim() && julgamentoDecisao.trim()) return true;
+    toast({ variant: "destructive", title: "Escreva a fundamentação e a decisão antes" });
+    return false;
+  };
+  const limparJulgamento = () => { setJulgamentoFundamentacao(""); setJulgamentoDecisao(""); };
+
+  const juntadaDoJulgamento = (dataAto: string) => ({ tipo: 'termo_juntada' as const, titulo: PAS_PECA_TITULOS.termo_juntada, conteudoHtml: quadro('Juntada:', [{ texto: 'Junto aos autos o Julgamento em 1ª Instância proferido nesta data, para os devidos fins.' }]), criadoEm: dataAto });
+
+  const preencherFundamentacao = () => setJulgamentoFundamentacao(fundamentacaoInicial({
+    numeroAI,
+    autuado: pas.estabelecimento.fantasia,
+    teor: textoDeHtml(autoInfracao?.teor),
+    legislacao: textoDeHtml(autoInfracao?.legislacaoBase),
+    relatorio: pecas.find(p => p.tipo === 'relatorio_instrucao')?.numero,
+    defesa: pas.defesa ? `O autuado apresentou defesa em ${format(new Date(pas.defesa.recebidaEm), "dd/MM/yyyy")} (${pas.defesa.tempestividade}).` : 'O autuado não apresentou defesa no prazo.',
+  }));
+
   const handleEmitirJulgamento = () => {
-    // Modo "anexo": a decisão já foi redigida fora do sistema (documento
-    // pronto) — mesma lógica do Relatório de Instrução (modoRelatorio).
-    // Sem essa saída, o gestor era obrigado a digitar uma fundamentação
-    // aqui só pra destravar a revisão, mesmo já tendo o PDF pronto pra
-    // anexar lá dentro.
-    if (modoJulgamento === 'sistema' && !julgamentoFundamentacao.trim()) {
-      toast({ variant: "destructive", title: "Escreva a fundamentação antes de emitir" });
-      return;
-    }
-    const admissibilidade = textoAdmissibilidadeJulgamento({
-      temDefesa: !!pas.defesa,
-      tempestividade: pas.defesa?.tempestividade,
-    });
-    const julgamentoHtml = modoJulgamento === 'anexo'
-      ? 'Junto aos presentes autos o Julgamento em 1ª Instância, anexo a este termo, para os devidos fins.'
-      : [
-          `<p><strong>1. ADMISSIBILIDADE</strong></p><p>${admissibilidade}</p>`,
-          `<p><strong>2. FUNDAMENTAÇÃO</strong></p><p>${julgamentoFundamentacao.replace(/\n/g, '<br>')}</p>`,
-          `<p><strong>3. DECISÃO</strong></p><p>${(julgamentoDecisao || 'A definir.').replace(/\n/g, '<br>')}</p>`,
-        ].join('');
-    const tituloPeca = modoJulgamento === 'anexo'
-      ? `${PAS_PECA_TITULOS.termo_juntada} — ${PAS_PECA_TITULOS.julgamento_primeira_instancia}`
-      : PAS_PECA_TITULOS.julgamento_primeira_instancia;
+    if (!julgamentoEscrito()) return;
     const chaveRascunho = 'julgamento_primeira_instancia';
     setRevisao({
-      titulo: tituloPeca,
-      conteudoInicial: modoJulgamento === 'anexo' ? julgamentoHtml : (pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml || julgamentoHtml),
-      modoAnexo: modoJulgamento === 'anexo',
-      // Rascunho só faz sentido no modo "sistema" — no modo "anexo" o
-      // documento já está pronto, não há redação em andamento pra guardar.
-      ...(modoJulgamento === 'sistema' ? { chaveRascunho, onSalvarRascunho: salvarRascunhoPeca } : {}),
+      titulo: PAS_PECA_TITULOS.julgamento_primeira_instancia,
+      conteudoInicial: textoDoJulgamento(),
+      chaveRascunho,
+      onSalvarRascunho: async (chave, titulo, html) => { if (await salvarRascunhoPeca(chave, titulo, html)) limparJulgamento(); },
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         setIsEmitindoJulgamento(true);
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
+          // Regra de ouro do manual: o Termo de Juntada vem sempre antes do
+          // documento a que se refere.
           await adicionarPecas([
-            // Modo "anexo": SÓ o termo de juntada — ele já é a peça
-            // "julgamento_primeira_instancia" (destrava o TIP a seguir),
-            // sem uma segunda folha de assinatura vazia atrás. Modo
-            // "sistema": regra de ouro do manual, o Termo de Juntada vem
-            // sempre antes do documento a que se refere.
-            ...(modoJulgamento === 'sistema'
-              ? [{ tipo: 'termo_juntada' as const, titulo: PAS_PECA_TITULOS.termo_juntada, conteudoHtml: `Junto aos autos o Julgamento em 1ª Instância proferido nesta data, para os devidos fins.`, criadoEm: dataAto }]
-              : []),
-            { tipo: 'julgamento_primeira_instancia', titulo: tituloPeca, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto },
+            juntadaDoJulgamento(dataAto),
+            { tipo: 'julgamento_primeira_instancia', titulo: PAS_PECA_TITULOS.julgamento_primeira_instancia, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto },
           ]);
-          await atualizarPas(pas.id, { fase: 'julgamento' });
-          await limparRascunhoPeca(chaveRascunho);
-          setJulgamentoFundamentacao(""); setJulgamentoDecisao(""); setModoJulgamento('sistema');
+          await depoisDoAto('julgamento_primeira_instancia', dataAto);
           toast({ title: "Julgamento emitido" });
-          await limparEncaminhamento();
           setRevisao(null);
         } catch (e) {
           console.error('Erro ao emitir o julgamento do PAS:', e);
@@ -1066,13 +1114,211 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     });
   };
 
+  const criarTipEmAutuacoes = async (dataAto: string) => {
+    // O TIP passa a nascer como AUTUAÇÃO DE VERDADE em Autuações — mesmo
+    // mecanismo do "Gerar Autuação" do roteiro (ver
+    // GerarAutuacaoDialog) — e não mais como texto redigido direto
+    // aqui. Fica RASCUNHO até o fiscal completar/assinar em Autuações;
+    // handleAnexarTip traz o PDF dela pros autos quando estiver pronta.
+    // Prazo/data de ciência ficam de fora daqui de propósito: só se
+    // sabe a data real de ciência quando o TIP for de fato entregue,
+    // lá em Autuações — não no instante deste despacho interno.
+    const numeroProcesso = await generateNewNumeroProcesso();
+    const resultado = await saveIntimacao({
+      numeroProcesso,
+      tipoTermo: 'TERMO DE IMPOSIÇÃO DE PENALIDADE',
+      status: 'rascunho',
+      autor: pas.estabelecimento.fantasia,
+      reu: autoInfracao?.reu || '',
+      reuCargo: autoInfracao?.reuCargo || '',
+      responsavelLegalIdentidade: autoInfracao?.responsavelLegalIdentidade || '',
+      cnpj: pas.estabelecimento.cnpj || autoInfracao?.cnpj || '',
+      endereco: pas.estabelecimento.endereco || autoInfracao?.endereco || '',
+      bairro: autoInfracao?.bairro || '',
+      telefone: autoInfracao?.telefone || '',
+      cnae: autoInfracao?.cnae || '',
+      prazo: prazoTextoDoTipo('TERMO DE IMPOSIÇÃO DE PENALIDADE', config.autuacaoTextos, profile?.municipioId),
+      teor: `Em decorrência do julgamento em 1ª instância proferido no Processo Administrativo Sanitário nº <strong>${pas.numeroProcesso}</strong> (Auto de Infração nº <strong>${autoInfracao?.numeroProcesso || pas.numeroProcesso}</strong>), fica imposta ao autuado a seguinte penalidade:<br><br><mark>[DESCREVER A PENALIDADE APLICADA, COM O RESPECTIVO VALOR/PRAZO SE FOR O CASO]</mark>`,
+      dataIntimacao: new Date(dataAto),
+      // Mesmo campo que Termo de Interdição/Apreensão usam pra se ligar
+      // ao Auto de Infração lavrado junto (ver AutuacaoTextos e
+      // documentoOrigemId em schema.ts) — o TIP é, do mesmo jeito, um
+      // documento amarrado ao AI que o originou.
+      autoInfracaoVinculadaId: pas.autoInfracaoId,
+    } as any);
+    const tipId = String(resultado?.id ?? '');
+    // pasId não é campo do schema da autuação (some em silêncio se
+    // for junto no saveIntimacao acima, mesmo problema que o
+    // inspecaoId já teve) — updateIntimacaoMeta grava por fora dele.
+    if (tipId) await updateIntimacaoMeta(tipId, { pasId: pas.id });
+    await atualizarPas(pas.id, { tipAutuacaoId: tipId });
+    toast({ title: `TIP nº ${numeroProcesso} criado em Autuações`, description: "Abra para completar e assinar." });
+  };
+
+  const lembrarRecurso = async (dataCiencia: Date, dias?: number) => {
+    const baseLegal = baseLegalDoMunicipio(profile?.municipioId);
+    const prazoRecursal = addPrazo(dataCiencia, dias || baseLegal.recurso.dias, baseLegal.contagemPrazo);
+    const lembreteId = await criarLembretePrazo(saveInspecao, {
+      titulo: `Prazo recursal (PAS) vence em breve — ${pas.estabelecimento.fantasia}`,
+      prazoISO: prazoRecursal.toISOString(),
+      fiscalId: pas.autuanteUid,
+      fiscalNome: pas.autuanteNome,
+      municipioId: profile!.municipioId,
+      origemHref: `/pas/${pas.id}`,
+    });
+    await atualizarPas(pas.id, { ...faseSeAvanca('recursal'), agendaLembreteId: lembreteId });
+  };
+
+  const concluirArquivamento = () => atualizarPas(pas.id, { fase: 'arquivamento', arquivado: true, arquivadoEm: new Date().toISOString() });
+
+  // O que cada ato do chefe põe em movimento, tenha sido assinado na tela ou
+  // juntado em papel.
+  const depoisDoAto = async (ato: AtoDoChefe, dataAto: string, ciencia?: string) => {
+    if (ato === 'despacho_instrucao' && pas.dataCienciaAI) {
+      const baseLegal = baseLegalDoMunicipio(pas.municipioId);
+      const prazoData = addPrazo(new Date(pas.dataCienciaAI), baseLegal.defesa.dias, baseLegal.contagemPrazo);
+      const jaPassou = prazoData < new Date() || temDefesaOuInformacao;
+      const lembreteId = jaPassou ? undefined : await criarLembretePrazo(saveInspecao, {
+        titulo: `Prazo de defesa (PAS) vence em breve — ${pas.estabelecimento.fantasia}`,
+        prazoISO: prazoData.toISOString(),
+        fiscalId: pas.autuanteUid,
+        fiscalNome: pas.autuanteNome,
+        municipioId: pas.municipioId,
+        origemHref: `/pas/${pas.id}`,
+      });
+      await atualizarPas(pas.id, { prazoDefesaData: prazoData.toISOString(), ...(lembreteId ? { agendaLembreteId: lembreteId } : {}) });
+    }
+    if (ato === 'julgamento_primeira_instancia') { await atualizarPas(pas.id, faseSeAvanca('julgamento')); limparJulgamento(); }
+    if (ato === 'despacho_encaminhamento_tip') await criarTipEmAutuacoes(dataAto);
+    if (ato === 'termo_imposicao_penalidade') await lembrarRecurso(new Date(ciencia || dataAto));
+    if (ato === 'despacho_arquivamento') await concluirArquivamento();
+    await limparRascunhoPeca(ato);
+    await limparEncaminhamento();
+  };
+
+  const textoDoAto = (ato: AtoDoChefe) =>
+    ato === 'julgamento_primeira_instancia' ? textoDoJulgamento()
+    : pas.rascunhosPecas?.[ato]?.conteudoHtml
+      || (ato === 'despacho_instrucao' ? textoDespachoInstrucao({ numeroAI, prazoDefesaData: prazoDefesaDate ? format(prazoDefesaDate, "dd/MM/yyyy") : '', municipioId: pas.municipioId })
+        // O chefe é quem assina este despacho, não quem o recebe.
+        : ato === 'despacho_encaminhamento_tip' ? textoDespachoEncaminhamentoTip()
+        : textoDespachoArquivamento());
+
+  const handlePreparar = (ato: AtoDoChefe) => {
+    if (ato === 'julgamento_primeira_instancia' && !julgamentoEscrito()) return;
+    setAtoPreparando({ ato, titulo: PAS_PECA_TITULOS[ato], conteudoHtml: textoDoAto(ato) });
+  };
+
+  const handleSalvarPreparado = async (conteudoHtml: string, quem: Chefe): Promise<boolean> => {
+    if (!atoPreparando || !profile) return false;
+    const { ato, titulo } = atoPreparando;
+    const agora = new Date().toISOString();
+    try {
+      await atualizarPas(pas.id, {
+        chefe: quem,
+        rascunhosPecas: { ...(pas.rascunhosPecas || {}), [ato]: { titulo, conteudoHtml, atualizadoEm: agora, paraAssinar: { ...quem, desde: esperaDoAto(ato)?.desde || agora } } },
+      });
+    } catch (e) {
+      console.error('Erro ao guardar o documento do chefe:', e);
+      toast({ variant: "destructive", title: "Não foi possível salvar", description: descreverErro(e) });
+      return false;
+    }
+    if (ato === 'julgamento_primeira_instancia') limparJulgamento();
+    iniciarDownload([{ id: 'para-assinar', numero: 0, tipo: ato, titulo, conteudoHtml, autoridadeNome: quem.nome, autoridadeCargo: quem.cargo, criadoPorUid: profile.uid, criadoPorNome: profile.displayName || 'Fiscal', criadoEm: agora, paraAssinar: true }], `${titulo} (para assinar)`, false);
+    toast({ title: "Documento pronto para assinar", description: `Imprima e leve para ${quem.nome}.` });
+    return true;
+  };
+
+  const handleJuntarAssinado = async ({ arquivo, chefe: quem, dataAto, ciencia, assinaturaUrl }: AtoAssinado): Promise<boolean> => {
+    if (!atoAnexando) return false;
+    const ato = atoAnexando;
+    const titulo = PAS_PECA_TITULOS[ato];
+    const dia = format(new Date(dataAto), "dd/MM/yyyy");
+    try {
+      const anexoUrl = await uploadArquivoPas(pas, arquivo);
+      await adicionarPecas([
+        { tipo: 'termo_juntada', titulo: `${PAS_PECA_TITULOS.termo_juntada} — ${titulo}`, conteudoHtml: textoJuntadaAtoAssinado({ ato: titulo, nome: quem.nome, cargo: quem.cargo, dataAto: dia }), assinaturaUrl, assinadoForaDoSistema: !assinaturaUrl },
+        { tipo: ato, titulo, conteudoHtml: escaparHtml(`${titulo}, assinado em papel por ${quem.nome} em ${dia}.`), anexoUrl, soAnexo: true, assinadoForaDoSistema: true, autoridadeNome: quem.nome, autoridadeCargo: quem.cargo, criadoEm: dataAto },
+      ]);
+      // Daqui em diante o documento já está nos autos: uma falha não pode
+      // deixar a janela aberta, ou ele seria juntado duas vezes.
+      try {
+        await atualizarPas(pas.id, { chefe: quem });
+        await depoisDoAto(ato, dataAto, ciencia);
+      } catch (e) {
+        console.error('Ato juntado, mas o andamento do PAS não foi concluído:', e);
+        toast({ variant: "destructive", title: "Documento juntado, mas o andamento não foi atualizado", description: "Confira o prazo e a etapa do processo." });
+        return true;
+      }
+      if (ato !== 'despacho_encaminhamento_tip') toast({ title: ato === 'despacho_arquivamento' ? "Processo arquivado" : "Documento juntado aos autos" });
+      return true;
+    } catch (e) {
+      console.error('Erro ao juntar o ato assinado em papel:', e);
+      toast({ variant: "destructive", title: "Não foi possível juntar", description: descreverErro(e) });
+      return false;
+    }
+  };
+
+  // Cobrança formal: fica nos autos desde quando, e de quem, o processo espera.
+  const handleCobrar = (ato: AtoDoChefe) => {
+    const ultima = [...pecas].reverse().find(p => p.tipo !== 'memorando');
+    const desde = esperaDoAto(ato)?.desde || ultima?.criadoEm || pas.createdAt;
+    const titulo = PAS_PECA_TITULOS.memorando;
+    setRevisao({
+      titulo,
+      conteudoInicial: textoMemorandoCobranca({ numeroProcesso: pas.numeroProcesso, autuado: pas.estabelecimento.fantasia, ato: PAS_PECA_TITULOS[ato], desde: format(new Date(desde), "dd/MM/yyyy"), dias: diasDesde(desde), destinatario: destinatarioGestor }),
+      onConfirmar: async (conteudoHtml, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
+        try {
+          const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
+          await adicionarPeca({ tipo: 'memorando', titulo, conteudoHtml, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
+          toast({ title: "Memorando juntado aos autos", description: "Para imprimir, abra a aba Autos." });
+          setRevisao(null);
+        } catch (e) {
+          console.error('Erro ao juntar o memorando do PAS:', e);
+          toast({ variant: "destructive", title: "Erro ao juntar o memorando" });
+        }
+      },
+    });
+  };
+
+  // A decisão já mandou arquivar: quem cumpre é o próprio fiscal.
+  const handleArquivarPorDecisao = () => {
+    setRevisao({
+      titulo: 'Termo de Arquivamento',
+      conteudoInicial: textoArquivamentoPorDecisao(pecas.find(p => p.tipo === 'julgamento_primeira_instancia')?.numero),
+      onConfirmar: async (conteudoHtml, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
+        try {
+          const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
+          await adicionarPeca({ tipo: 'despacho_arquivamento', titulo: 'Termo de Arquivamento', conteudoHtml, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
+          await depoisDoAto('despacho_arquivamento', dataAto);
+          toast({ title: "Processo arquivado" });
+          setRevisao(null);
+        } catch (e) {
+          console.error('Erro ao arquivar o PAS:', e);
+          toast({ variant: "destructive", title: "Erro ao arquivar" });
+        }
+      },
+    });
+  };
+
+  const acoesDoChefe = (ato: AtoDoChefe) => ({
+    esperando: !!esperaDoAto(ato),
+    onPreparar: () => handlePreparar(ato),
+    onAnexar: () => setAtoAnexando(ato),
+    onCobrar: () => handleCobrar(ato),
+  });
+  const textoEspera = (ato: AtoDoChefe) => {
+    const e = esperaDoAto(ato);
+    return e ? `Aguardando a assinatura de ${e.nome} ${haDias(diasDesde(e.desde))}.` : undefined;
+  };
+
   const handleEncaminharTip = () => {
     const chaveRascunho = 'despacho_encaminhamento_tip';
     setRevisao({
       titulo: PAS_PECA_TITULOS.despacho_encaminhamento_tip,
-      conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml || textoDespachoEncaminhamentoTip({ destinatario: destinatarioGestor }),
+      conteudoInicial: textoDoAto(chaveRascunho),
       chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         setIsEncaminhandoTip(true);
         try {
@@ -1080,46 +1326,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           await adicionarPecas([
             { tipo: 'despacho_encaminhamento_tip', titulo: PAS_PECA_TITULOS.despacho_encaminhamento_tip, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto },
           ]);
-          // O TIP passa a nascer como AUTUAÇÃO DE VERDADE em Autuações — mesmo
-          // mecanismo do "Gerar Autuação" do roteiro (ver
-          // GerarAutuacaoDialog) — e não mais como texto redigido direto
-          // aqui. Fica RASCUNHO até o fiscal completar/assinar em Autuações;
-          // handleAnexarTip traz o PDF dela pros autos quando estiver pronta.
-          // Prazo/data de ciência ficam de fora daqui de propósito: só se
-          // sabe a data real de ciência quando o TIP for de fato entregue,
-          // lá em Autuações — não no instante deste despacho interno.
-          const numeroProcesso = await generateNewNumeroProcesso();
-          const resultado = await saveIntimacao({
-            numeroProcesso,
-            tipoTermo: 'TERMO DE IMPOSIÇÃO DE PENALIDADE',
-            status: 'rascunho',
-            autor: pas.estabelecimento.fantasia,
-            reu: autoInfracao?.reu || '',
-            reuCargo: autoInfracao?.reuCargo || '',
-            responsavelLegalIdentidade: autoInfracao?.responsavelLegalIdentidade || '',
-            cnpj: pas.estabelecimento.cnpj || autoInfracao?.cnpj || '',
-            endereco: pas.estabelecimento.endereco || autoInfracao?.endereco || '',
-            bairro: autoInfracao?.bairro || '',
-            telefone: autoInfracao?.telefone || '',
-            cnae: autoInfracao?.cnae || '',
-            prazo: prazoTextoDoTipo('TERMO DE IMPOSIÇÃO DE PENALIDADE', config.autuacaoTextos, profile?.municipioId),
-            teor: `Em decorrência do julgamento em 1ª instância proferido no Processo Administrativo Sanitário nº <strong>${pas.numeroProcesso}</strong> (Auto de Infração nº <strong>${autoInfracao?.numeroProcesso || pas.numeroProcesso}</strong>), fica imposta ao autuado a seguinte penalidade:<br><br><mark>[DESCREVER A PENALIDADE APLICADA, COM O RESPECTIVO VALOR/PRAZO SE FOR O CASO]</mark>`,
-            dataIntimacao: new Date(dataAto),
-            // Mesmo campo que Termo de Interdição/Apreensão usam pra se ligar
-            // ao Auto de Infração lavrado junto (ver AutuacaoTextos e
-            // documentoOrigemId em schema.ts) — o TIP é, do mesmo jeito, um
-            // documento amarrado ao AI que o originou.
-            autoInfracaoVinculadaId: pas.autoInfracaoId,
-          } as any);
-          const tipId = String(resultado?.id ?? '');
-          // pasId não é campo do schema da autuação (some em silêncio se
-          // for junto no saveIntimacao acima, mesmo problema que o
-          // inspecaoId já teve) — updateIntimacaoMeta grava por fora dele.
-          if (tipId) await updateIntimacaoMeta(tipId, { pasId: pas.id });
-          await atualizarPas(pas.id, { tipAutuacaoId: tipId });
-          await limparRascunhoPeca(chaveRascunho);
-          toast({ title: `TIP nº ${numeroProcesso} criado em Autuações — abra para completar e assinar` });
-          await limparEncaminhamento();
+          await depoisDoAto('despacho_encaminhamento_tip', dataAto);
           setRevisao(null);
         } catch (e) {
           console.error('Erro ao encaminhar o TIP do PAS:', e);
@@ -1145,7 +1352,6 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       const blob = await gerarPdfBlobDeIntimacao(tipAutuacao, config);
       const anexoUrl = await uploadPdfBlobPas(pas, `tip_${tipAutuacao.id}.pdf`, blob);
 
-      const baseLegal = baseLegalDoMunicipio(profile?.municipioId);
       const dataCiencia = tipAutuacao.dataRecebimento
         ? new Date(tipAutuacao.dataRecebimento)
         : new Date(tipAutuacao.dataIntimacao);
@@ -1154,7 +1360,6 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       // Prudentópolis) pelo ajuste manual de prazo em Documentos — ignorar
       // esse valor e recalcular sempre do "demais casos" fazia o recurso de
       // uma multa aparecer com 5 dias a mais do que a lei permite.
-      const prazoRecursal = addPrazo(dataCiencia, tipAutuacao.prazoDias || baseLegal.recurso.dias, baseLegal.contagemPrazo);
 
       await adicionarPecas([{
         tipo: 'termo_imposicao_penalidade',
@@ -1164,15 +1369,8 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         origemIntimacaoId: tipAutuacao.id,
         assinadoForaDoSistema: true,
       }]);
-      const lembreteId = await criarLembretePrazo(saveInspecao, {
-        titulo: `Prazo recursal (PAS) vence em breve — ${pas.estabelecimento.fantasia}`,
-        prazoISO: prazoRecursal.toISOString(),
-        fiscalId: pas.autuanteUid,
-        fiscalNome: pas.autuanteNome,
-        municipioId: profile!.municipioId,
-        origemHref: `/pas/${pas.id}`,
-      });
-      await atualizarPas(pas.id, { fase: 'recursal', agendaLembreteId: lembreteId });
+      await lembrarRecurso(dataCiencia, tipAutuacao.prazoDias);
+      await limparRascunhoPeca('despacho_encaminhamento_tip');
       toast({ title: "TIP anexado aos autos — prazo recursal em andamento" });
     } catch (e) {
       console.error('Erro ao anexar o TIP aos autos do PAS:', e);
@@ -1189,7 +1387,8 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       // lista do PAS) — sem isso, encerrar o processo aqui não bastava: ele
       // continuava aparecendo em "Todos" até alguém arquivar de novo, à mão,
       // pelo menu da lista.
-      await atualizarPas(pas.id, { fase: 'arquivamento', arquivado: true, arquivadoEm: new Date().toISOString() });
+      await concluirArquivamento();
+      await limparRascunhoPeca('despacho_arquivamento');
       toast({ title: "Processo arquivado" });
     } catch (e) {
       console.error('Erro ao arquivar o PAS:', e);
@@ -1205,15 +1404,27 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   // ações já sumiram da tela. Não apaga nem restaura peça nenhuma: só muda
   // qual etapa está "aberta", pra a autoridade poder redigir de novo o que
   // precisar. Mesmo acesso de quem já pode excluir peça (isGestor || isAutuante).
-  const faseAtualIdx = PAS_FASE_ORDEM.indexOf(pas.fase);
-  const faseParaVoltar = faseAtualIdx > 0 ? PAS_FASE_ORDEM[faseAtualIdx - 1] : null;
+  // Só as etapas que aparecem na barra. Voltar para o Julgamento cai no ponto
+  // em que ele parou (sem decisão, decidido ou com TIP).
+  const faseDoJulgamento: PasFase = temTip ? 'recursal' : temJulgamento ? 'julgamento' : 'aguardando_julgamento';
+  const etapasAnteriores: { rotulo: string; fase: PasFase }[] = ([
+    { rotulo: 'Instauração', fase: 'instauracao' },
+    { rotulo: 'Instrução', fase: 'instrucao' },
+    { rotulo: 'Julgamento', fase: faseDoJulgamento },
+  ] as { rotulo: string; fase: PasFase }[]).slice(0, pas.fase === 'arquivamento' ? 3 : pas.fase === 'instauracao' ? 0 : pas.fase === 'instrucao' ? 1 : 2);
 
-  const handleVoltarEtapa = async () => {
-    if (!faseParaVoltar) return;
+  const handleVoltarEtapa = async (fase: PasFase) => {
     setIsVoltandoEtapa(true);
     try {
-      await atualizarPas(pas.id, { fase: faseParaVoltar });
-      toast({ title: `Etapa voltou para ${PAS_FASE_LABEL[faseParaVoltar]}`, description: "Nenhuma peça foi apagada — os autos continuam como estavam." });
+      await atualizarPas(pas.id, {
+        fase,
+        // Encerrar marca também `arquivado` (handleArquivarProcesso); reabrir desfaz.
+        ...(pas.fase === 'arquivamento' ? { arquivado: false, arquivadoEm: '' } : {}),
+      });
+      setFaseParaVoltar(null);
+      setEtapaEscolhida(null);
+      setAbaEscolhida({ aba: 'andamento', fase });
+      toast({ title: `O processo voltou para ${etapasAnteriores.find(e => e.fase === fase)?.rotulo || PAS_FASE_LABEL[fase]}`, description: "Nenhuma peça foi apagada." });
     } catch (e) {
       console.error('Erro ao voltar a etapa do PAS:', e);
       toast({ variant: "destructive", title: "Erro ao voltar a etapa" });
@@ -1222,10 +1433,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  // Corrigir uma peça já lavrada nunca edita/apaga a original (Título III,
-  // Cap.2, §1.1–1.2 do manual) — abre a mesma revisão de sempre, só que
-  // pré-preenchida com o conteúdo da peça errada como ponto de partida, e
-  // grava um Termo de Retificação novo que referencia a original por número.
+  // Termo de Retificação: alternativa a "Corrigir" para quando a peça já foi
+  // entregue ao autuado (Título III, Cap.2, §1.1–1.2 do manual). A original
+  // fica como está e um ato novo, que a cita pelo número, traz a correção.
   const handleRetificarPeca = (pecaOriginal: PasPeca) => {
     const chaveRascunho = `termo_retificacao_${pecaOriginal.numero}`;
     setRevisao({
@@ -1233,7 +1443,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml
         || textoTermoRetificacao({ pecaOriginalTitulo: pecaOriginal.titulo, pecaOriginalNumero: pecaOriginal.numero }) + pecaOriginal.conteudoHtml,
       chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
@@ -1265,14 +1475,23 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     setRevisao({
       titulo: PAS_PECA_TITULOS.despacho_inicial,
       conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml
-        || textoDespachoInicial({ numeroAI: pas.numeroProcesso, estabelecimento: pas.estabelecimento.fantasia, destinatario: destinatarioGestor }),
+        || textoDespachoInicial({
+          numeroAI,
+          estabelecimento: pas.estabelecimento.fantasia,
+          cnpj: pas.estabelecimento.cnpj,
+          endereco: pas.estabelecimento.endereco,
+          dataCiencia: dataCienciaTexto,
+          autuante: pas.autuanteNome,
+          termoVinculado: termoVinculado ? `${termoVinculado.tipo}${termoVinculado.numero ? ` nº ${termoVinculado.numero}` : ''}` : undefined,
+          destinatario: destinatarioGestor,
+        }),
       chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
           await adicionarPeca({ tipo: 'despacho_inicial', titulo: PAS_PECA_TITULOS.despacho_inicial, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
-          await atualizarPas(pas.id, { fase: 'instrucao' });
+          await atualizarPas(pas.id, faseSeAvanca('instrucao'));
           await limparRascunhoPeca(chaveRascunho);
           toast({ title: "Instrução iniciada" });
           await limparEncaminhamento();
@@ -1286,33 +1505,18 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
   };
 
   const handleEmitirDespachoInstrucao = () => {
-    if (!profile?.municipioId) return;
-    const baseLegal = baseLegalDoMunicipio(profile.municipioId);
-    const prazoData = addPrazo(new Date(pas.dataCienciaAI), baseLegal.defesa.dias, baseLegal.contagemPrazo);
-    const prazoFormatada = format(prazoData, "dd/MM/yyyy");
-    const chaveRascunho = 'despacho_instrucao';
+    const ato = 'despacho_instrucao';
     setRevisao({
-      titulo: PAS_PECA_TITULOS.despacho_instrucao,
-      conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml
-        || textoDespachoInstrucao({ numeroAI: pas.numeroProcesso, prazoDefesaData: prazoFormatada, municipioId: profile.municipioId }),
-      chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      titulo: PAS_PECA_TITULOS[ato],
+      conteudoInicial: textoDoAto(ato),
+      chaveRascunho: ato,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
-          await adicionarPeca({ tipo: 'despacho_instrucao', titulo: PAS_PECA_TITULOS.despacho_instrucao, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
-          const lembreteId = await criarLembretePrazo(saveInspecao, {
-            titulo: `Prazo de defesa (PAS) vence em breve — ${pas.estabelecimento.fantasia}`,
-            prazoISO: prazoData.toISOString(),
-            fiscalId: pas.autuanteUid,
-            fiscalNome: pas.autuanteNome,
-            municipioId: profile.municipioId!,
-            origemHref: `/pas/${pas.id}`,
-          });
-          await atualizarPas(pas.id, { prazoDefesaData: prazoData.toISOString(), agendaLembreteId: lembreteId });
-          await limparRascunhoPeca(chaveRascunho);
+          await adicionarPeca({ tipo: ato, titulo: PAS_PECA_TITULOS[ato], conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
+          await depoisDoAto(ato, dataAto);
           toast({ title: "Despacho de instrução emitido" });
-          await limparEncaminhamento();
           setRevisao(null);
         } catch (e) {
           console.error('Erro ao emitir o despacho de instrução do PAS:', e);
@@ -1322,27 +1526,62 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     });
   };
 
-  const handleSalvarRelatorio = async () => {
-    // No modo "sistema", precisa ter conteúdo de verdade antes de abrir a
-    // revisão — MAS conteúdo de verdade não é só texto digitado. fatos é
-    // HTML de um editor rico — vazio de verdade não é "" (o SunEditor sem
-    // nada digitado costuma devolver "<p><br></p>"), e uma foto sem nenhuma
-    // palavra ao redor já é conteúdo válido. Uma prova anexada TAMBÉM conta
-    // como conteúdo: sem isso, quem tinha o relatório pronto como arquivo e
-    // o anexava aqui como prova (em vez de trocar pro modo "já pronto")
-    // ficava travado pedindo pra "descrever os fatos" de um documento que
-    // já estava anexado — o texto solto que a mensagem pedia não tinha
-    // nada a acrescentar ao que o próprio arquivo já dizia. No modo "anexo"
-    // essa exigência não existe — o relatório já está pronto fora do
-    // sistema, e é ele (anexado na revisão a seguir) que vale.
-    if (modoRelatorio === 'sistema') {
-      const temTextoReal = /<img[\s>]/i.test(fatos) || fatos.replace(/<[^>]*>/g, '').trim().length > 0;
-      const temProvaAnexada = provasRascunho.length > 0 || provasSelecionadas.length > 0;
-      if (!temTextoReal && !temProvaAnexada) {
-        toast({ variant: "destructive", title: "Descreva os fatos ou anexe um documento antes de salvar" });
-        return;
+  // Quadro de identificação do relatório: vai sozinho na peça.
+  const identificacaoRelatorio: ItemQuadro[] = [
+    { par: [['Auto de Infração nº:', numeroAI], ['Ciência em:', dataCienciaTexto]] },
+    ['Autuado:', pas.estabelecimento.fantasia],
+    { par: [['Endereço:', pas.estabelecimento.endereco], ['CNPJ/CPF:', pas.estabelecimento.cnpj]] },
+  ];
+
+  // Outros documentos lavrados contra o mesmo estabelecimento, entre os que
+  // esta pessoa enxerga.
+  const antecedentesNoSistema = (() => {
+    const digitos = (s?: string) => (s || '').replace(/\D/g, '');
+    const cnpj = digitos(pas.estabelecimento.cnpj);
+    const nome = normalizeId(pas.estabelecimento.fantasia);
+    const doCaso = [pas.autoInfracaoId, termoVinculadoIntimacao?.id, pas.tipAutuacaoId].filter(Boolean).map(String);
+    return intimacoes
+      .filter(i => i.status === 'finalizado' && !i.deleted && !doCaso.includes(String(i.id)))
+      .filter(i => (cnpj.length >= 11 && digitos(i.cnpj) === cnpj) || (!!nome && normalizeId(i.autor || '') === nome))
+      .map(i => `${i.tipoTermo || 'Documento'} nº ${i.numeroProcesso} — ${format(new Date(i.dataIntimacao), "dd/MM/yyyy")}`);
+  })();
+
+  const relatorioTemTexto = PARTES_RELATORIO.some(({ id }) => temConteudo(relatorio[id]));
+
+  const handleAbrirRelatorio = async () => {
+    if (!relatorioTemTexto) {
+      let naoConformidades: Awaited<ReturnType<typeof buscarNaoConformidades>> = [];
+      try {
+        naoConformidades = await buscarNaoConformidades(inspecaoOrigem?.checklistData);
+      } catch (e) {
+        console.error('Itens da inspeção não carregados para o relatório do PAS:', e);
       }
+      const inicial = relatorioInicial({
+        numeroAI,
+        autuado: pas.estabelecimento.fantasia,
+        dataAuto: autoInfracao?.dataIntimacao ? format(new Date(autoInfracao.dataIntimacao), "dd/MM/yyyy") : undefined,
+        teor: autoInfracao?.teor,
+        legislacao: autoInfracao?.legislacaoBase,
+        termo: termoVinculado,
+        naoConformidades,
+        documentos: pecasDe('documento_origem').map(p => ({ numero: p.numero, titulo: p.titulo })),
+      });
+      setRelatorio(inicial);
+      relatorioSalvoRef.current = JSON.stringify(inicial);
     }
+    setIsRelatorioOpen(true);
+  };
+
+  // Fechar não perde nada: o que mudou vai para o rascunho.
+  const handleFecharRelatorio = () => {
+    setIsRelatorioOpen(false);
+    const provasSalvas = pas.rascunhosPecas?.relatorio_instrucao?.provas?.length || 0;
+    if (JSON.stringify(relatorio) !== relatorioSalvoRef.current || provasSelecionadas.length > 0 || provasRascunho.length !== provasSalvas) void handleSalvarRascunhoRelatorio();
+  };
+
+  /** 'sistema': escrito na janela de redação. 'anexo': o relatório já está
+   *  pronto fora do sistema, e vale o arquivo escolhido na revisão. */
+  const handleSalvarRelatorio = async (modoRelatorio: 'sistema' | 'anexo') => {
     setIsSalvandoRelatorio(true);
     try {
       // Provas entregues JUNTO com o relatório não geram Termo de Juntada
@@ -1365,10 +1604,8 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           anexosAdicionais.push({ url, nome: prova.nome });
         }
       }
-      // Modo "sistema": fatos já É o HTML de verdade (documento rico, com
-      // foto inserível no meio do texto) — entra direto, sem conversão nem
-      // cabeçalho "1. DOS FATOS" embrulhando por fora (duplicaria o que o
-      // próprio texto traz). Modo "anexo": uma frase de juntada curta e
+      // Modo "sistema": as partes escritas na janela viram quadros (ver
+      // comporRelatorio). Modo "anexo": uma frase de juntada curta e
       // automática — não pedida à autoridade — porque não HÁ outro
       // documento pra anunciar: aqui a própria peça É o termo de juntada,
       // não um relatório separado que o termo precederia.
@@ -1377,7 +1614,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         : PAS_PECA_TITULOS.relatorio_instrucao;
       const relatorioHtml = modoRelatorio === 'anexo'
         ? 'Junto aos presentes autos o Relatório Técnico de Instrução, anexo a este termo, para os devidos fins.'
-        : fatos;
+        : comporRelatorio(relatorio, identificacaoRelatorio);
       const chaveRascunho = 'relatorio_instrucao';
 
       setRevisao({
@@ -1386,7 +1623,15 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         modoAnexo: modoRelatorio === 'anexo',
         // Rascunho só faz sentido no modo "sistema" — no modo "anexo" não
         // há redação em andamento pra guardar, o documento já está pronto.
-        ...(modoRelatorio === 'sistema' ? { chaveRascunho, onSalvarRascunho: salvarRascunhoPeca } : {}),
+        ...(modoRelatorio === 'sistema' ? {
+          chaveRascunho,
+          onSalvarRascunho: async (chave, titulo, html) => {
+            // A janela de redação continua aberta por baixo: acompanha.
+            const salvo = lerRelatorio(html);
+            setRelatorio(salvo);
+            if (await salvarRascunhoPeca(chave, titulo, html)) relatorioSalvoRef.current = JSON.stringify(salvo);
+          },
+        } : {}),
         onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
           try {
             const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
@@ -1404,12 +1649,14 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               // Juntada imediatamente antes, mesmo sem prova em arquivo
               // (Título III, Cap.2, item 2.4, Figura 14).
               ...(modoRelatorio === 'sistema'
-                ? [{ tipo: 'termo_juntada' as const, titulo: PAS_PECA_TITULOS.termo_juntada, conteudoHtml: textoTermoJuntadaInstrucao({ destinatario: destinatarioGestor }), criadoEm: dataAto }]
+                ? [{ tipo: 'termo_juntada' as const, titulo: PAS_PECA_TITULOS.termo_juntada, conteudoHtml: textoTermoJuntadaInstrucao({ destinatario: destinatarioGestor, temDespacho: !!gestorResponsavel }), criadoEm: dataAto }]
                 : []),
               { tipo: 'relatorio_instrucao', titulo: tituloPeca, conteudoHtml: conteudoComAnexos, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, anexosAdicionais, criadoEm: dataAto },
             ]);
             await limparRascunhoPeca(chaveRascunho);
-            setFatos(""); setProvasSelecionadas([]); setProvasRascunho([]); setModoRelatorio('sistema');
+            setRelatorio(relatorioVazio()); setProvasSelecionadas([]); setProvasRascunho([]);
+            relatorioSalvoRef.current = JSON.stringify(relatorioVazio());
+            setIsRelatorioOpen(false);
             toast({ title: "Relatório técnico registrado" });
             await limparEncaminhamento();
             setRevisao(null);
@@ -1427,12 +1674,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     }
   };
 
-  // Diferente dos despachos (só existem depois de abrir a revisão), o
-  // relatório é digitado num campo livre antes disso — sem este botão, o
-  // "salvar rascunho" da revisão nunca entraria em cena pra quem larga o
-  // relatório na metade, antes mesmo de clicar em "Salvar Relatório".
   const handleSalvarRascunhoRelatorio = async () => {
-    if (!fatos.trim() && provasSelecionadas.length === 0 && provasRascunho.length === 0) return;
     setIsSalvandoRascunhoRelatorio(true);
     try {
       const novasProvas: { url: string; nome: string }[] = [];
@@ -1441,7 +1683,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         novasProvas.push({ url, nome: prova.nome });
       }
       const todasProvas = [...provasRascunho, ...novasProvas];
-      await salvarRascunhoPeca('relatorio_instrucao', PAS_PECA_TITULOS.relatorio_instrucao, fatos, todasProvas);
+      if (await salvarRascunhoPeca('relatorio_instrucao', PAS_PECA_TITULOS.relatorio_instrucao, comporRelatorio(relatorio, identificacaoRelatorio), todasProvas)) {
+        relatorioSalvoRef.current = JSON.stringify(relatorio);
+      }
       setProvasRascunho(todasProvas);
       setProvasSelecionadas([]);
     } catch (e) {
@@ -1464,7 +1708,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
       // UTC vira 05/09 à noite no horário do Brasil, o que podia classificar
       // errado uma defesa recebida bem na borda do prazo.
       const recebidaEm = new Date(`${defesaData}T12:00:00`);
-      const tempestividade = prazoDefesaDate && recebidaEm.getTime() <= prazoDefesaDate.getTime() ? 'tempestiva' as const : 'intempestiva' as const;
+      const tempestividade = tempestividadeDe(recebidaEm, prazoDefesaDate);
       const dataFormatada = format(recebidaEm, "dd/MM/yyyy");
       setIsDefesaDialogOpen(false);
       setDefesaArquivo(null);
@@ -1515,9 +1759,9 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     setRevisao({
       titulo: PAS_PECA_TITULOS.termo_informacao,
       conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml
-        || textoTermoInformacaoSemDefesa({ numeroAI: pas.numeroProcesso, prazoDefesaData: prazoFormatada, municipioId: profile?.municipioId }),
+        || textoTermoInformacaoSemDefesa({ numeroAI, prazoDefesaData: prazoFormatada, dataCiencia: dataCienciaTexto, municipioId: profile?.municipioId }),
       chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
@@ -1540,21 +1784,27 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     setRevisao({
       titulo: PAS_PECA_TITULOS.despacho_encerramento_instrucao,
       conteudoInicial: pas.rascunhosPecas?.[chaveRascunho]?.conteudoHtml
-        || textoDespachoEncerramentoInstrucao({ destinatario: destinatarioGestor }),
+        || textoDespachoEncerramentoInstrucao({
+          destinatario: destinatarioGestor,
+          temDespacho: !!gestorResponsavel,
+          relatorio: (() => { const r = pecas.find(p => p.tipo === 'relatorio_instrucao'); return r ? `Juntado aos autos (peça nº ${r.numero})` : undefined; })(),
+          defesa: pas.defesa ? `Apresentada em ${format(new Date(pas.defesa.recebidaEm), "dd/MM/yyyy")} (${pas.defesa.tempestividade})` : 'Não apresentada no prazo',
+        }),
       chaveRascunho,
-      onSalvarRascunho: salvarRascunhoPeca,
+      onSalvarRascunho: guardarRascunhoDaRevisao,
       onConfirmar: async (conteudoFinal, { assinaturaUrl, assinadoForaDoSistema, anexoExternoFile, dataAto }) => {
         try {
           const anexoUrl = await uploadAnexoExterno(pas, anexoExternoFile);
           await adicionarPeca({ tipo: 'despacho_encerramento_instrucao', titulo: PAS_PECA_TITULOS.despacho_encerramento_instrucao, conteudoHtml: conteudoFinal, assinaturaUrl, assinadoForaDoSistema: assinadoForaDoSistema || !!anexoExternoFile, anexoUrl, criadoEm: dataAto });
-          await atualizarPas(pas.id, { fase: 'aguardando_julgamento' });
+          await atualizarPas(pas.id, faseSeAvanca('aguardando_julgamento'));
           await limparRascunhoPeca(chaveRascunho);
           await limparEncaminhamento();
           // "Retornem-se os autos conclusos" — o próprio texto do despacho de
           // instrução já promete isso (ver textoDespachoInstrucao). Instrução
           // concluída avisa automaticamente quem emitiu aquele despacho de
           // que o processo voltou, pronto pra julgamento.
-          if (gestorResponsavel) {
+          // Chefe que assinou em papel não tem aviso para receber aqui.
+          if (gestorResponsavel && !gestorResponsavel.autoridadeNome) {
             await notificarProximaAcao(
               { uid: gestorResponsavel.criadoPorUid, nome: gestorResponsavel.criadoPorNome },
               `Instrução concluída, despacho retorna para julgamento — ${pas.estabelecimento.fantasia} (nº ${pas.numeroProcesso})`
@@ -1579,19 +1829,16 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         backHref="/pas"
         actions={
           <div className="flex items-center gap-2">
-            {/* Era um ícone solto, sem borda, quase invisível contra o fundo
-                claro da barra — quem quisesse corrigir o número do processo
-                (erro de digitação, número do AI mudou) não achava onde
-                clicar. Ganha borda, rótulo e cor de destaque, igual a um
-                botão de verdade. */}
-            <button
-              type="button"
-              onClick={() => { setNovoNumero(pas.numeroProcesso); setIsEditarNumeroOpen(true); }}
-              title="Editar número do processo"
-              className="h-9 px-3 rounded-xl flex items-center gap-1.5 border border-[#0E4A44]/30 bg-white text-[#0E4A44] hover:bg-[#0E4A44] hover:text-white hover:border-[#0E4A44] transition-colors text-sm font-semibold shrink-0"
-            >
-              <Pencil className="h-3.5 w-3.5" /> Editar nº
-            </button>
+            {podeAgirNoPas && (
+              <button
+                type="button"
+                onClick={() => setIsDadosOpen(true)}
+                title="Corrigir número, autuado, endereço e datas"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#0E4A44]/30 bg-white px-3 text-sm font-semibold text-[#0E4A44] transition-colors hover:border-[#0E4A44] hover:bg-[#0E4A44] hover:text-white"
+              >
+                <Pencil className="h-4 w-4" /> Corrigir <span className="hidden sm:inline">dados</span>
+              </button>
+            )}
             {(isGestor || isAutuante) && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -1622,607 +1869,238 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         }
       />
 
-      <div className="max-w-3xl mx-auto w-full p-4 sm:p-8 space-y-8 pb-40">
-        {/* O selo da fase saiu daqui: a régua de etapas logo abaixo já diz em
-            que fase o processo está, e diz melhor — mostra também o que veio
-            antes e o que vem depois. Dois lugares dizendo a mesma coisa era
-            parte do que deixava a tela confusa.
-
-            Ficam só as duas informações que a régua NÃO carrega: de quem é a vez
-            agora, e quanto falta do prazo. */}
-        <div className="flex flex-wrap items-center gap-3 empty:hidden">
-          {pas.responsavelAtualNome && (
-            <Badge variant="outline" className="text-xs font-medium h-6 px-2.5 border-none bg-violet-50 text-violet-700">
-              Encaminhado para {pas.responsavelAtualNome}
-            </Badge>
-          )}
-          {deadline && pas.fase === 'instrucao' && !temDefesaOuInformacao && (
-            <div className={cn(
-              "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded",
-              deadline.status === 'vencido' ? "bg-rose-50 text-rose-700" : deadline.status === 'alerta' ? "bg-amber-50 text-amber-700" : "bg-[#E4EEEC] text-[#0E4A44]"
-            )}>
-              <Timer className="h-3.5 w-3.5" />
-              {deadline.remaining < 0 ? `Prazo de defesa vencido há ${Math.abs(deadline.remaining)} dias` : `Prazo de defesa: ${deadline.remaining} dias`}
-            </div>
+      <div className="max-w-3xl mx-auto w-full p-4 sm:p-8 space-y-6 pb-40">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <PasAbas
+              ativa={abaAtiva}
+              onTrocar={(aba) => setAbaEscolhida({ aba, fase: pas.fase })}
+              totalPecas={pecas.length}
+              // O aviso de documento de origem faltando mora nos Autos; sem este
+              // sinal, ele ficaria escondido de quem só olha as Etapas.
+              pendenciaNosAutos={pas.fase !== 'instauracao' && !temDocumentoOrigem}
+            />
+          </div>
+          {podeAgirNoPas && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" aria-label="Opções do processo" className="h-[52px] shrink-0 gap-1.5 rounded-lg px-3"><MoreVertical className="h-4 w-4" /> <span className="hidden sm:inline">Opções</span></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                {pas.fase !== 'aguardando_julgamento' && (
+                  <DropdownMenuItem onClick={() => setIsEncaminharOpen(true)} className="h-11 gap-2 text-sm"><Send className="h-4 w-4" /> Encaminhar para um colega</DropdownMenuItem>
+                )}
+                {etapasAnteriores.map((e) => (
+                  <DropdownMenuItem key={e.fase} onClick={() => setFaseParaVoltar(e.fase)} className="h-11 gap-2 text-sm"><Undo2 className="h-4 w-4" /> Voltar para {e.rotulo}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
 
-        {/* Percurso completo do PAS — sempre visível, não só a fase atual. */}
-        <div className="flex items-center">
-          {ROADMAP_STEPS.map((step, i) => (
-            <div key={step.key} className="flex items-center flex-1 last:flex-none">
-              <div className="flex flex-col items-center gap-1.5 shrink-0">
-                <span className={cn(
-                  "rounded-full flex items-center justify-center font-semibold shrink-0 transition-all",
-                  i === roadmapIndexAtual ? "h-9 w-9 text-sm" : "h-7 w-7 text-[11px]",
-                  i < roadmapIndexAtual ? "bg-[#E3F1EA] text-[#1F7A5C]" : i === roadmapIndexAtual ? "bg-[#0E4A44] text-white shadow-md" : "bg-[#F1EEE4] text-[#A39D8C]"
-                )}>
-                  {i < roadmapIndexAtual ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-                </span>
-                {/* A etapa atual precisa saltar aos olhos entre as quatro —
-                    antes todas tinham o mesmo tamanho, só mudando a cor do
-                    texto, e "onde estamos agora" exigia ler uma por uma. */}
-                <span className={cn(
-                  "uppercase whitespace-nowrap",
-                  i === roadmapIndexAtual
-                    ? "text-[12px] font-semibold text-[#0E4A44] tracking-wide"
-                    : "text-[10px] font-bold text-[#A39D8C]"
-                )}>{step.label}</span>
-              </div>
-              {i < ROADMAP_STEPS.length - 1 && (
-                <div className={cn("h-0.5 flex-1 mx-2 mb-4", i < roadmapIndexAtual ? "bg-[#1F7A5C]" : "bg-[#E4DFD1]")} />
-              )}
-            </div>
-          ))}
-        </div>
-
-
-        {/* Ações da fase atual */}
-        <div className="rounded-xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
-                <span className="text-[14px] leading-none" role="img" aria-hidden="true">🎯</span>
-              </div>
-              <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Próxima ação</h2>
-            </div>
-            <div className="flex items-center gap-3">
-              {/* Escape hatch pra quando o processo ficou preso numa fase sem
-                  as peças que a abriram (excluídas por engano) — muda só qual
-                  etapa está aberta, sem apagar nem restaurar peça nenhuma. */}
-              {podeExcluirPeca && faseParaVoltar && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <button
-                      type="button"
-                      disabled={isVoltandoEtapa}
-                      className="flex items-center gap-1.5 text-xs font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors disabled:opacity-50"
-                    >
-                      <Undo2 className="h-3.5 w-3.5" /> Voltar etapa
-                    </button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Voltar para {PAS_FASE_LABEL[faseParaVoltar]}?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Usa isso quando uma peça que abriu a etapa atual ({PAS_FASE_LABEL[pas.fase]}) foi excluída por engano e o processo ficou sem os botões pra redigir de novo. Nenhuma peça é apagada ou restaurada — só a etapa aberta muda, liberando as ações de {PAS_FASE_LABEL[faseParaVoltar]}.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleVoltarEtapa} disabled={isVoltandoEtapa}>
-                        {isVoltandoEtapa ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Voltar etapa
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-              {podeEncaminhar && pas.fase !== 'aguardando_julgamento' && (
-                <button
-                  type="button"
-                  onClick={() => setIsEncaminharOpen(true)}
-                  className="flex items-center gap-1.5 text-xs font-medium text-[#6B6659] hover:text-[#0E4A44] transition-colors"
-                >
-                  <Send className="h-3.5 w-3.5" /> Encaminhar
-                </button>
-              )}
-            </div>
-          </div>
-
-          {pas.fase === 'instauracao' && (
-            // Encaminhado (responsavelAtualUid) age igual ao autuante — é
-            // exatamente o "colega faz o PAS no meu lugar": o autuante
-            // original encaminha (ver podeEncaminhar acima) e quem recebe
-            // já consegue agir, não só olhar. A regra do Firestore
-            // (atualizarPas) já aceita responsavelAtualUid pra isto.
-            //
-            // Inserir o Auto de Infração (e o termo vinculado) é o PRIMEIRO
-            // ato formal da Instauração, não algo automático — a autoridade
-            // confirma o que está entrando nos autos antes de seguir. Só
-            // depois disso "Iniciar Instrução" libera (ver temDocumentoOrigem).
-            podeAgirNoPas ? (
-              <div className="space-y-5">
-                <div className={cn("flex items-start gap-3 pb-4", !temDocumentoOrigem && "border-b border-[#F1EEE4]")}>
-                  <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDocumentoOrigem ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-                    {temDocumentoOrigem ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#262420]">Auto de Infração e termo de origem</p>
-                    {temDocumentoOrigem ? (
-                      <p className="text-xs text-[#A39D8C] mt-1">Registrado nos autos.</p>
-                    ) : autoInfracao ? (
-                      <div className="flex items-center gap-2 mt-2">
-                        <Button onClick={handleAnexarDocumentosOrigem} disabled={isAnexandoOrigem} className="bg-[#0E4A44] hover:bg-[#0B3A35]">
-                          {isAnexandoOrigem ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Paperclip className="h-4 w-4 mr-2" />}
-                          Inserir {termoVinculadoIntimacao ? 'Auto de Infração e termo vinculado' : 'Auto de Infração'}
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2">
-                        <p className="text-xs text-amber-900">
-                          Não foi possível localizar o Auto de Infração de origem deste processo — pode ter sido excluído, ou este PAS foi criado sem um vínculo digital válido. Se o Auto é em papel (fora do sistema), insira o arquivo escaneado manualmente para destravar a Instauração.
-                        </p>
-                        <Button size="sm" variant="outline" onClick={() => setIsOrigemManualOpen(true)} className="rounded-xl gap-1.5 border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
-                          <Paperclip className="h-3.5 w-3.5" /> Inserir manualmente
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">2</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#262420]">Despacho de instauração</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <Button onClick={handleIniciarInstrucao} disabled={!temDocumentoOrigem} className="bg-[#0E4A44] hover:bg-[#0B3A35]">
-                        <FileStack className="h-4 w-4 mr-2" /> Iniciar Instrução
-                      </Button>
-                    </div>
-                    {!temDocumentoOrigem && (
-                      <p className="text-xs text-[#A39D8C] mt-1">Insira o Auto de Infração (passo 1) antes de iniciar a instrução.</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-[#A39D8C]">Aguardando o fiscal autuante iniciar a instrução.</p>
-            )
-          )}
-
-          {/* Trilha completa da Instrução — sempre visível, mesmo pra quem só
-              consegue AGIR em parte dela. Só as ações exclusivas do gestor
-              ficam de fato bloqueadas (o próprio manual exige essa separação
-              de papéis); todo o resto (relatório, provas, defesa) o fiscal
-              pode ir adiantando na hora que quiser, sem depender de ordem. */}
-          {pas.fase === 'instrucao' && (
-            <div className="space-y-5">
-              <div className={cn("flex items-start gap-3 pb-4", !temRelatorioInstrucao && "border-b border-[#F1EEE4]")}>
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDespachoInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-                  {temDespachoInstrucao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
-                </span>
-                <div className="flex-1 min-w-0">
-                  {/* "Exclusivo do gestor" é explicação de por que NÃO há botão.
-                      Para o gestor, que tem o botão logo abaixo, era só ruído —
-                      e aparecia de novo no Julgamento, com outra pontuação. Fica
-                      só para quem não pode agir, como já era feito lá. */}
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[#262420]">Despacho de Instrução</p>
-                    {!isGestor && (
-                      <span className="text-[10px] uppercase font-bold text-[#9C7A3C]">Exclusivo do gestor</span>
-                    )}
-                  </div>
-                  {!temDespachoInstrucao && (
-                    isGestor ? (
-                      <div className="flex items-center gap-2 mt-2">
-                        <Button onClick={handleEmitirDespachoInstrucao} className="bg-[#0E4A44] hover:bg-[#0B3A35]">
-                          <FileStack className="h-4 w-4 mr-2" /> Emitir Despacho de Instrução
-                        </Button>
-                        <PasDica chave="despachoInstrucao" />
-                      </div>
-                    ) : (
-                      <p className="text-xs text-[#A39D8C] mt-1">Aguardando o gestor emitir o despacho de instrução.</p>
-                    )
-                  )}
-                </div>
-              </div>
-
-              <div className={cn("flex items-start gap-3 pb-4", (!temDefesaOuInformacao) && "border-b border-[#F1EEE4]")}>
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temRelatorioInstrucao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-                  {temRelatorioInstrucao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "2"}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[#262420]">Relatório Técnico de Instrução</p>
-                    <PasDica chave="relatorioInstrucao" />
-                  </div>
-                  {!temRelatorioInstrucao && (
-                    <div className="space-y-3 mt-2">
-                      <p className="text-xs text-[#A39D8C]">Pode preencher a qualquer momento — não precisa esperar o despacho de instrução.</p>
-
-                      {/* Uma coisa exclui a outra: ou redige no sistema, ou o
-                          relatório já está pronto e só entra como anexo — não
-                          precisa "preencher" nada pra anexar, nem que seja só
-                          uma frase de fachada pra passar da validação. */}
-                      <div className="inline-flex items-center gap-1 bg-[#F5F2EA] rounded-xl p-1">
-                        <button
-                          type="button"
-                          onClick={() => setModoRelatorio('sistema')}
-                          className={cn("px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-colors", modoRelatorio === 'sistema' ? "bg-white text-[#0E4A44] shadow-sm" : "text-[#A39D8C] hover:text-[#6B6659]")}
-                        >
-                          Redigir no sistema
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            // Provas (se houver) só existem pra complementar um
-                            // texto redigido no sistema — no modo "já pronto",
-                            // o único anexo é o arquivo da tela seguinte (ver
-                            // PasPecaReviewDialog). Sem limpar aqui, uma prova
-                            // anexada antes de trocar de modo ficava "escondida"
-                            // (a seção que a mostra desaparece no modo anexo) e
-                            // ainda assim entrava na peça — o mesmo relatório
-                            // pronto acabava duplicado: uma vez como prova, outra
-                            // como o anexo principal.
-                            setModoRelatorio('anexo');
-                            setProvasSelecionadas([]);
-                            setProvasRascunho([]);
-                          }}
-                          className={cn("px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-colors", modoRelatorio === 'anexo' ? "bg-white text-[#0E4A44] shadow-sm" : "text-[#A39D8C] hover:text-[#6B6659]")}
-                        >
-                          Já pronto (anexar PDF)
-                        </button>
-                      </div>
-
-                      {modoRelatorio === 'anexo' ? (
-                        <p className="text-xs text-[#6B6659] bg-[#F5F2EA] rounded-xl px-3 py-2.5">
-                          Nada pra escrever aqui. Clique no botão abaixo — o campo pra escolher o arquivo do relatório pronto abre na tela seguinte, junto com a assinatura.
-                        </p>
-                      ) : (
-                        <>
-                          {/* Redação assistida. Fica acima do campo porque é por onde
-                              a maioria vai começar; quem prefere escrever do zero
-                              simplesmente ignora e digita abaixo. Uma frase só —
-                              o que a IA usa e o que ela NÃO faz juntos, mesmo
-                              formato do box equivalente do Julgamento — em vez de
-                              duas caixas de texto competindo pela mesma leitura. */}
-                          <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3 flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-violet-900">Redigir com IA</p>
-                              <p className="text-[11px] text-violet-800/80 leading-snug mt-0.5">
-                                {inspecaoOrigem
-                                  ? `Usa o auto de infração e os ${naoConformidades.length} ${naoConformidades.length === 1 ? 'item não conforme' : 'itens não conformes'} do relatório de inspeção — não lê arquivos anexados aos autos. Confira os fatos e os artigos antes de registrar.`
-                                  : 'Usa o auto de infração e o que você escrever abaixo (sem relatório de inspeção vinculado) — não lê arquivos anexados aos autos. Confira os fatos e os artigos antes de registrar.'}
-                              </p>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={isGerandoIa}
-                              onClick={() => handleGerarComIa('instrucao')}
-                              className="shrink-0 h-9 gap-1.5 border-violet-300 bg-white text-violet-700 hover:bg-violet-100 text-xs font-bold"
-                            >
-                              {isGerandoIa ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                              Gerar rascunho
-                            </Button>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <Label className="text-xs text-[#6B6659]">Texto do relatório</Label>
-                              {fatos.replace(/<[^>]*>/g, '').trim() && (
-                                // Também apaga o rascunho salvo (se houver) — senão um
-                                // recarregamento da página trazia o texto "limpo" de
-                                // volta, restaurado do rascunho que continuava lá.
-                                <button type="button" onClick={() => { setFatos(""); limparRascunhoPeca('relatorio_instrucao'); }} className="text-xs font-bold text-[#A39D8C] hover:text-rose-600 transition-colors">
-                                  Limpar
-                                </button>
-                              )}
-                            </div>
-                            {/* Documento de verdade em vez de caixa de texto solta —
-                                a foto entra pelo próprio botão de imagem da barra de
-                                ferramentas, no meio do parágrafo onde ela faz
-                                sentido (redimensiona arrastando o canto), em vez de
-                                uma lista de arquivos à parte. Cada foto sobe pro
-                                Storage na hora da inserção (handleImagemRelatorio),
-                                não em base64 — o mesmo cuidado já tomado nos outros
-                                anexos do PAS. */}
-                            <div className="rounded-xl border border-[#E4DFD1] overflow-hidden">
-                              <DocfacilEditor
-                                defaultValue={fatos}
-                                forceContent={fatos}
-                                onChange={setFatos}
-                                onImageUploadBefore={handleImagemRelatorio}
-                                showLetterhead={false}
-                                placeholder="Gere o rascunho acima e revise aqui, ou escreva do zero — fatos, antecedentes, o que for preciso relatar. Insira fotos pelo botão de imagem da barra de ferramentas."
-                              />
-                            </div>
-                          </div>
-                        </>
-                      )}
-                      {/* Só no modo "sistema": provas são o complemento de um
-                          texto redigido aqui. No modo "já pronto", o único
-                          anexo é o arquivo da tela seguinte — mostrar este
-                          campo também dava DOIS lugares pra "anexar o
-                          documento pronto" (aqui como prova, lá como o
-                          anexo principal), e o mesmo arquivo entrava
-                          duplicado nos autos quando o fiscal usava os dois
-                          sem saber que só um bastava. */}
-                      {modoRelatorio === 'sistema' && (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <Label className="text-xs text-[#6B6659]">Provas anexadas</Label>
-                            <PasDica chave="provas" />
-                          </div>
-                          {/* Um arquivo por vez, não `multiple` — cada anexo passa
-                              pelo diálogo de nomear antes de entrar na lista (ver
-                              provaParaNomear abaixo). O nome do arquivo puro (cheio
-                              de sublinhado e data/hora do celular) nunca é o que
-                              aparece nos autos. */}
-                          <input
-                            ref={provasInputRef}
-                            type="file"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) { setProvaParaNomear(file); setNomeProvaParaNomear(sugerirNomeDocumento(file.name)); }
-                              e.target.value = '';
-                            }}
-                          />
-                          <div className="flex flex-wrap gap-1.5">
-                            {/* Já salvas num rascunho anterior — enviadas ao Storage
-                                na hora, então sobrevivem à troca de aparelho.
-                                Removê-las aqui só tira da lista local; some de
-                                vez do rascunho salvo na próxima gravação. */}
-                            {provasRascunho.map((p, i) => (
-                              <span key={`rascunho-${i}`} className="flex items-center gap-1 bg-[#E3F1EA] rounded px-2 py-1 text-xs text-[#1F7A5C]">
-                                {p.nome}
-                                <button type="button" onClick={() => setProvasRascunho(prev => prev.filter((_, idx) => idx !== i))} aria-label={`Remover ${p.nome}`} className="p-1 -m-0.5 rounded hover:bg-white/60"><X className="h-3 w-3 text-[#1F7A5C]/60 hover:text-rose-500" /></button>
-                              </span>
-                            ))}
-                            {provasSelecionadas.map((p, i) => (
-                              <span key={i} className="flex items-center gap-1 bg-[#F5F2EA] rounded px-2 py-1 text-xs text-[#6B6659]">
-                                {p.nome}
-                                <button type="button" onClick={() => setProvasSelecionadas(prev => prev.filter((_, idx) => idx !== i))} aria-label={`Remover ${p.nome}`} className="p-1 -m-0.5 rounded hover:bg-white/60"><X className="h-3 w-3 text-[#A39D8C] hover:text-rose-500" /></button>
-                              </span>
-                            ))}
-                            <Button type="button" variant="outline" size="sm" onClick={() => provasInputRef.current?.click()} className="h-7 rounded-xl text-[11px] gap-1"><Paperclip className="h-3 w-3" /> Anexar arquivo</Button>
-                          </div>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <Button onClick={handleSalvarRelatorio} disabled={isSalvandoRelatorio || isSalvandoRascunhoRelatorio} className="bg-[#0E4A44] hover:bg-[#0B3A35]">
-                          {isSalvandoRelatorio ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} {modoRelatorio === 'anexo' ? 'Continuar para anexar o PDF' : 'Salvar Relatório'}
-                        </Button>
-                        {/* Só no modo "sistema" — no modo "anexo" não há
-                            redação em andamento pra guardar. Falta algo pra
-                            concluir agora (confirmar um fato, esperar mais
-                            provas) e vai assinar só depois, talvez no
-                            tablet — guarda o texto e as provas já anexadas
-                            sem virar peça de verdade ainda. */}
-                        {modoRelatorio === 'sistema' && (
-                          <Button type="button" variant="outline" onClick={handleSalvarRascunhoRelatorio} disabled={isSalvandoRelatorio || isSalvandoRascunhoRelatorio} className="rounded-xl gap-1.5 text-[#6B6659]">
-                            {isSalvandoRascunhoRelatorio ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar rascunho
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 pb-4 border-b border-[#F1EEE4]">
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temDefesaOuInformacao ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-                  {temDefesaOuInformacao ? <CheckCircle2 className="h-3.5 w-3.5" /> : "3"}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[#262420]">Defesa do Autuado</p>
-                    <PasDica chave="defesa" municipioId={profile?.municipioId} />
-                  </div>
-                  {!temDefesaOuInformacao && (
-                    !prazoDefesaDate ? (
-                      <p className="text-xs text-[#A39D8C] mt-1">Falta a data de ciência do Auto de Infração pra calcular o prazo.</p>
-                    ) : (
-                      <div className="mt-2 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button onClick={() => setIsDefesaDialogOpen(true)} variant="outline" className="rounded-xl gap-1.5"><Paperclip className="h-4 w-4" /> Registrar defesa recebida</Button>
-                          {prazoVencido && (
-                            <Button onClick={handleGerarTermoInformacao} variant="outline" className="rounded-xl gap-1.5 text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100">
-                              <AlertTriangle className="h-4 w-4" /> Gerar Termo de Informação (sem defesa)
-                            </Button>
-                          )}
-                        </div>
-                        {/* O despacho de instrução (passo 1, exclusivo do
-                            gestor) é o ato formal que notifica esse prazo —
-                            mas qualquer perfil já pode registrar a defesa
-                            assim que ela chegar, sem esperar por ele; o
-                            prazo aqui já está calculado a partir da ciência
-                            do auto. */}
-                        {!pas.prazoDefesaData && (
-                          <p className="text-[11px] text-[#A39D8C]">Prazo calculado a partir da ciência do Auto de Infração — o despacho de instrução formal (passo 1) ainda não foi emitido.</p>
-                        )}
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <span className="h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5 bg-[#F5F2EA] text-[#A39D8C]">4</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[#262420]">Encerramento da Instrução</p>
-                    <PasDica chave="encerramentoInstrucao" />
-                  </div>
-                  {temRelatorioInstrucao && temDefesaOuInformacao ? (
-                    <Button onClick={handleEncaminharJulgamento} className="mt-2 bg-[#0E4A44] hover:bg-[#0B3A35]">
-                      <Send className="h-4 w-4 mr-2" /> Encaminhar para Julgamento
-                    </Button>
-                  ) : (
-                    <p className="text-xs text-[#A39D8C] mt-1">Falta concluir o relatório técnico e a defesa (ou o termo de informação) acima.</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-        </div>
-
-        {/* Julgamento — sempre visível, mesmo antes de a Instrução fechar:
-            só a EMISSÃO de verdade (abaixo) exige o processo completo;
-            redigir a fundamentação pode começar a qualquer momento, do
-            mesmo jeito que o Relatório Técnico já funciona. */}
-        {pas.fase !== 'arquivamento' && (
-        <div className="rounded-xl border border-[#E4DFD1] bg-white p-5 space-y-4 shadow-sm">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
-              <span className="text-[14px] leading-none" role="img" aria-hidden="true">⚖️</span>
-            </div>
-            <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Julgamento</h2>
-            <PasDica chave="julgamento" />
-          </div>
-
-          <div className="flex items-start gap-3 pb-4 border-b border-[#F1EEE4]">
-            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temJulgamento ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-              {temJulgamento ? <CheckCircle2 className="h-3.5 w-3.5" /> : "1"}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[#262420]">Julgamento em 1ª Instância</p>
-              {!temJulgamento && isGestor && (
-                <div className="space-y-3 mt-2">
-                  {!podeEmitirJulgamento && (
-                    <p className="text-xs text-[#A39D8C]">Pode redigir desde já — a emissão só libera depois de relatório técnico e defesa (ou termo de informação) prontos.</p>
-                  )}
-
-                  {/* Mesma escolha do Relatório de Instrução: ou redige aqui
-                      dentro, ou a decisão já foi proferida fora do sistema e
-                      só entra como anexo — sem precisar digitar nada nos
-                      campos abaixo só pra passar da validação. */}
-                  <div className="inline-flex items-center gap-1 bg-[#F5F2EA] rounded-xl p-1">
-                    <button
-                      type="button"
-                      onClick={() => setModoJulgamento('sistema')}
-                      className={cn("px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-colors", modoJulgamento === 'sistema' ? "bg-white text-[#0E4A44] shadow-sm" : "text-[#A39D8C] hover:text-[#6B6659]")}
-                    >
-                      Redigir no sistema
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setModoJulgamento('anexo')}
-                      className={cn("px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide transition-colors", modoJulgamento === 'anexo' ? "bg-white text-[#0E4A44] shadow-sm" : "text-[#A39D8C] hover:text-[#6B6659]")}
-                    >
-                      Já pronto (anexar PDF)
-                    </button>
-                  </div>
-
-                  {modoJulgamento === 'anexo' ? (
-                    <p className="text-xs text-[#6B6659] bg-[#F5F2EA] rounded-xl px-3 py-2.5">
-                      Nada pra escrever aqui. Clique no botão abaixo — o campo pra escolher o arquivo do julgamento pronto abre na tela seguinte, junto com a assinatura.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-violet-900">Rascunho da decisão com IA</p>
-                          <p className="text-[11px] text-violet-800/80 leading-snug mt-0.5">
-                            Propõe fundamentação e dispositivo a partir dos autos. <strong>O julgamento é ato seu</strong> — a IA não arbitra valor de multa e deixa entre colchetes o que exige seu juízo.
-                          </p>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isGerandoIa}
-                          onClick={() => handleGerarComIa('julgamento')}
-                          className="shrink-0 h-9 gap-1.5 border-violet-300 bg-white text-violet-700 hover:bg-violet-100 text-xs font-bold"
-                        >
-                          {isGerandoIa ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                          Gerar rascunho
-                        </Button>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs text-[#6B6659]">Fundamentação</Label>
-                        <Textarea value={julgamentoFundamentacao} onChange={(e) => setJulgamentoFundamentacao(e.target.value)} rows={5} placeholder="Análise dos fatos, das provas e do enquadramento legal..." className="rounded-xl border-[#E4DFD1] resize-none" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs text-[#6B6659]">Decisão</Label>
-                        <Textarea value={julgamentoDecisao} onChange={(e) => setJulgamentoDecisao(e.target.value)} rows={3} placeholder="Procedência/improcedência e sanção aplicada..." className="rounded-xl border-[#E4DFD1] resize-none" />
-                      </div>
-                    </>
-                  )}
-                  <Button onClick={handleEmitirJulgamento} disabled={!podeEmitirJulgamento || isEmitindoJulgamento} className="bg-[#0E4A44] hover:bg-[#0B3A35]">
-                    {isEmitindoJulgamento ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} {modoJulgamento === 'anexo' ? 'Continuar para anexar o PDF' : 'Emitir Julgamento'}
-                  </Button>
-                </div>
-              )}
-              {!temJulgamento && !isGestor && (
-                <p className="text-xs text-[#A39D8C] mt-1">Exclusivo do gestor.</p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <span className={cn("h-6 w-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-semibold mt-0.5", temTip ? "bg-[#E3F1EA] text-[#1F7A5C]" : "bg-[#F5F2EA] text-[#A39D8C]")}>
-              {temTip ? <CheckCircle2 className="h-3.5 w-3.5" /> : "2"}
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-[#262420]">Termo de Imposição de Penalidade (TIP)</p>
-                <PasDica chave="tip" municipioId={profile?.municipioId} />
-              </div>
-              {!temTip && (
-                tipAutuacao ? (
-                  isGestor && (
-                    <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2">
-                      <p className="text-xs text-amber-900">
-                        TIP nº {tipAutuacao.numeroProcesso} criado em Autuações, ainda pendente de assinatura.
-                        Complete e assine lá, depois volte aqui pra anexar aos autos.
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => router.push(`/intimacoes/${tipAutuacao.id}`)} className="rounded-xl gap-1.5 border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
-                          <ExternalLink className="h-3.5 w-3.5" /> Abrir para assinar
-                        </Button>
-                        <Button size="sm" onClick={handleAnexarTip} disabled={isAnexandoTip} className="rounded-xl gap-1.5 bg-[#0E4A44] hover:bg-[#0B3A35]">
-                          {isAnexandoTip ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />} Anexar aos autos
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                ) : temJulgamento && isGestor ? (
-                  <Button onClick={handleEncaminharTip} disabled={isEncaminhandoTip} className="mt-2 bg-[#0E4A44] hover:bg-[#0B3A35]">
-                    {isEncaminhandoTip ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />} Encaminhar TIP
-                  </Button>
-                ) : (
-                  <p className="text-xs text-[#A39D8C] mt-1">Libera depois do julgamento acima.</p>
-                )
-              )}
-            </div>
-          </div>
-
-          {temTip && isGestor && (
-            <div className="pt-4 border-t border-[#F1EEE4]">
-              <Button type="button" variant="outline" onClick={handleArquivarProcesso} disabled={isArquivando} className="rounded-xl gap-1.5">
-                {isArquivando ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Arquivar Processo
-              </Button>
-            </div>
-          )}
-        </div>
+        {pas.responsavelAtualNome && (
+          <p className="rounded-md bg-faixa px-4 py-2.5 text-sm text-tinta">O processo está com <strong>{pas.responsavelAtualNome}</strong>.</p>
         )}
 
-        {/* O ARQUIVO VEM DEPOIS DA AÇÃO.
+        {/* As abas e as etapas ficam todas montadas, só escondidas: trocar
+            não pode descartar um relatório ou uma decisão ainda sem salvar. */}
+        <div role="tabpanel" id="pas-painel-andamento" aria-labelledby="pas-aba-andamento" hidden={abaAtiva !== 'andamento'}>
+          <BarraEtapas etapas={resumoEtapas} vista={etapaVista} onVer={verEtapa} />
 
-            Antes os autos abriam a tela: quem entrava para dar o próximo passo
-            rolava a lista inteira de peças até achar o que fazer — e a lista só
-            cresce com o processo. A ordem agora segue o uso: em que fase está,
-            o que fazer agora, o julgamento, e por último o que já foi lavrado,
-            que é consulta, não ação. */}
-        {/* Linha do tempo das peças */}
-        <div className="space-y-2">
+          {/* 1. INSTAURAÇÃO */}
+          <ol className="mt-5 space-y-3" hidden={etapaVista !== 0}>
+            <EtapaPas titulo="Inserir o Auto de Infração" descricao="É o documento que deu origem ao processo." quem="Fiscal" podeFazer={podeAgirNoPas} estado={estadoDoPasso(0)} pecas={pecasDe('documento_origem')} {...acoesDaPeca}>
+              {autoInfracao ? (
+                <Button onClick={handleAnexarDocumentosOrigem} disabled={isAnexandoOrigem} className="h-auto min-h-11 gap-2 whitespace-normal rounded-md bg-petroleo text-left hover:bg-petroleo-escuro">
+                  {isAnexandoOrigem ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Paperclip className="h-4 w-4 shrink-0" />}
+                  {termoVinculadoIntimacao ? 'Inserir auto e termo vinculado' : 'Inserir auto'}
+                </Button>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm text-tinta">O auto não está no sistema. Anexe o arquivo escaneado.</p>
+                  <Button onClick={() => setIsOrigemManualOpen(true)} className="min-h-11 gap-2 rounded-md bg-petroleo hover:bg-petroleo-escuro"><Paperclip className="h-4 w-4" /> Anexar o auto</Button>
+                </div>
+              )}
+            </EtapaPas>
+            <EtapaPas titulo="Instaurar o processo" descricao="Despacho que comunica a abertura à coordenação." quem="Fiscal" podeFazer={podeAgirNoPas} estado={estadoDoPasso(1)} bloqueio={temDocumentoOrigem || instaurado ? undefined : 'Antes, insira o Auto de Infração.'} pecas={pecasDe('despacho_inicial')} {...acoesDaPeca}>
+              <Button onClick={handleIniciarInstrucao} className="min-h-11 rounded-md bg-petroleo hover:bg-petroleo-escuro">Revisar e assinar</Button>
+            </EtapaPas>
+          </ol>
+
+          {/* 2. INSTRUÇÃO */}
+          <ol className="mt-5 space-y-3" hidden={etapaVista !== 1}>
+            <EtapaPas titulo="Determinar a instrução" descricao="Despacho que pede o relatório e informa o prazo de defesa." quem="Chefe" podeFazer={podeAgirNoPas} espera={textoEspera('despacho_instrucao')} estado={estadoDoPasso(2)} bloqueio={instaurado ? undefined : 'Antes, instaure o processo.'} pecas={pecasDe('despacho_instrucao')} dica={<PasDica chave="despachoInstrucao" />} {...acoesDaPeca}>
+              <AcoesDoChefe {...acoesDoChefe('despacho_instrucao')} assinar={isGestor && <Button onClick={handleEmitirDespachoInstrucao} className="min-h-11 rounded-md bg-petroleo hover:bg-petroleo-escuro">Revisar e assinar</Button>} />
+            </EtapaPas>
+            <EtapaPas titulo="Fazer o relatório técnico" descricao="Conte os fatos e junte as provas." quem="Fiscal" podeFazer={podeAgirNoPas} estado={estadoDoPasso(3)} bloqueio={instaurado ? undefined : 'Antes, instaure o processo.'} pecas={pecasDe('relatorio_instrucao')} dica={<PasDica chave="relatorioInstrucao" />} {...acoesDaPeca}>
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button onClick={handleAbrirRelatorio} className="min-h-11 gap-2 rounded-md bg-petroleo hover:bg-petroleo-escuro"><Pencil className="h-4 w-4" /> {relatorioTemTexto ? 'Continuar o relatório' : 'Escrever o relatório'}</Button>
+                  <Button onClick={() => handleSalvarRelatorio('anexo')} disabled={isSalvandoRelatorio} variant="outline" className="min-h-11 gap-2 rounded-md border-petroleo text-petroleo"><Paperclip className="h-4 w-4" /> Anexar pronto</Button>
+                </div>
+                <p className="text-sm text-grafite">{relatorioTemTexto ? 'Há um rascunho em andamento.' : 'Ele já abre preenchido com os dados do auto e da inspeção.'}</p>
+              </div>
+            </EtapaPas>
+            <EtapaPas
+              titulo="Registrar a defesa"
+              descricao={prazoDefesaDate ? (prazoVencido ? `O prazo do autuado terminou em ${format(prazoDefesaDate, "dd/MM/yyyy")}.` : `O autuado pode se defender até ${format(prazoDefesaDate, "dd/MM/yyyy")}.`) : 'Junte a defesa do autuado ou registre que não houve.'}
+              quem="Fiscal"
+              podeFazer={podeAgirNoPas}
+              estado={estadoDoPasso(4)}
+              bloqueio={!instaurado ? 'Antes, instaure o processo.' : !prazoDefesaDate ? 'Falta a data de ciência do auto. Informe em "Corrigir dados", no alto da tela.' : undefined}
+              pecas={pecas.filter(p => p.tipo === 'termo_informacao' || (!!p.anexoUrl && p.anexoUrl === pas.defesa?.anexoUrl))}
+              dica={<PasDica chave="defesa" municipioId={profile?.municipioId} />}
+              {...acoesDaPeca}
+            >
+              <div className="space-y-2.5">
+                <p className="text-sm font-medium text-tinta">O autuado apresentou defesa?</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button onClick={() => setIsDefesaDialogOpen(true)} variant="outline" className="min-h-11 rounded-md border-petroleo text-petroleo">Sim, anexar a defesa</Button>
+                  <Button onClick={handleGerarTermoInformacao} disabled={!prazoVencido} variant="outline" className="min-h-11 rounded-md border-petroleo text-petroleo">Não apresentou</Button>
+                </div>
+                {!prazoVencido && <p className="text-sm text-grafite">&quot;Não apresentou&quot; libera quando o prazo terminar.</p>}
+              </div>
+            </EtapaPas>
+            <EtapaPas titulo="Enviar para julgamento" descricao="Despacho que encerra a instrução." quem="Fiscal" podeFazer={podeAgirNoPas} estado={estadoDoPasso(5)} bloqueio={!instaurado ? 'Antes, instaure o processo.' : faltaParaEncerrar ? `Antes, falta ${faltaParaEncerrar}.` : undefined} pecas={pecasDe('despacho_encerramento_instrucao')} dica={<PasDica chave="encerramentoInstrucao" />} {...acoesDaPeca}>
+              <Button onClick={handleEncaminharJulgamento} className="min-h-11 rounded-md bg-petroleo hover:bg-petroleo-escuro">Revisar e assinar</Button>
+            </EtapaPas>
+          </ol>
+
+          {/* 3. JULGAMENTO */}
+          <ol className="mt-5 space-y-3" hidden={etapaVista !== 2}>
+            <EtapaPas titulo="Julgar" descricao="Decisão em 1ª instância." quem="Chefe" podeFazer={podeAgirNoPas} espera={textoEspera('julgamento_primeira_instancia')} estado={estadoDoPasso(6)} pecas={pecasDe('julgamento_primeira_instancia')} dica={<PasDica chave="julgamento" />} {...acoesDaPeca}>
+              <div className="space-y-4">
+                {!podeEmitirJulgamento && (
+                  <p className="text-sm text-tinta">Pode adiantar o texto. Para assinar, falta {faltaParaEncerrar}.</p>
+                )}
+                {rascunhoJulgamento && !julgamentoFundamentacao && !julgamentoDecisao ? (
+                  <p className="text-sm text-grafite">O texto já está salvo. Para mudar, toque em &quot;{isGestor ? 'Revisar e assinar' : esperaDoAto('julgamento_primeira_instancia') ? 'Alterar ou imprimir' : 'Preparar para o chefe'}&quot;.</p>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Label htmlFor="jul-fund" className="text-sm text-tinta">Fundamentação</Label>
+                        {!julgamentoFundamentacao.trim() && <Button type="button" variant="outline" size="sm" onClick={preencherFundamentacao} className="h-10 rounded-md">Começar com os dados do processo</Button>}
+                      </div>
+                      <Textarea id="jul-fund" value={julgamentoFundamentacao} onChange={(e) => setJulgamentoFundamentacao(e.target.value)} rows={7} placeholder="Análise dos fatos, das provas e da lei" className="rounded-md" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Label htmlFor="jul-dec" className="text-sm text-tinta">Decisão</Label>
+                        <div className="flex gap-2">
+                          {DECISOES_PRONTAS.map((d) => <Button key={d.rotulo} type="button" variant="outline" size="sm" onClick={() => setJulgamentoDecisao(d.texto(numeroAI))} className="h-10 rounded-md">{d.rotulo}</Button>)}
+                        </div>
+                      </div>
+                      <Textarea id="jul-dec" value={julgamentoDecisao} onChange={(e) => setJulgamentoDecisao(e.target.value)} rows={3} placeholder="Procedente ou improcedente, e a penalidade" className="rounded-md" />
+                      {!isGestor && <p className="text-sm text-grafite">O resultado e a penalidade são decisão do chefe. Você só adianta o texto.</p>}
+                    </div>
+                  </>
+                )}
+                <AcoesDoChefe
+                  {...acoesDoChefe('julgamento_primeira_instancia')}
+                  travado={!podeEmitirJulgamento}
+                  assinar={isGestor && (
+                    <Button onClick={handleEmitirJulgamento} disabled={!podeEmitirJulgamento || isEmitindoJulgamento} className="min-h-11 rounded-md bg-petroleo hover:bg-petroleo-escuro">
+                      {isEmitindoJulgamento ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Revisar e assinar
+                    </Button>
+                  )}
+                />
+              </div>
+            </EtapaPas>
+            <EtapaPas
+              titulo="Aplicar a penalidade (TIP)"
+              descricao={encerrado && !temTip ? 'Não houve penalidade neste processo.' : 'Termo de Imposição de Penalidade.'}
+              quem="Chefe"
+              podeFazer={podeAgirNoPas}
+              espera={tipAutuacao ? undefined : textoEspera('despacho_encaminhamento_tip')}
+              estado={estadoDoPasso(7)}
+              bloqueio={temJulgamento ? undefined : 'Antes, é preciso julgar.'}
+              pecas={pecasDe('despacho_encaminhamento_tip', 'termo_imposicao_penalidade')}
+              dica={<PasDica chave="tip" municipioId={profile?.municipioId} />}
+              {...acoesDaPeca}
+            >
+              {tipAutuacao ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-tinta">O TIP nº {tipAutuacao.numeroProcesso} foi criado em Autuações. Assine lá e depois junte aos autos.</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button variant="outline" onClick={() => router.push(`/intimacoes/${tipAutuacao.id}`)} className="min-h-11 gap-2 rounded-md border-petroleo text-petroleo">1. Abrir e assinar <ExternalLink className="h-4 w-4" /></Button>
+                    <Button onClick={handleAnexarTip} disabled={isAnexandoTip} className="min-h-11 gap-2 rounded-md bg-petroleo hover:bg-petroleo-escuro">
+                      {isAnexandoTip && <Loader2 className="h-4 w-4 animate-spin" />} 2. Juntar aos autos
+                    </Button>
+                  </div>
+                </div>
+              ) : houvePenalidade || esperaDoAto('despacho_encaminhamento_tip') ? (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-tinta">Despacho do chefe que manda fazer o TIP:</p>
+                  <AcoesDoChefe
+                    {...acoesDoChefe('despacho_encaminhamento_tip')}
+                    assinar={isGestor && (
+                      <Button onClick={handleEncaminharTip} disabled={isEncaminhandoTip} className="min-h-11 gap-2 rounded-md bg-petroleo hover:bg-petroleo-escuro">
+                        {isEncaminhandoTip && <Loader2 className="h-4 w-4 animate-spin" />} Revisar e assinar
+                      </Button>
+                    )}
+                  />
+                  <div className="flex flex-wrap items-center gap-2 border-t border-cartao-borda pt-3">
+                    <p className="text-sm text-grafite">O TIP já foi feito e assinado no papel?</p>
+                    <Button type="button" variant="outline" onClick={() => setAtoAnexando('termo_imposicao_penalidade')} className="min-h-11 gap-2 rounded-md"><Paperclip className="h-4 w-4" /> Anexar o TIP</Button>
+                  </div>
+                  {!esperaDoAto('despacho_encaminhamento_tip') && (
+                    <Button type="button" variant="ghost" onClick={() => setHouvePenalidade(false)} className="min-h-11 rounded-md px-2 text-petroleo">Voltar: não houve penalidade</Button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <p className="text-sm font-medium text-tinta">A decisão aplicou penalidade?</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button type="button" variant="outline" onClick={() => setHouvePenalidade(true)} className="min-h-11 rounded-md border-petroleo text-petroleo">Sim, fazer o TIP</Button>
+                    <Button type="button" variant="outline" onClick={() => verEtapa(3)} className="min-h-11 rounded-md border-petroleo text-petroleo">Não, ir para o arquivamento</Button>
+                  </div>
+                </div>
+              )}
+            </EtapaPas>
+          </ol>
+
+          {/* 4. ARQUIVAMENTO */}
+          <ol className="mt-5 space-y-3" hidden={etapaVista !== 3}>
+            <EtapaPas
+              titulo={encerrado ? 'Processo arquivado' : 'Arquivar o processo'}
+              descricao="Encerra o processo e guarda na lista de arquivados."
+              quem="Chefe"
+              podeFazer={podeAgirNoPas}
+              espera={textoEspera('despacho_arquivamento')}
+              // Aberta por aqui (sem penalidade), a ação já aparece pronta.
+              estado={!encerrado && temJulgamento ? 'atual' : estadoDoPasso(8)}
+              bloqueio={temJulgamento ? undefined : 'Antes, é preciso julgar.'}
+              pecas={pecasDe('despacho_arquivamento')}
+              {...acoesDaPeca}
+            >
+              <div className="space-y-3">
+                {!temTip && <p className="text-sm text-tinta">Este processo está sem TIP. Arquive só se a decisão não aplicou penalidade.</p>}
+                <AcoesDoChefe {...acoesDoChefe('despacho_arquivamento')} assinar={isGestor && (
+                  <Button type="button" onClick={handleArquivarProcesso} disabled={isArquivando} className="min-h-11 gap-2 rounded-md bg-petroleo hover:bg-petroleo-escuro">
+                    {isArquivando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />} Arquivar
+                  </Button>
+                )} />
+                {!isGestor && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-cartao-borda pt-3">
+                    <p className="text-sm text-grafite">A decisão já mandou arquivar?</p>
+                    <Button type="button" variant="outline" onClick={handleArquivarPorDecisao} className="min-h-11 gap-2 rounded-md"><Archive className="h-4 w-4" /> Arquivar conforme a decisão</Button>
+                  </div>
+                )}
+              </div>
+            </EtapaPas>
+          </ol>
+
+          {etapaVista !== etapaAtual && !encerrado && (
+            <Button type="button" variant="outline" onClick={() => setEtapaEscolhida(null)} className="mt-4 min-h-11 rounded-md">Ir para o passo de agora</Button>
+          )}
+        </div>
+
+        {/* Autos: o que já foi lavrado — consulta, não ação. */}
+        <div role="tabpanel" id="pas-painel-autos" aria-labelledby="pas-aba-autos" hidden={abaAtiva !== 'autos'} className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#9C7A3C1A' }}>
-                <span className="text-[14px] leading-none" role="img" aria-hidden="true">📁</span>
-              </div>
+              <FolderOpenTraco aria-hidden strokeWidth={1.5} className="h-4 w-4 text-dourado shrink-0" />
               <h2 className="text-xs font-semibold tracking-wide text-[#9C7A3C]">Autos do processo</h2>
             </div>
             {/* UMA ação à vista, o resto atrás de um menu.
@@ -2235,7 +2113,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 A "Etiqueta de Capa" saiu da linha de frente: é a folha para
                 colar na pasta FÍSICA, e este módulo existe para a tramitação
                 ser online. Segue no menu, para quem ainda monta a pasta. */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isBaixandoPdf && progressoPdf && (
                 <span className="text-[11px] text-[#6B6659] tabular-nums">folha {progressoPdf}</span>
               )}
@@ -2245,8 +2123,8 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                   um ofício recebido no Julgamento ou na fase Recursal) e os
                   autos precisam poder registrar isso sem esperar o processo
                   "voltar" pra Instrução. */}
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsDocComplementarOpen(true)} className="h-9 rounded-xl gap-1.5 text-xs">
-                <Paperclip className="h-3.5 w-3.5" /> Adicionar documento
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsJuntadaOpen(true)} className="h-10 rounded-md gap-1.5 text-sm">
+                <Paperclip className="h-4 w-4" /> <span>Juntar<span className="hidden sm:inline"> documento</span></span>
               </Button>
               {pecas.length > 0 && (
                 <Button
@@ -2367,75 +2245,62 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                 const retificadaPor = pecas.find(p => p.refPecaId === peca.id);
                 return (
                 <details key={peca.id} className="group">
-                  <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none">
+                  <summary className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 px-4 py-3 cursor-pointer list-none sm:flex-nowrap">
                     <span className="h-6 w-6 rounded-full bg-[#F5F2EA] text-[#6B6659] text-[11px] font-semibold flex items-center justify-center shrink-0">{peca.numero}</span>
-                    <div className="flex-1 min-w-0">
+                    {/* No celular o título ocupa a linha toda, sem corte, e os botões descem. */}
+                    <div className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-medium text-[#262420] truncate">{peca.titulo}</p>
+                        <p className="text-sm font-medium text-[#262420] sm:truncate">{peca.titulo}</p>
+                        {!!peca.correcoes && <Badge variant="outline" className="h-5 shrink-0 border-none bg-[#E4EEEC] px-1.5 text-[11px] font-medium text-[#0E4A44]">Corrigida</Badge>}
                         {retificadaPor && (
                           <Badge variant="outline" className="text-[9px] font-medium h-[18px] px-1.5 border-none bg-amber-50 text-amber-700 shrink-0">
                             Retificada pela peça nº {retificadaPor.numero}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#A39D8C]">{peca.criadoPorNome} — {format(new Date(peca.criadoEm), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</p>
+                      <p className="text-xs text-[#6B6659]">{peca.autoridadeNome ? `Assinada por ${peca.autoridadeNome}, juntada por ${peca.criadoPorNome}` : peca.criadoPorNome} — {format(new Date(peca.criadoEm), peca.autoridadeNome ? "dd/MM/yyyy" : "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</p>
                     </div>
-                    {/* Visualizar e baixar abrem o ANEXO direto sempre que a
-                        peça tiver um — é o documento de verdade (termo de
-                        juntada de prova, documento complementar, defesa,
-                        documento de origem, relatório/julgamento "já
-                        pronto"...); o texto da peça (legenda, ato de
-                        juntada) já está no acordeão abaixo, e o PDF
-                        consolidado do processo continua trazendo os dois
-                        juntos. Só quando NÃO há anexo (peça é só texto —
-                        despacho, termo redigido no sistema) é que
-                        "visualizar" faz sentido mostrar o documento com
-                        timbre/assinatura do PAS. */}
-                    {peca.anexoUrl ? (
-                      <a
-                        href={peca.anexoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        title="Abrir o documento anexado"
-                        className="h-10 w-10 rounded-xl flex items-center justify-center border border-[#E4DFD1] bg-white text-[#0E4A44] hover:bg-[#E4EEEC] hover:border-[#0E4A44]/40 transition-colors shrink-0"
-                      >
-                        <Eye className="h-5 w-5" />
-                      </a>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPecaEmLeitura(peca); }}
-                          title="Visualizar esta peça como documento"
-                          aria-label="Visualizar esta peça como documento"
-                          className="h-10 w-10 rounded-xl flex items-center justify-center border border-[#E4DFD1] bg-white text-[#6B6659] hover:bg-[#F5F2EA] hover:border-[#0E4A44]/30 transition-colors shrink-0"
-                        >
-                          <Eye className="h-5 w-5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleBaixarPeca(peca); }}
-                          disabled={isBaixandoPdf}
-                          title="Baixar PDF desta peça"
-                          aria-label="Baixar PDF desta peça"
-                          className="h-10 w-10 rounded-xl flex items-center justify-center border border-[#E4DFD1] bg-white text-[#0E4A44] hover:bg-[#E4EEEC] hover:border-[#0E4A44]/40 transition-colors shrink-0 disabled:opacity-50"
-                        >
-                          {isBaixandoPdf && pecasParaBaixar?.length === 1 && pecasParaBaixar[0].id === peca.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileDown className="h-5 w-5" />}
-                        </button>
-                      </>
+                    {/* À vista, o que se faz sempre: ver e corrigir. O resto no menu. */}
+                    <Button type="button" variant="outline" size="sm" onClick={(e) => { e.preventDefault(); verPeca(peca); }} aria-label={`Ver a peça nº ${peca.numero}`} title="Ver" className="h-10 w-10 shrink-0 rounded-md p-0 text-[#0E4A44]">
+                      <Eye className="h-5 w-5" />
+                    </Button>
+                    {podeCorrigir(peca) && (
+                      <Button type="button" variant="outline" size="sm" onClick={(e) => { e.preventDefault(); setPecaEmCorrecao(peca); }} aria-label={`Corrigir a peça nº ${peca.numero}`} title="Corrigir" className="h-10 shrink-0 gap-1.5 rounded-md px-2.5 text-[#0E4A44]">
+                        <Pencil className="h-4 w-4" /> Corrigir
+                      </Button>
                     )}
-                    {podeExcluirPeca && (
-                      <button
-                        type="button"
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPecaParaExcluir(peca); }}
-                        title="Excluir esta peça dos autos"
-                        aria-label="Excluir esta peça dos autos"
-                        className="h-10 w-10 rounded-xl flex items-center justify-center border border-[#E4DFD1] bg-white text-rose-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-300 transition-colors shrink-0"
-                      >
-                        <Trash2 className="h-5 w-5" />
-                      </button>
-                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button type="button" variant="ghost" size="sm" aria-label={`Mais opções da peça nº ${peca.numero}`} className="h-10 w-9 shrink-0 rounded-md p-0 text-[#6B6659]"><MoreVertical className="h-4 w-4" /></Button>
+                      </DropdownMenuTrigger>
+                      {/* O menu vive dentro do <summary>: sem isto, cada clique
+                          nele também abriria ou fecharia a peça. */}
+                      <DropdownMenuContent align="end" className="w-60" onClick={(e) => e.stopPropagation()}>
+                        {peca.anexoUrl ? (
+                          <DropdownMenuItem className="h-10 gap-2 text-sm" onClick={() => window.open(peca.anexoUrl, '_blank', 'noopener')}><Paperclip className="h-4 w-4" /> Abrir o anexo</DropdownMenuItem>
+                        ) : null}
+                        <DropdownMenuItem className="h-10 gap-2 text-sm" disabled={isBaixandoPdf} onClick={() => handleBaixarPeca(peca)}><FileDown className="h-4 w-4" /> Baixar em PDF</DropdownMenuItem>
+                        {!!peca.correcoes && (
+                          <DropdownMenuItem className="h-10 gap-2 text-sm" onClick={() => setPecaComVersoes(peca)}><History className="h-4 w-4" /> Versões anteriores</DropdownMenuItem>
+                        )}
+                        {podeAgirNoPas && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="h-10 gap-2 text-sm" disabled={pecas[0]?.id === peca.id} onClick={() => handleMoverPeca(peca, -1)}><ArrowUp className="h-4 w-4" /> Mover para cima</DropdownMenuItem>
+                            <DropdownMenuItem className="h-10 gap-2 text-sm" disabled={pecas[pecas.length - 1]?.id === peca.id} onClick={() => handleMoverPeca(peca, 1)}><ArrowDown className="h-4 w-4" /> Mover para baixo</DropdownMenuItem>
+                            {peca.tipo !== 'documento_origem' && !ehPecaSoLegendaDeAnexo(peca) && !retificadaPor && (
+                              <DropdownMenuItem className="h-10 gap-2 text-sm" onClick={() => handleRetificarPeca(peca)}><FilePen className="h-4 w-4" /> Lavrar termo de retificação</DropdownMenuItem>
+                            )}
+                            {podeExcluirPeca && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="h-10 gap-2 text-sm text-rose-600" onClick={() => setPecaParaExcluir(peca)}><Trash2 className="h-4 w-4" /> Excluir dos autos</DropdownMenuItem>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <ChevronDown className="h-4 w-4 text-[#C4BEAC] shrink-0 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="px-4 pb-4 space-y-2">
@@ -2454,15 +2319,6 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
                           <Download className="h-3.5 w-3.5" /> {anexo.nome}
                         </a>
                       ))}
-                      {peca.tipo !== 'documento_origem' && !ehPecaSoLegendaDeAnexo(peca) && !retificadaPor && (
-                        <button
-                          type="button"
-                          onClick={() => handleRetificarPeca(peca)}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9C7A3C] hover:underline"
-                        >
-                          <Pencil className="h-3.5 w-3.5" /> Retificar
-                        </button>
-                      )}
                     </div>
                   </div>
                 </details>
@@ -2513,6 +2369,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         peca={pecaEmLeitura}
         onFechar={() => setPecaEmLeitura(null)}
         onBaixar={(peca) => { setPecaEmLeitura(null); handleBaixarPeca(peca); }}
+        onCorrigir={pecaEmLeitura && podeCorrigir(pecaEmLeitura) ? () => { setPecaEmCorrecao(pecaEmLeitura); setPecaEmLeitura(null); } : undefined}
         baixando={isBaixandoPdf}
         config={config}
         numeroProcesso={pas.numeroProcesso}
@@ -2541,81 +2398,51 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         onEscolher={handleEscolherEncaminhamento}
       />
 
-      <Dialog open={isEditarNumeroOpen} onOpenChange={setIsEditarNumeroOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Editar número do processo</DialogTitle>
-            <DialogDescription>Não muda o número do Auto de Infração original — só a referência deste PAS.</DialogDescription>
-          </DialogHeader>
-          <div className="py-2 space-y-2">
-            <Label className="text-xs font-semibold uppercase text-[#6B6659]">Número</Label>
-            <Input value={novoNumero} onChange={(e) => setNovoNumero(e.target.value)} className="h-10 rounded-xl border-[#E4DFD1]" />
-            {novoNumero.trim() && novoNumero.trim() !== pas.numeroProcesso && pecasComNumeroAtual > 0 && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 rounded-xl px-2.5 py-2 leading-snug">
-                O número atual ({pas.numeroProcesso}) aparece no texto de {pecasComNumeroAtual} {pecasComNumeroAtual === 1 ? 'peça já lavrada' : 'peças já lavradas'} — ao salvar, essas peças também são corrigidas.
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditarNumeroOpen(false)} className="rounded-xl">Cancelar</Button>
-            <Button onClick={handleSalvarNumero} disabled={isSalvandoNumero || !novoNumero.trim()} className="rounded-xl bg-[#0E4A44] hover:bg-[#0B3A35]">
-              {isSalvandoNumero ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Salvar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PasPrepararDialog ato={atoPreparando} chefe={(atoPreparando && esperaDoAto(atoPreparando.ato)) || chefe} identificacao={identificacao} onSalvar={handleSalvarPreparado} onFechar={() => setAtoPreparando(null)} />
 
-      <Dialog
-        open={isDocComplementarOpen}
-        onOpenChange={(open) => {
-          setIsDocComplementarOpen(open);
-          // Sem isso, cancelar e reabrir mantinha a descrição e o arquivo
-          // escolhidos antes — quem tivesse escolhido o arquivo errado e
-          // cancelado via de novo o mesmo arquivo errado ali, sem perceber,
-          // sem nenhum jeito de "limpar" a seleção.
-          if (!open) { setDocComplementarDescricao(""); setDocComplementarArquivo(null); }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Adicionar documento</DialogTitle>
-            <DialogDescription>Pra qualquer fato novo que não se encaixa nas peças padrão do rito — um laudo, ofício recebido, liminar da Justiça, levantamento de interdição, foto extra — em qualquer fase do processo. Entra nos autos como um Termo de Juntada avulso, sem mudar a fase atual.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase text-[#6B6659]">O que é este documento?</Label>
-              <Textarea value={docComplementarDescricao} onChange={(e) => setDocComplementarDescricao(e.target.value)} rows={3} placeholder="Ex.: Decisão judicial concedendo liminar para levantamento da interdição" className="rounded-xl border-[#E4DFD1] resize-none" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase text-[#6B6659]">Arquivo</Label>
-              <input ref={docComplementarArquivoRef} type="file" className="hidden" onChange={(e) => setDocComplementarArquivo(e.target.files?.[0] || null)} />
-              {docComplementarArquivo ? (
-                // Nome + tamanho + um jeito de tirar sem precisar escolher
-                // outro arquivo por cima — antes, a única forma de "desistir"
-                // de um arquivo era substituí-lo por outro.
-                <div className="flex items-center gap-2 h-10 px-3 rounded-xl border border-[#E4DFD1] bg-white">
-                  <Paperclip className="h-4 w-4 text-[#6B6659] shrink-0" />
-                  <span className="flex-1 text-sm text-[#262420] truncate">{docComplementarArquivo.name}</span>
-                  <span className="text-[11px] text-[#A39D8C] shrink-0 tabular-nums">{Math.round(docComplementarArquivo.size / 1024)} KB</span>
-                  <button type="button" onClick={() => setDocComplementarArquivo(null)} title="Remover arquivo" aria-label="Remover arquivo" className="shrink-0 h-9 w-9 -mr-1.5 flex items-center justify-center rounded-xl hover:bg-[#F5F2EA]">
-                    <X className="h-4 w-4 text-[#A39D8C] hover:text-rose-500" />
-                  </button>
-                </div>
-              ) : (
-                <Button type="button" variant="outline" onClick={() => docComplementarArquivoRef.current?.click()} className="w-full h-10 rounded-xl justify-start gap-2 text-[#6B6659]">
-                  <Paperclip className="h-4 w-4" /> Escolher arquivo
-                </Button>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDocComplementarOpen(false)} className="rounded-xl">Cancelar</Button>
-            <Button onClick={handleSalvarDocComplementar} disabled={isSalvandoDocComplementar} className="rounded-xl bg-[#0E4A44] hover:bg-[#0B3A35]">
-              {isSalvandoDocComplementar ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Adicionar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PasAnexarAssinadoDialog
+        titulo={atoAnexando && PAS_PECA_TITULOS[atoAnexando]}
+        pedeCiencia={atoAnexando === 'termo_imposicao_penalidade'}
+        chefe={(atoAnexando && esperaDoAto(atoAnexando)) || chefe}
+        onJuntar={handleJuntarAssinado}
+        onFechar={() => setAtoAnexando(null)}
+      />
+
+      <PasDadosDialog pas={pas} aberto={isDadosOpen} numeroEhDoAuto={numeroEhDoAuto} onFechar={() => setIsDadosOpen(false)} onSalvar={handleSalvarDados} />
+
+      <PasCorrigirPecaDialog
+        peca={pecaEmCorrecao}
+        soAnexo={!!pecaEmCorrecao && (pecaEmCorrecao.tipo === 'documento_origem' || ehPecaSoLegendaDeAnexo(pecaEmCorrecao))}
+        identificacao={identificacao}
+        enviarArquivo={(file) => uploadArquivoPas(pas, file)}
+        onSalvar={handleSalvarCorrecao}
+        onFechar={() => setPecaEmCorrecao(null)}
+      />
+
+      <PasVersoesDialog peca={pecaComVersoes} buscar={buscarVersoes} identificacao={identificacao} onFechar={() => setPecaComVersoes(null)} />
+
+      <PasJuntadaDialog
+        aberto={isJuntadaOpen}
+        podeJuntarDefesa={podeAgirNoPas && instaurado && !temDefesaOuInformacao && !!prazoDefesaDate}
+        onFechar={() => setIsJuntadaOpen(false)}
+        onDefesa={() => setIsDefesaDialogOpen(true)}
+        onContinuar={handleContinuarJuntada}
+      />
+
+      <AlertDialog open={!!faseParaVoltar} onOpenChange={(v) => { if (!v && !isVoltandoEtapa) setFaseParaVoltar(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Voltar para {etapasAnteriores.find(e => e.fase === faseParaVoltar)?.rotulo}?</AlertDialogTitle>
+            <AlertDialogDescription>Só a etapa do processo muda. Nenhuma peça é apagada.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isVoltandoEtapa}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={isVoltandoEtapa} onClick={(e) => { e.preventDefault(); if (faseParaVoltar) handleVoltarEtapa(faseParaVoltar); }}>
+              {isVoltandoEtapa ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} Voltar etapa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog
         open={isOrigemManualOpen}
@@ -2661,6 +2488,34 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PasRelatorioDialog
+        aberto={isRelatorioOpen}
+        numeroProcesso={pas.numeroProcesso}
+        identificacao={[
+          { rotulo: 'Auto de Infração nº:', valor: numeroAI },
+          { rotulo: 'Ciência em:', valor: dataCienciaTexto },
+          { rotulo: 'Autuado:', valor: pas.estabelecimento.fantasia },
+          { rotulo: 'CNPJ/CPF:', valor: pas.estabelecimento.cnpj },
+          { rotulo: 'Endereço:', valor: pas.estabelecimento.endereco },
+        ]}
+        texto={relatorio}
+        onMudar={(parte, html) => setRelatorio((r) => ({ ...r, [parte]: html }))}
+        provas={[...provasRascunho, ...provasSelecionadas].map((p) => p.nome)}
+        onAnexarProva={(file) => { setProvaParaNomear(file); setNomeProvaParaNomear(sugerirNomeDocumento(file.name)); }}
+        onRemoverProva={(i) => {
+          if (i < provasRascunho.length) setProvasRascunho((l) => l.filter((_, j) => j !== i));
+          else setProvasSelecionadas((l) => l.filter((_, j) => j !== i - provasRascunho.length));
+        }}
+        enviarFoto={(file) => uploadArquivoPas(pas, file)}
+        urlDoAuto={pecasDe('documento_origem')[0]?.anexoUrl}
+        antecedentes={antecedentesNoSistema}
+        salvando={isSalvandoRascunhoRelatorio}
+        onSalvarRascunho={handleSalvarRascunhoRelatorio}
+        revisando={isSalvandoRelatorio}
+        onRevisar={() => handleSalvarRelatorio('sistema')}
+        onFechar={handleFecharRelatorio}
+      />
 
       <Dialog open={!!provaParaNomear} onOpenChange={(open) => { if (!open) { setProvaParaNomear(null); setNomeProvaParaNomear(""); } }}>
         <DialogContent className="sm:max-w-md">
@@ -2709,7 +2564,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               {' '}{pecaParaExcluir && PAS_FASE_APOS_PECA[pecaParaExcluir.tipo]
                 ? 'Se esta era a peça que abriu a etapa atual, a etapa volta sozinha para a anterior, liberando os botões pra redigir de novo.'
                 : 'Se esta peça era a que abriu a fase atual, use "Voltar etapa" (no card de ações) pra destravar as ações da fase anterior.'}
-              {' '}Para corrigir o conteúdo de uma peça válida, use o Termo de Retificação, que preserva a original.
+              {' '}Para consertar um erro, prefira "Corrigir": a peça continua nos autos e a versão anterior fica guardada.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2831,42 +2686,18 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
               data-pdf-anexo-anuncia-paginas={anunciaPaginas ? "true" : undefined}
             >
               <div data-pdf-block className="mb-4">
-                <div className="sub-header-row text-center">{peca.numero}. {peca.titulo.toUpperCase()}</div>
+                <div className="sub-header-row text-center">{!peca.paraAssinar && `${peca.numero}. `}{peca.titulo.toUpperCase()}</div>
               </div>
 
-              {/* Só recuo lateral: quando o corpo é maior que uma folha, o
-                  gerador o reparte repetindo esta mesma "casca" em cada
-                  folha — com padding vertical isso viraria um espaço em
-                  branco fantasma no meio do texto. */}
               <div
                 data-pdf-block
-                className="px-4"
-                style={{ fontSize: '10pt', lineHeight: 1.6, textAlign: 'justify', fontWeight: 500, color: '#18181b', fontFamily: "'Times New Roman', Times, serif" }}
+                style={{ fontSize: '10.5pt', lineHeight: 1.45, textAlign: 'justify', color: '#18181b', fontFamily: "'Times New Roman', Times, serif" }}
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(peca.conteudoHtml) }}
               />
 
-              {/* O vão antes da assinatura já foi de 64px + 40px embaixo — isso
-                  respondia por boa parte da folha em branco numa peça curta
-                  (um termo de juntada tem três linhas) e fazia o bloco não
-                  caber, migrando sozinho pra folha seguinte. O espaço entre a
-                  data e a assinatura em si (space-y, abaixo) é outra medida —
-                  aumentá-lo um pouco não reintroduz aquele problema porque a
-                  paginação (renderPasIntoPdf) mede a altura real do bloco a
-                  cada peça, não presume um tamanho fixo. */}
-              <div data-pdf-block className="mt-10 mb-6 text-center space-y-7" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
-                <p className="text-[10pt]">{nomeMunicipioExibicao.toUpperCase()}, {format(new Date(peca.criadoEm), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}.</p>
-                {peca.assinaturaUrl && (
-                  // data-assinatura: o html2canvas não recalcula object-fit
-                  // corretamente na captura (mesmo bug já contornado pro
-                  // brasão em generate-intimacao-pdf.tsx) — sem isso, os
-                  // traços mais altos/baixos da assinatura manuscrita saíam
-                  // cortados no PDF. renderPasIntoPdf mede a imagem e fixa
-                  // largura/altura em pixel antes de capturar.
-                  <img data-assinatura src={peca.assinaturaUrl} alt="Assinatura" className="h-16 mx-auto object-contain" />
-                )}
-                <div className="pt-1 mx-auto w-full max-w-[280px] border-t border-black">
-                  <p className="font-bold uppercase text-[10pt] mt-1">{peca.criadoPorNome}</p>
-                </div>
+              {/* Um bloco só: data, linha e nome nunca se separam entre folhas. */}
+              <div data-pdf-block className="mt-2.5" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
+                <FechoPas municipio={nomeMunicipioExibicao} data={peca.paraAssinar ? undefined : new Date(peca.criadoEm)} nome={peca.autoridadeNome || peca.criadoPorNome} cargo={peca.autoridadeCargo} assinaturaUrl={peca.assinaturaUrl} />
               </div>
             </div>
             );
@@ -2878,7 +2709,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             style={{ fontFamily: "'Times New Roman', Times, serif" }}
           >
             {config.footerRichText && <div className="rodape-municipal" dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
-            <p className="text-[6.5pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
+            {!pecasParaBaixar?.[0]?.paraAssinar && <p className="text-[6.5pt] italic opacity-60">{AVISO_ASSINATURA}</p>}
             <p data-pdf-pagenum className="mt-1">Página 1 de 1</p>
           </div>
         </div>
@@ -2930,7 +2761,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
             style={{ fontFamily: "'Times New Roman', Times, serif" }}
           >
             {config.footerRichText && <div className="rodape-municipal" dangerouslySetInnerHTML={{ __html: sanitizeHtml(config.footerRichText) }} />}
-            <p className="text-[6.5pt] italic opacity-60">Assinatura eletrônica simples, admitida para este ato nos termos dos arts. 4º, I, e 5º da Lei nº 14.063/2020 e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001.</p>
+            <p className="text-[6.5pt] italic opacity-60">{AVISO_ASSINATURA}</p>
             <p data-pdf-pagenum className="mt-1">Página 1 de 1</p>
           </div>
         </div>

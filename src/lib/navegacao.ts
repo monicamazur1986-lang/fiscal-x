@@ -41,8 +41,9 @@ const FORA_DA_TRILHA = ["/login", "/solicitar-acesso"];
 const ROTAS = [
   "/admin/configuracoes", "/admin/configuracoes/sistema", "/admin/suporte", "/admin/usuarios",
   "/agenda", "/agenda/calendario", "/agenda/prazos", "/agenda/programacao", "/ajuda", "/biblioteca", "/consulta-anvisa", "/dashboard", "/docfacil",
-  "/extrator", "/intimacoes", "/intimacoes/compartilhadas", "/intimacoes/em-andamento",
-  "/intimacoes/finalizadas", "/intimacoes/nova", "/legislacao", "/pas", "/rascunho", "/recados",
+  "/intimacoes", "/intimacoes/compartilhadas", "/intimacoes/em-andamento",
+  "/intimacoes/finalizadas", "/intimacoes/nova", "/legislacao", "/pas", "/pas/arquivados", "/pas/em-andamento",
+  "/pas/encaminhados", "/pas/julgamento", "/pas/novo", "/rascunho", "/recados",
   "/risco-sanitario", "/roteiros", "/roteiros/compartilhados", "/roteiros/em-andamento",
   "/roteiros/nova-inspecao", "/roteiros/relatorios", "/suporte",
 ];

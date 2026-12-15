@@ -52,6 +52,8 @@ export async function GET(req: NextRequest) {
     // Vistoria de roteiro (rascunho ou relatório) mora na mesma coleção, mas
     // não é compromisso: a data dela é a da inspeção, e não pede lembrete.
     if (insp.checklistData) continue;
+    // Programação ainda sem dia marcado: a data guardada é só o ano.
+    if (insp.semData) continue;
     if (insp.status === 'arquivado' || insp.status === 'concluido' || insp.status === 'cancelada' || insp.deleted) continue;
     // -1 = "sem alerta" (opção da Programação da Agenda).
     if (typeof insp.alertaMinutosAntes === 'number' && insp.alertaMinutosAntes < 0) continue;

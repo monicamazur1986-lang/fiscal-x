@@ -187,7 +187,7 @@ export function AppHeader() {
   // a sessão chegava, executava mais, e o React aborta com "Rendered fewer
   // hooks than expected" — travando a tela na entrada, antes de qualquer
   // interação.
-  if (!user || pathname === "/login" || isEmbed) return null
+  if (!user || pathname === "/login" || pathname.startsWith("/autoinspecao/") || isEmbed) return null
 
   // VOLTAR desce uma tela por vez pela trilha (src/lib/navegacao.ts) até o
   // Início; o atalho da casinha vai direto ao Início. Os dois passam antes
@@ -223,7 +223,7 @@ export function AppHeader() {
     <>
       <Suspense fallback={null}><RastreadorDeNavegacao onDestino={setDestinoVoltar} /></Suspense>
       <QuickAccessFab />
-      <header className="sticky top-0 z-50 w-full border-b border-linha bg-papel-claro/90 backdrop-blur supports-[backdrop-filter]:bg-papel-claro/75">
+      <header className="sticky top-0 z-50 w-full border-b border-linha bg-[#FAF8F3]/95 backdrop-blur supports-[backdrop-filter]:bg-[#FAF8F3]/85">
         {!isOnline && (
           <div className="w-full bg-amber-500 text-white text-xs font-semibold tracking-wide text-center py-1.5 px-4 flex items-center justify-center gap-1.5">
             <WifiOff className="h-3 w-3 shrink-0" />
@@ -263,7 +263,7 @@ export function AppHeader() {
               href="/recados"
               aria-label="Mural de Avisos"
               title="Mural de Avisos"
-              className="flex items-center justify-center h-10 w-10 rounded-full text-[#6B6659] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
+              className="flex items-center justify-center h-10 w-10 rounded-full text-[#3F3B33] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
             >
               <MessageSquare className="h-5 w-5" />
             </Link>
@@ -273,7 +273,7 @@ export function AppHeader() {
                   variant="ghost"
                   aria-label="Conta e configurações"
                   title="Conta e configurações"
-                  className="flex items-center justify-center h-10 w-10 rounded-full text-[#6B6659] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
+                  className="flex items-center justify-center h-10 w-10 rounded-full text-[#3F3B33] hover:bg-[#F1EEE4] hover:text-[#0E4A44] active:bg-[#E4EEEC] transition-colors shrink-0"
                 >
                   <Settings className="h-5 w-5" />
                 </Button>

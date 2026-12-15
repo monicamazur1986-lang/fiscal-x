@@ -16,6 +16,8 @@ import {
   RotateCcw,
   Landmark,
 } from "lucide-react"
+import { Shield as ShieldTraco, Tag as TagTraco, PanelBottom as PanelBottomTraco, Hash as HashTraco, Scale as ScaleTraco, ClipboardList as ClipboardListTraco, Receipt as ReceiptTraco } from "lucide-react"
+import type { IconeTraco } from "@/components/ui/cartao-icone"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
@@ -38,14 +40,12 @@ import { ROTEIRO_TEXTO_OPTIONS, getDefaultIntroHtml, getDefaultConclusaoHtml } f
  * circular, título em cinza-escuro fixo (nunca na cor do selo, pra nunca
  * ficar difícil de ler) e a descrição abaixo, discreta.
  */
-function SecaoTrigger({ emoji, cor, titulo, descricao }: { emoji: string; cor: string; titulo: string; descricao: string }) {
+function SecaoTrigger({ icone: Icone, titulo, descricao }: { icone: IconeTraco; titulo: string; descricao: string }) {
   return (
     <div className="flex items-center gap-4 text-left min-w-0">
-      <div className="h-11 w-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${cor}1A` }}>
-        <span className="text-[22px] leading-none" role="img" aria-hidden="true">{emoji}</span>
-      </div>
+      <Icone aria-hidden strokeWidth={1.5} className="h-8 w-8 shrink-0 text-petroleo" />
       <div className="min-w-0">
-        <p className="font-serif text-[16px] text-[#262420] leading-snug">{titulo}</p>
+        <p className="text-[15px] font-semibold text-tinta leading-snug">{titulo}</p>
         <p className="text-[11px] text-[#A39D8C] font-medium leading-snug">{descricao}</p>
       </div>
     </div>
@@ -301,7 +301,7 @@ export default function IdentidadeMunicipalPage() {
       <Accordion type="single" collapsible className="w-full bg-white border border-[#E4DFD1] rounded-xl shadow-sm px-4 sm:px-6">
         <AccordionItem value="brasao" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="🛡️" cor="#0E4A44" titulo="Brasão Oficial" descricao="Utilizado apenas em cabeçalhos A4" />
+            <SecaoTrigger icone={ShieldTraco} titulo="Brasão Oficial" descricao="Utilizado apenas em cabeçalhos A4" />
           </AccordionTrigger>
           <AccordionContent className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <Card className="lg:col-span-7 bg-white border-2 border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
@@ -340,7 +340,7 @@ export default function IdentidadeMunicipalPage() {
 
         <AccordionItem value="cabecalho" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="🏷️" cor="#3D5A73" titulo="Cabeçalho de Documentos" descricao="Identificação da Prefeitura e Secretaria" />
+            <SecaoTrigger icone={TagTraco} titulo="Cabeçalho de Documentos" descricao="Identificação da Prefeitura e Secretaria" />
           </AccordionTrigger>
           <AccordionContent>
             <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
@@ -370,7 +370,7 @@ export default function IdentidadeMunicipalPage() {
 
         <AccordionItem value="rodape" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="📄" cor="#6B4C80" titulo="Rodapé de Documentos" descricao="Repetido no rodapé de cada página (opcional)" />
+            <SecaoTrigger icone={PanelBottomTraco} titulo="Rodapé de Documentos" descricao="Repetido no rodapé de cada página (opcional)" />
           </AccordionTrigger>
           <AccordionContent>
             <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
@@ -405,7 +405,7 @@ export default function IdentidadeMunicipalPage() {
             reajusta: é o contador de um registro público. */}
         <AccordionItem value="numeracao" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="🔢" cor="#454680" titulo="Numeração" descricao="Contador do livro de autos e fila de gravações" />
+            <SecaoTrigger icone={HashTraco} titulo="Numeração" descricao="Contador do livro de autos e fila de gravações" />
           </AccordionTrigger>
           <AccordionContent>
             <div className="space-y-8">
@@ -424,7 +424,7 @@ export default function IdentidadeMunicipalPage() {
 
         <AccordionItem value="prazos" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="⚖️" cor="#1F7A5C" titulo="Texto de Notificação Padrão" descricao="Prazos e orientações legais de defesa" />
+            <SecaoTrigger icone={ScaleTraco} titulo="Texto de Notificação Padrão" descricao="Prazos e orientações legais de defesa" />
           </AccordionTrigger>
           <AccordionContent>
             <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm flex flex-col">
@@ -449,7 +449,7 @@ export default function IdentidadeMunicipalPage() {
 
         <AccordionItem value="roteiros" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="📋" cor="#9C7A3C" titulo="Textos Padrão dos Roteiros" descricao="Considerações Gerais e Conclusão de cada roteiro" />
+            <SecaoTrigger icone={ClipboardListTraco} titulo="Textos Padrão dos Roteiros" descricao="Considerações Gerais e Conclusão de cada roteiro" />
           </AccordionTrigger>
           <AccordionContent>
           <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">
@@ -505,7 +505,7 @@ export default function IdentidadeMunicipalPage() {
 
         <AccordionItem value="termos" className="border-[#F1EEE4]">
           <AccordionTrigger className="hover:no-underline py-4">
-            <SecaoTrigger emoji="🧾" cor="#A15437" titulo="Fundamento Legal dos Termos" descricao="Base legal citada em cada tipo de autuação" />
+            <SecaoTrigger icone={ReceiptTraco} titulo="Fundamento Legal dos Termos" descricao="Base legal citada em cada tipo de autuação" />
           </AccordionTrigger>
           <AccordionContent>
           <Card className="bg-white border-[#E4DFD1] rounded-lg overflow-hidden shadow-sm">

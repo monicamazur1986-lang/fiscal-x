@@ -20,6 +20,7 @@ export interface AgendaEvent {
   title: string;
   start: Date;
   end: Date;
+  allDay?: boolean;
   resource: Inspecao;
 }
 

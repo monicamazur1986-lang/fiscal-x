@@ -132,6 +132,18 @@ export type Inspecao = {
   atividade?: string;
   /** Motivo da visita (rotina, denúncia, licença, retorno) — só na programação. */
   motivo?: string;
+  /** Programação ainda sem dia marcado (aba Pendentes). `data` guarda só o
+   *  ano (1º de janeiro, 00:00) e o item fica fora do calendário e dos alertas. */
+  semData?: boolean;
+  /** Dia marcado, mas sem horário: aparece no calendário como dia inteiro. */
+  semHorario?: boolean;
+  /** Pasta de organização da programação (ex.: "Fisioterapias"). */
+  pasta?: string;
+  razaoSocial?: string;
+  cnpj?: string;
+  /** Vistoria de roteiro começada a partir deste item da programação
+   *  ("Iniciar inspeção") — o item passa a abrir direto nela. */
+  inspecaoVinculadaHref?: string;
   /** Quem marcou como feita, e quando. */
   concluidoPorNome?: string;
   concluidoEm?: string;
@@ -352,6 +364,9 @@ export type PasPecaTipo =
   | 'despacho_encaminhamento_tip'
   | 'termo_imposicao_penalidade'
   | 'termo_retificacao'
+  | 'despacho_arquivamento'
+  /** Fiscal cobrando do chefe o ato que falta para o processo seguir. */
+  | 'memorando'
   /** O próprio Auto de Infração (e o Termo de Apreensão/Interdição vinculado,
    * quando houver) que deu origem ao PAS — o PDF oficial completo, anexado
    * automaticamente ao abrir o processo. Não é "termo_juntada": juntada é
@@ -407,9 +422,35 @@ export type PasPeca = {
    * — e evita depender do Storage, cujas regras neste projeto não conseguem
    * ler o Firestore pra checar permissão (ver storage.rules). */
   origemIntimacaoId?: string;
+  /** true quando a peça É o arquivo anexado e o texto é só legenda (relatório
+   * ou julgamento "já pronto"). Gravado na correção, para o título poder ser
+   * mudado sem a peça virar documento redigido — antes isso era deduzido
+   * do próprio título (ver ehPecaSoLegendaDeAnexo em pas/[id]/page.tsx). */
+  soAnexo?: boolean;
+  /** Quem assinou no papel, quando não é quem juntou a peça (ato do chefe que
+   * não usa o sistema). Sem isto, o fiscal apareceria julgando. */
+  autoridadeNome?: string;
+  autoridadeCargo?: string;
   criadoPorUid: string;
   criadoPorNome: string;
   criadoEm: string;
+  /** Última correção (ver corrigirPeca em use-pas.ts). O teor anterior fica
+   * em pas/{id}/versoesPecas. */
+  corrigidaEm?: string;
+  corrigidaPorNome?: string;
+  correcoes?: number;
+};
+
+/** Como a peça era antes de uma correção — nunca alterada nem apagada
+ *  sozinha, só junto com o processo inteiro. */
+export type PasVersaoPeca = {
+  id: string;
+  pecaId: string;
+  peca: Omit<PasPeca, 'id'>;
+  motivo?: string;
+  salvaEm: string;
+  salvaPorUid: string;
+  salvaPorNome: string;
 };
 
 export type Pas = {
@@ -497,7 +538,11 @@ export type Pas = {
      * rascunho (um `File` do navegador não sobrevive à troca de aparelho,
      * só a URL depois de já estar na nuvem). */
     provas?: { url: string; nome: string }[];
+    /** Documento impresso para o chefe assinar no papel, ainda sem voltar. */
+    paraAssinar?: { nome: string; cargo: string; desde: string };
   }>;
+  /** Último chefe que assinou (ou vai assinar) no papel neste processo. */
+  chefe?: { nome: string; cargo: string };
   createdBy: string;
   createdByName?: string;
   createdAt: string;

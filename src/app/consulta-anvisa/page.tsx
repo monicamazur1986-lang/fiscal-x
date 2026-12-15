@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Search, Loader2, Info, SearchX, AlertTriangle, CalendarClock } from "lucide-react"
+import { Search, Loader2, Info, SearchX, AlertTriangle, CalendarClock, Building2, Hospital, Pill, SprayCan, UtensilsCrossed, Sparkles, FlaskConical, Leaf, Cigarette, FileText } from "lucide-react"
+import type { IconeTraco } from "@/components/ui/cartao-icone"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,20 +13,20 @@ import { cn } from "@/lib/utils"
 import { ANVISA_DATASETS, type AnvisaDataset } from "@/lib/anvisa-datasets"
 import { searchAnvisaIndex, getAnvisaSyncMeta, MAX_RESULTS, type AnvisaSyncMeta } from "@/lib/anvisa-firestore-search"
 
-// Emoji por tipo de objeto pesquisado — mesmo padrão de badge colorido usado
-// no resto do sistema (Biblioteca, Roteiros, menu principal etc.), em vez do
-// ícone de linha único repetido pra tudo.
-const DATASET_EMOJI: Record<string, string> = {
-  empresas: "🏢",
-  'produtos-saude': "🏥",
-  medicamentos: "💊",
-  saneantes: "🧴",
-  alimentos: "🍽️",
-  cosmeticos: "💅",
-  'ensaios-clinicos': "🧪",
-  cannabis: "🌿",
-  tabaco: "🚬",
+// Ícone de traço por base pesquisada (cartões de traço, ver
+// components/ui/cartao-icone.tsx) — um desenho por base, uma cor só.
+const DATASET_ICONE: Record<string, IconeTraco> = {
+  empresas: Building2,
+  'produtos-saude': Hospital,
+  medicamentos: Pill,
+  saneantes: SprayCan,
+  alimentos: UtensilsCrossed,
+  cosmeticos: Sparkles,
+  'ensaios-clinicos': FlaskConical,
+  cannabis: Leaf,
+  tabaco: Cigarette,
 };
+const iconeDaBase = (k: string): IconeTraco => DATASET_ICONE[k] || FileText;
 
 // Cor de cada base — tons sóbrios, mesma família das categorias da Biblioteca.
 const DATASET_COR: Record<string, string> = {
@@ -189,7 +190,8 @@ export default function ConsultaAnvisaPage() {
   const activeDataset = ANVISA_DATASETS.find((dataset) => dataset.key === activeTab) ?? ANVISA_DATASETS[0];
   const [query, setQuery] = useState("");
   const [gatilho, setGatilho] = useState(0);
-  const cor = DATASET_COR[activeDataset.key] || "#0E4A44";
+  // Uma cor só (a de destaque) — as cores por base saíram com os emojis.
+  const cor = "var(--petroleo)";
 
   const buscar = () => { if (query.trim()) setGatilho((n) => n + 1); };
 
@@ -219,18 +221,13 @@ export default function ConsultaAnvisaPage() {
                   onClick={() => setActiveTab(ds.key)}
                   aria-pressed={ativo}
                   className={cn(
-                    "inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-4 text-[13px] font-medium transition-all",
+                    "inline-flex h-10 items-center gap-2 rounded-md border px-3.5 text-[13px] font-medium transition-colors",
                     ativo
-                      ? "bg-white text-tinta shadow-[0_8px_20px_-10px_rgba(0,0,0,0.55)]"
-                      : "bg-white/[0.08] text-white/90 ring-1 ring-white/15 hover:bg-white/[0.15]"
+                      ? "border-white bg-white text-petroleo"
+                      : "border-white/25 bg-transparent text-white/90 hover:border-white"
                   )}
                 >
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-full"
-                    style={{ backgroundColor: ativo ? `${DATASET_COR[ds.key] || "#0E4A44"}1F` : "rgba(255,255,255,0.12)" }}
-                  >
-                    <span className="text-[15px] leading-none" aria-hidden>{DATASET_EMOJI[ds.key] || "📄"}</span>
-                  </span>
+                  {(() => { const I = iconeDaBase(ds.key); return <I aria-hidden strokeWidth={1.75} className="h-[18px] w-[18px]" /> })()}
                   {ds.label}
                 </button>
               );
@@ -264,11 +261,9 @@ export default function ConsultaAnvisaPage() {
       </section>
 
       {/* Resultados. A chave reinicia o painel ao trocar de base. */}
-      <div className="rounded-2xl border bg-white p-4 shadow-folha sm:p-6" style={{ borderColor: `${cor}2E` }}>
+      <div className="rounded-md border border-cartao-borda bg-white p-4 sm:p-6">
         <div className="mb-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${cor}17` }}>
-            <span className="text-[22px] leading-none" aria-hidden>{DATASET_EMOJI[activeDataset.key] || "📄"}</span>
-          </span>
+          {(() => { const I = iconeDaBase(activeDataset.key); return <I aria-hidden strokeWidth={1.25} className="h-10 w-10 shrink-0 text-petroleo" /> })()}
           <div>
             <h2 className="font-serif text-xl leading-tight text-tinta">{activeDataset.label}</h2>
             <p className="text-xs text-pedra">Dados públicos da ANVISA (dados.anvisa.gov.br), num índice próprio — busca instantânea.</p>

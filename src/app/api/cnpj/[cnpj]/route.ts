@@ -106,6 +106,7 @@ export async function GET(
         cnae: cnaes.join('; ').toUpperCase(), 
         cnaes_list: cnaes, // Retorna lista bruta para seleção na UI
         telefone: data.ddd_telefone_1 ? `(${data.ddd_telefone_1.substring(0,2)}) ${data.ddd_telefone_1.substring(2)}` : '',
+        nome_fantasia: (data.nome_fantasia || '').toUpperCase(),
         responsavel_legal: responsavelLegal.toUpperCase()
     };
 

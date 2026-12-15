@@ -23,7 +23,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { darkenHex, type DashboardMenuItem } from "@/lib/dashboard-menu-items";
+import type { DashboardMenuItem } from "@/lib/dashboard-menu-items";
 import { AbrindoIndicador } from "@/components/abrindo-indicador";
 
 
@@ -47,14 +47,13 @@ function MenuTile({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    // Cor chapada da própria seção, sem brilho de vidro nem sombra colorida:
-    // a cor identifica o menu, não decora. Um filete escuro na base (inset)
-    // dá o peso de um cartão impresso, e a sombra é a mesma tinta do resto.
-    background: item.color,
-    boxShadow: `inset 0 -2px 0 0 ${darkenHex(item.color, 18)}, 0 1px 2px rgba(38,36,32,0.08)`,
   };
 
-  const baseClass = "group relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-center transition-[filter] duration-150 sm:min-h-[108px] sm:gap-2 sm:p-4 lg:min-h-[120px]";
+  // Cartão de traço (ver components/ui/cartao-icone.tsx): branco, borda fina,
+  // ícone de linha em petróleo ao lado do nome; ao passar o mouse só a borda
+  // muda de cor.
+  const Icone = item.icon;
+  const baseClass = "group relative flex min-h-[64px] items-center gap-3 rounded-md border border-cartao-borda bg-white px-3 py-3 text-left transition-colors sm:gap-3.5 sm:px-4 lg:min-h-[76px] xl:min-h-[104px] xl:gap-4 xl:px-5 2xl:min-h-[128px] 2xl:gap-5 2xl:px-6";
 
   const inner = (
     <>
@@ -73,23 +72,15 @@ function MenuTile({
           <Star className={cn("h-3.5 w-3.5", isFavorito ? "fill-amber-400 text-amber-400" : "text-[#C9C2AC]")} />
         </button>
       )}
-      <span className="flex h-8 w-8 items-center justify-center text-[24px] leading-none sm:h-10 sm:w-10 sm:text-[28px]" role="img" aria-hidden="true">{item.emoji}</span>
+      <Icone aria-hidden strokeWidth={1.5} className="h-7 w-7 shrink-0 text-petroleo sm:h-9 sm:w-9 xl:h-11 xl:w-11 2xl:h-14 2xl:w-14" />
       <div className="min-w-0">
-        <p className="font-serif text-[13.5px] font-semibold text-white leading-tight sm:text-[15px] lg:text-[16px]">{item.label}</p>
+        <p className="text-[14px] font-semibold text-tinta leading-tight sm:text-[15px] xl:text-[17px] 2xl:text-[19px]">{item.label}</p>
         {item.emDesenvolvimento && (
-          <span className="mt-1.5 inline-block rounded-full bg-black/20 px-2 py-[3px] text-[10px] font-medium leading-none text-white/90">
+          <span className="mt-1 inline-block rounded-sm bg-faixa px-1.5 py-[3px] text-[10px] font-medium leading-none text-grafite">
             Em desenvolvimento
           </span>
         )}
-        <p
-          className={cn(
-            "hidden lg:block text-[11px] text-white/80 mt-1 leading-snug transition-opacity duration-200",
-            // Só aparece ao tocar/passar o mouse: fixa, poluía a tela inicial.
-            !editing && "opacity-0 group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100"
-          )}
-        >
-          {item.description}
-        </p>
+        <p className="hidden lg:block text-[12px] text-grafite mt-0.5 leading-snug line-clamp-1 xl:line-clamp-2 xl:mt-1 xl:text-[13px] 2xl:text-[15px]">{item.description}</p>
       </div>
     </>
   );
@@ -101,7 +92,7 @@ function MenuTile({
         style={style}
         {...attributes}
         {...listeners}
-        className={cn(baseClass, "cursor-grab active:cursor-grabbing ring-2 ring-white/50 select-none touch-none")}
+        className={cn(baseClass, "cursor-grab active:cursor-grabbing border-dashed border-petroleo/50 select-none touch-none")}
       >
         {inner}
       </div>
@@ -112,10 +103,10 @@ function MenuTile({
     <Link
       href={item.href}
       style={style}
-      className={cn(baseClass, "hover:brightness-[1.08] active:brightness-95")}
+      className={cn(baseClass, "hover:border-petroleo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petroleo/40")}
     >
       {inner}
-      <AbrindoIndicador />
+      <AbrindoIndicador tom="claro" />
     </Link>
   );
 }
@@ -218,12 +209,11 @@ export function DashboardMenuGrid({ items }: { items: DashboardMenuItem[] }) {
         </p>
       )}
 
-      {/* Grade única, todos os menus à vista — sem a rolagem lateral em
-          "páginas" de antes, que escondia parte deles. 3 colunas no celular,
-          4 no tablet e 5 no computador (duas fileiras). */}
+      {/* Grade única, todos os menus à vista, sobre a faixa clara dos
+          cartões de traço: 2 colunas no celular, 3 no computador, 4 em tela larga. */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={orderedItems.map((i) => i.href)} strategy={rectSortingStrategy}>
-          <nav className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5">
+          <nav className="grid grid-cols-2 gap-2 rounded-lg bg-faixa p-2.5 sm:gap-3 sm:p-3.5 lg:grid-cols-3 xl:grid-cols-4 xl:auto-rows-fr xl:gap-4 xl:p-5 2xl:gap-5">
             {orderedItems.map((item) => (
               <MenuTile
                 key={item.href}

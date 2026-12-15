@@ -36,22 +36,25 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isAuthPage = pathname === "/login" || pathname === "/solicitar-acesso";
+  // Link de autoinspeção: aberto pelo estabelecimento, sem conta — e também
+  // por um fiscal logado que queira ver como ficou, sem ser jogado ao Início.
+  const isPublica = pathname?.startsWith("/autoinspecao/");
 
   useEffect(() => {
-    if (!mounted || loading) return;
+    if (!mounted || loading || isPublica) return;
 
     if (!user && !isAuthPage) {
       router.replace("/login");
     } else if (user && isAuthorized && isAuthPage) {
       router.replace("/dashboard");
     }
-  }, [user, isAuthorized, loading, pathname, router, mounted, isAuthPage]);
+  }, [user, isAuthorized, loading, pathname, router, mounted, isAuthPage, isPublica]);
 
   // Prevenção de erro de hidratação
   if (!mounted) return null;
 
   // Se estiver na tela de login, libera imediatamente sem overlays
-  if (isAuthPage) return <>{children}</>;
+  if (isAuthPage || isPublica) return <>{children}</>;
 
   // Splash Screen apenas para áreas protegidas enquanto carrega
   if (loading && !isAuthPage) {

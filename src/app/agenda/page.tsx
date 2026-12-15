@@ -52,18 +52,20 @@ export default function AgendaCapaPage() {
     const hoje = new Date()
     const ini = startOfWeek(hoje, { weekStartsOn: 1 })
     const fim = endOfWeek(hoje, { weekStartsOn: 1 })
-    const vivas = inspecoes.filter((i) => !i.deleted && i.status !== "arquivado" && i.status !== "cancelada")
+    const todas = inspecoes.filter((i) => !i.deleted && i.status !== "arquivado" && i.status !== "cancelada")
+    const vivas = todas.filter((i) => !i.semData)
+    const pendentes = todas.filter((i) => i.semData && i.tipoAgenda === "programacao" && i.status !== "concluido").length
     const deHoje = vivas.filter((i) => isSameDay(i.data, hoje) && !i.checklistData && i.status !== "concluido").length
     const daSemana = vivas.filter((i) => i.tipoAgenda === "programacao" && i.status !== "concluido" && i.data >= ini && i.data <= fim).length
     const vencidos = [...prazosDeRelatorios(inspecoes), ...prazosDeAutuacoes(intimacoes), ...prazosDePas(processos)]
       .filter((p) => p.situacao === "vencido").length
-    return { deHoje, daSemana, vencidos }
+    return { deHoje, daSemana, pendentes, vencidos }
   }, [inspecoes, intimacoes, processos])
 
   const abas = [
-    { href: "/agenda/calendario", rotulo: "Agendamentos", cor: "#1F7A5C", nota: resumo.deHoje ? `${resumo.deHoje} hoje` : "" },
-    { href: "/agenda/programacao", rotulo: "Programação", cor: "var(--colega)", nota: resumo.daSemana ? `${resumo.daSemana} na semana` : "" },
-    { href: "/agenda/prazos", rotulo: "Prazos", cor: "var(--dourado)", nota: resumo.vencidos ? `${resumo.vencidos} vencido${resumo.vencidos > 1 ? "s" : ""}` : "" },
+    { href: "/agenda/calendario", rotulo: "Agendamentos", papel: "#F7E9A0", giro: "-1.2deg", nota: resumo.deHoje ? `${resumo.deHoje} hoje` : "" },
+    { href: "/agenda/programacao", rotulo: "Programação", papel: "#CFE6D6", giro: "0.8deg", nota: [resumo.daSemana && `${resumo.daSemana} na semana`, resumo.pendentes && `${resumo.pendentes} sem data`].filter(Boolean).join(" · ") },
+    { href: "/agenda/prazos", rotulo: "Prazos", papel: "#F4D6CF", giro: "-0.6deg", nota: resumo.vencidos ? `${resumo.vencidos} vencido${resumo.vencidos > 1 ? "s" : ""}` : "" },
   ]
 
   return (
@@ -84,24 +86,25 @@ export default function AgendaCapaPage() {
         <span className="hidden sm:inline">Papel de parede</span>
       </button>
 
-      {/* O livro + as abas (que saem ~3rem pela direita). O tamanho vem da
+      {/* O livro + os post-its (que saem ~6–7rem pela direita). O tamanho vem da
           tela: a capa ocupa a altura disponível, sem passar da largura. */}
       <div
-        className="relative -translate-x-6"
-        style={{ width: "min(calc(100vw - 5rem), calc((100dvh - 11rem) * 0.75), 680px)" }}
+        className="relative -translate-x-12 sm:-translate-x-14"
+        style={{ width: "min(calc(100vw - 8.5rem), calc((100dvh - 11rem) * 0.75), 680px)" }}
       >
 
-        {/* Abas de índice — atrás da capa, aparecendo pela borda. */}
-        <nav aria-label="Seções da agenda" className="absolute left-full top-[12%] z-0 flex flex-col gap-2">
+        {/* Post-its colados por trás da capa, saindo pela borda, com o texto
+            na horizontal. */}
+        <nav aria-label="Seções da agenda" className="absolute left-full top-[12%] z-0 flex flex-col gap-3 sm:gap-4">
           {abas.map((a) => (
             <Link
               key={a.href}
               href={a.href}
-              style={{ backgroundColor: a.cor, writingMode: "vertical-rl" }}
-              className="group -ml-2 flex items-center gap-2 rounded-r-lg py-5 pl-4 pr-2.5 text-white shadow-folha transition-transform duration-150 hover:translate-x-1 focus-visible:translate-x-1 lg:py-7 lg:pl-5 lg:pr-3"
+              style={{ backgroundColor: a.papel, transform: `rotate(${a.giro})` }}
+              className="group -ml-3 flex w-[7rem] flex-col rounded-[2px] py-2.5 pl-5 pr-2.5 text-tinta shadow-[0_1px_1px_rgba(38,36,32,0.12),0_6px_12px_-6px_rgba(38,36,32,0.35)] transition-[margin] duration-150 hover:ml-[-0.5rem] focus-visible:ml-[-0.5rem] sm:w-[8.5rem] lg:w-[9.5rem] lg:py-3.5 lg:pl-6"
             >
-              <span className="text-[13px] font-semibold tracking-wide lg:text-[15px]">{a.rotulo}</span>
-              {a.nota && <span className="text-[11px] text-white/80 lg:text-xs">{a.nota}</span>}
+              <span className="text-[13px] font-semibold leading-tight lg:text-[15px]">{a.rotulo}</span>
+              <span className="mt-0.5 text-[11px] leading-snug text-grafite lg:text-xs">{a.nota || "Abrir"}</span>
             </Link>
           ))}
         </nav>
@@ -155,7 +158,7 @@ export default function AgendaCapaPage() {
       </div>
 
       <p className={cn("relative mt-4 text-center text-xs", paredeEscura ? "text-white/80" : "text-pedra")}>
-        Abra pelas abas ao lado da capa.
+        Abra pelos post-its ao lado da capa.
       </p>
 
       <PersonalizarInicioDialog

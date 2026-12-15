@@ -73,7 +73,6 @@ import { Badge } from "@/components/ui/badge"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
 import { useRouter } from "next/navigation"
 import { Textarea } from "@/components/ui/textarea"
-import { polishObservationsBatch } from "@/ai/flows/polish-observations-batch"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog"
@@ -89,7 +88,11 @@ import { useSearchParams } from "next/navigation"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup } from "@/components/ui/command"
 import municipiosPR from "@/lib/municipios-pr.json"
-import { ChevronsUpDown } from "lucide-react"
+import { ChevronsUpDown, Building2 as IconeEstab, UserRound as IconeResp, NotebookPen as IconeNotas, Hourglass as IconePrazo, CirclePlus as IconeMais, Scale as IconeLegal, Signature as IconeAssinatura } from "lucide-react"
+import type { IconeTraco } from "@/components/ui/cartao-icone"
+import { AutoinspecaoDialog, DeclaracaoDoItem, useAutoinspecao } from "@/components/roteiros/autoinspecao-fiscal"
+import { roteiroTemAutoinspecao } from "@/lib/autoinspecao"
+import { Send as IconeEnviarLink } from "lucide-react"
 
 /** SIM/NÃO/ND nos roteiros comuns; '0'..'5' nos roteiros ROI da ANVISA. */
 type NotaRoi = '0' | '1' | '2' | '3' | '4' | '5'
@@ -119,13 +122,14 @@ function normalizarTexto(texto: string): string {
  * uma linha explicando, ícone com cor e um distintivo com o estado atual.
  */
 function TituloEtapa({
-  emoji,
+  icone: Icone,
   titulo,
   descricao,
   distintivo,
   preenchida,
 }: {
-  emoji: string;
+  /** Ícone de traço da etapa (cartões de traço, ver components/ui/cartao-icone.tsx). */
+  icone: IconeTraco;
   titulo: string;
   descricao: string;
   /** Resumo do estado (ex.: "15 dias", "3 de 40 respondidos"). */
@@ -135,14 +139,9 @@ function TituloEtapa({
 }) {
   return (
     <div className="flex items-center gap-3 flex-1 min-w-0 text-left">
-      <div className={cn(
-        "h-11 w-11 rounded-full flex items-center justify-center shrink-0 transition-colors",
-        preenchida ? "bg-[#E4EEEC]" : "bg-[#F1EEE4]"
-      )}>
-        <span className="text-[22px] leading-none" role="img" aria-hidden="true">{emoji}</span>
-      </div>
+      <Icone aria-hidden strokeWidth={1.5} className={cn("h-8 w-8 shrink-0", preenchida ? "text-petroleo" : "text-pedra")} />
       <div className="min-w-0 flex-1">
-        <p className="font-serif font-bold text-[16px] text-[#262420] leading-tight">{titulo}</p>
+        <p className="text-[15px] font-semibold text-tinta leading-tight">{titulo}</p>
         <p className="text-[12px] text-[#6B6659] leading-snug mt-0.5">{descricao}</p>
       </div>
       {distintivo && (
@@ -1233,12 +1232,39 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
     }
   };
 
-  const [isPolishingBatch, setIsPolishingBatch] = useState(false)
-  // Guarda uma "foto" das observações no momento da última revisão por IA —
-  // o botão de revisão em lote só fica habilitado se algo mudou desde então
-  // (novo texto digitado ou item ainda não revisado), pra não gastar cota
-  // reprocessando o que já foi revisado.
-  const [lastPolishedObsSnapshot, setLastPolishedObsSnapshot] = useState<string | null>(null)
+  // AUTOINSPEÇÃO: link para o estabelecimento responder a parte documental
+  // (src/lib/autoinspecao.ts). Como no compartilhar, precisa da inspeção
+  // gravada — o link fica preso ao id dela.
+  const temAutoinspecao = roteiroTemAutoinspecao(id);
+  const autoinsp = useAutoinspecao(currentInspecaoId, temAutoinspecao);
+  const [autoinspecaoAberta, setAutoinspecaoAberta] = useState(false);
+  const [isAbrindoAutoinspecao, setIsAbrindoAutoinspecao] = useState(false);
+  const abrirAutoinspecao = async () => {
+    if (currentInspecaoId) { setAutoinspecaoAberta(true); autoinsp.atualizar(); return; }
+    setIsAbrindoAutoinspecao(true);
+    try {
+      const salvo = await handleSaveDraft(false);
+      if (salvo) setAutoinspecaoAberta(true);
+      else toast({ variant: "destructive", title: "Não foi possível salvar antes de gerar o link" });
+    } finally {
+      setIsAbrindoAutoinspecao(false);
+    }
+  };
+  const confirmarDeclaracao = (itemId: string, valor: RespostaItem) => {
+    const proximas = { ...answers, [itemId]: valor };
+    setAnswers(proximas);
+    handleSaveDraft(false, proximas);
+  };
+  const aplicarTodasDeclaracoes = () => {
+    const respostas = autoinsp.link?.respostas || {};
+    const proximas = { ...answers };
+    let n = 0;
+    for (const [itemId, r] of Object.entries(respostas)) {
+      if (r.valor && proximas[itemId] === undefined) { proximas[itemId] = r.valor; n++; }
+    }
+    if (n) { setAnswers(proximas); handleSaveDraft(false, proximas); }
+    return n;
+  };
 
   // Salva a observação explicitamente e fecha o campo — sem isso, o campo
   // ficava "aberto" pra sempre depois de digitar (a condição de exibição
@@ -1256,36 +1282,6 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
       return prev;
     });
   };
-
-  // Revisão em lote — chamada só na tela de revisão final (view === 'report'),
-  // depois que o fiscal já preencheu todas as observações. Uma única chamada
-  // de IA cobre o relatório inteiro, em vez de uma chamada por item.
-  const hasUnreviewedObservations = Object.values(observations).some(v => (v || '').trim())
-    && JSON.stringify(observations) !== lastPolishedObsSnapshot;
-
-  const handlePolishAllObservations = async () => {
-    const items = Object.entries(observations)
-      .filter(([, text]) => (text || '').trim())
-      .map(([id, text]) => ({ id, text: text as string }));
-    if (items.length === 0) return;
-    setIsPolishingBatch(true);
-    try {
-      const result = await polishObservationsBatch({ items, uid: profile?.uid || '' });
-      if (result.error) {
-        toast({ variant: "destructive", title: "IA indisponível", description: result.error });
-      }
-      if (result.items.length > 0) {
-        const next = { ...observations };
-        result.items.forEach(({ id, polishedText }) => { next[id] = polishedText; });
-        setObservations(next);
-        setLastPolishedObsSnapshot(JSON.stringify(next));
-        agendarSalvamento();
-        if (!result.error) toast({ title: "Observações revisadas", description: `${result.items.length} observação(ões) ajustada(s) pela IA.` });
-      }
-    } finally {
-      setIsPolishingBatch(false);
-    }
-  }
 
   // Confirmação vem de um AlertDialog no botão (ver cabeçalho) — chega aqui só
   // depois de confirmado. Sem inspeção salva ainda, não há o que confirmar:
@@ -1360,6 +1356,45 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
       setDeletandoDaListaId(null);
     }
   };
+
+  // Vinda da Programação da Agenda ("Iniciar inspeção", ?daProgramacao=<id>):
+  // começa uma vistoria nova já com os dados da empresa. Com CNPJ, roda a
+  // mesma consulta da lupa logo abaixo — traz endereço, bairro, telefone,
+  // responsável e CNAEs, e já grava o rascunho; sem CNPJ, preenche o que a
+  // programação tem. Assim que a vistoria ganha id, o item da programação
+  // guarda o link para ela ("Abrir inspeção").
+  const programacaoOrigemRef = useRef<Inspecao | null>(null);
+  const consultarCnpjDaProgramacaoRef = useRef(false);
+  useEffect(() => {
+    if (loadingInspecoes || jaCarregouPorUrlRef.current || programacaoOrigemRef.current) return;
+    const origemId = searchParams.get('daProgramacao');
+    if (!origemId || searchParams.get('inspecaoId')) return;
+    const origem = inspecoes.find(i => i.id === origemId);
+    if (!origem) return;
+    programacaoOrigemRef.current = origem;
+    // Esta tela passa a ser a vistoria nova: o efeito da URL não recarrega
+    // nada por cima quando o ?inspecaoId= aparecer.
+    jaCarregouPorUrlRef.current = true;
+    const cnpj = (origem.cnpj || '').trim();
+    consultarCnpjDaProgramacaoRef.current = cnpj.replace(/D/g, '').length === 14;
+    setIdData(prev => ({ ...prev, fantasia: origem.razaoSocial || origem.titulo || '', cnpj, endereco: origem.local || '' }));
+  }, [searchParams, inspecoes, loadingInspecoes]);
+  useEffect(() => {
+    if (!consultarCnpjDaProgramacaoRef.current || !idData.cnpj) return;
+    consultarCnpjDaProgramacaoRef.current = false;
+    handleCnpjLookup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idData.cnpj]);
+  useEffect(() => {
+    const origem = programacaoOrigemRef.current;
+    if (!origem || !currentInspecaoId) return;
+    programacaoOrigemRef.current = null;
+    saveInspecao({
+      fiscalId: origem.fiscalId, fiscalNome: origem.fiscalNome, data: origem.data,
+      inspecaoVinculadaHref: `/roteiros/${id}?inspecaoId=${currentInspecaoId}`,
+    }, origem.id).catch((e) => console.warn("Não foi possível ligar a programação à vistoria:", e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentInspecaoId]);
 
   const handleCnpjLookup = async () => {
     const val = idData.cnpj.replace(/\D/g, "");
@@ -1757,7 +1792,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
                 o efeito colateral — a diferenca entre eles nao estava no rotulo,
                 e a barra so era legivel para quem ja sabia o que cada um fazia. */}
             {/* Compartilhado em modo "somente assinar": sem "Editar" (volta
-                pro checklist, editável) nem "Revisar com IA" — quem só vai
+                pro checklist, editável) — quem só vai
                 assinar não deveria conseguir alterar nada do conteúdo. */}
             {!souAssinanteApenasInspecao ? (
               <Button onClick={() => setView('checklist')} variant="outline" className="rounded-xl h-11 px-6 font-semibold text-sm bg-white shadow-sm"><Pencil className="h-4 w-4 mr-2" /> Editar</Button>
@@ -1765,9 +1800,6 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
               <Badge variant="outline" className="text-xs font-medium h-9 px-3 border-[#7A4F9C]/30 bg-[#F6F1FB] text-[#7A4F9C] gap-1.5"><PenTool className="h-3.5 w-3.5" /> Travado para leitura — só sua assinatura liberada</Badge>
             )}
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              {inspecaoStatus !== 'concluido' && !souAssinanteApenasInspecao && (
-                <Button onClick={handlePolishAllObservations} disabled={isPolishingBatch || !hasUnreviewedObservations} variant="outline" className="rounded-xl h-11 px-6 font-semibold text-sm bg-violet-50 text-violet-600 border-violet-100 shadow-sm hover:bg-violet-100">{isPolishingBatch ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />} Revisar com IA</Button>
-              )}
               {/* Autuação a partir das não conformidades — só depois de
                   finalizar, quando o que é ou não conformidade já está
                   decidido. Abre em diálogo sobre o relatório, com o tipo de
@@ -2129,7 +2161,22 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
             deste roteiro") saiu daqui: repetia a tela Roteiros › Inspeções
             em Andamento, e a exclusão desceu pra barra fixa, junto das
             outras duas ações. */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {temAutoinspecao && (
+              <button
+                type="button"
+                onClick={abrirAutoinspecao}
+                disabled={isAbrindoAutoinspecao}
+                title="Link para o estabelecimento responder a parte documental e anexar comprovantes"
+                className={cn(
+                  "flex items-center gap-1.5 text-xs font-medium transition-colors border rounded-full px-3 py-1.5 disabled:opacity-50",
+                  autoinsp.link?.status === "enviado" ? "border-[#1F7A5C]/40 bg-[#E4EEEC]/70 text-[#1F7A5C]" : "border-[#E4DFD1] text-[#6B6659] hover:text-[#0E4A44]"
+                )}
+              >
+                {isAbrindoAutoinspecao ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <IconeEnviarLink className="h-3.5 w-3.5" />}
+                {autoinsp.link?.status === "enviado" ? "Autoinspeção recebida" : autoinsp.link ? "Autoinspeção enviada" : "Autoinspeção"}
+              </button>
+            )}
             <button
               type="button"
               onClick={abrirCompartilharRoteiro}
@@ -2228,7 +2275,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
 
           <div className="bg-white p-5 md:p-6 rounded-xl border border-[#E4DFD1] shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)] space-y-4">
             <div className="space-y-2">
-                <TituloEtapa emoji="🏢" titulo="Estabelecimento" descricao="Quem está sendo inspecionado" preenchida={!!idData.fantasia} />
+                <TituloEtapa icone={IconeEstab} titulo="Estabelecimento" descricao="Quem está sendo inspecionado" preenchida={!!idData.fantasia} />
                 <div className="bg-[#FAF8F3] border border-[#E4DFD1] divide-y divide-[#E4DFD1]">
                    {/* PONTO DE PARTIDA DO PREENCHIMENTO.
                        Consultar o CNPJ traz razão social, endereço, bairro,
@@ -2347,7 +2394,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
             <Accordion type="single" collapsible>
               <AccordionItem value="responsavel" className="border border-[#E4DFD1] rounded-xl bg-white px-4 transition-all duration-200 hover:border-[#0E4A44]/30 data-[state=open]:border-[#0E4A44]/40 data-[state=open]:bg-[#FCFBF7] data-[state=open]:shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
                 <AccordionTrigger className="py-3 hover:no-underline [&>svg]:text-primary">
-                  <TituloEtapa emoji="🧑‍💼" titulo="Responsável pelo estabelecimento" descricao="Quem acompanhou a vistoria e quando ela foi feita" preenchida={!!idData.responsavel} />
+                  <TituloEtapa icone={IconeResp} titulo="Responsável pelo estabelecimento" descricao="Quem acompanhou a vistoria e quando ela foi feita" preenchida={!!idData.responsavel} />
                 </AccordionTrigger>
                 <AccordionContent className="pt-3 space-y-2">
                 {(mostrarResponsavelTecnico || idData.responsavelTecnico || idData.responsavelTecnicoRegistro) ? (
@@ -2427,7 +2474,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
               <AccordionItem value="introducao" className="border border-[#E4DFD1] rounded-xl bg-white px-4 transition-all duration-200 hover:border-[#0E4A44]/30 data-[state=open]:border-[#0E4A44]/40 data-[state=open]:bg-[#FCFBF7] data-[state=open]:shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
                 <AccordionTrigger className="py-3 hover:no-underline [&>svg]:text-primary">
                   <TituloEtapa
-                    emoji="📝"
+                    icone={IconeNotas}
                     titulo="Introdução"
                     descricao="Texto que abre o relatório"
                     preenchida={!!introducaoHtml}
@@ -2481,7 +2528,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
               <AccordionItem value="prazo" className="border border-[#E4DFD1] rounded-xl bg-white px-4 transition-all duration-200 hover:border-[#0E4A44]/30 data-[state=open]:border-[#0E4A44]/40 data-[state=open]:bg-[#FCFBF7] data-[state=open]:shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
                 <AccordionTrigger className="py-3 hover:no-underline [&>svg]:text-primary">
                   <TituloEtapa
-                    emoji="⏳"
+                    icone={IconePrazo}
                     titulo="Prazo"
                     descricao="Dias para o estabelecimento se adequar"
                     distintivo={idData.prazoDias ? `${idData.prazoDias} dias` : undefined}
@@ -2881,6 +2928,16 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
                           <RadioGroup value={answers[item.id]} onValueChange={(v: any) => { const proximas = { ...answers, [item.id]: v }; setAnswers(proximas); handleSaveDraft(false, proximas); abrirNotaSeNaoConforme(item.id, v); }} className="flex items-center gap-1 bg-[#FAF8F3] p-1 rounded-xl border border-[#E4DFD1]">{['SIM', 'NAO', 'ND'].map(opt => (<label key={opt} className={cn("flex items-center justify-center h-10 px-5 rounded-lg text-sm font-semibold cursor-pointer transition-all duration-150", answers[item.id] !== opt ? "text-[#6B6659] hover:bg-white hover:shadow-sm" : opt === 'SIM' ? "bg-[#1F7A5C] text-white shadow-sm" : opt === 'NAO' ? "bg-[#A15437] text-white shadow-sm" : "bg-[#6B6659] text-white shadow-sm")}><RadioGroupItem value={opt} className="sr-only" /> {opt}</label>))}</RadioGroup>
                           )}
                         </div>
+                        {autoinsp.link && (
+                          <DeclaracaoDoItem
+                            resposta={autoinsp.link.respostas?.[item.id]}
+                            anexos={autoinsp.link.anexos?.[item.id]}
+                            respostaDoFiscal={answers[item.id]}
+                            onConfirmar={(v) => confirmarDeclaracao(item.id, v)}
+                            fotosNoRelatorio={(itemPhotos[item.id] || []).map((p) => p.url)}
+                            onLevarFoto={(a) => { setItemPhotos(prev => ({ ...prev, [item.id]: [...(prev[item.id] || []), { url: a.url, timestamp: new Date().toISOString() }] })); agendarSalvamento(); }}
+                          />
+                        )}
                         <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#E4DFD1]">
                           <button type="button" onClick={() => alternarMarcado(item.id)} aria-pressed={marcadosParaDepois.includes(item.id)} className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-semibold transition-all", marcadosParaDepois.includes(item.id) ? "bg-amber-100 text-amber-800" : "text-[#6B6659] hover:bg-[#F1EEE4]")}>{marcadosParaDepois.includes(item.id) ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}{marcadosParaDepois.includes(item.id) ? "Marcado p/ depois" : "Responder depois"}</button>
                           <button type="button" onClick={() => ocultarItem(item.id)} title="Ocultar este item do seu roteiro (vale para as próximas vistorias)" className="flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-semibold transition-all text-[#A39D8C] hover:bg-[#F1EEE4] hover:text-[#6B6659]"><EyeOff className="h-3.5 w-3.5" />Ocultar</button>
@@ -2982,7 +3039,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
                 <AccordionItem value="nova-nao-conformidade" className="border border-[#E4DFD1] rounded-xl bg-white px-4 transition-all duration-200 hover:border-[#0E4A44]/30 data-[state=open]:border-[#0E4A44]/40 data-[state=open]:bg-[#FCFBF7] data-[state=open]:shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
                   <AccordionTrigger className="py-3 hover:no-underline [&>svg]:text-primary">
                     <TituloEtapa
-                      emoji="➕"
+                      icone={IconeMais}
                       titulo="Item fora do roteiro"
                       descricao="Registre algo que o roteiro oficial não prevê"
                       distintivo={customItems.length > 0 ? `${customItems.length}` : undefined}
@@ -3094,7 +3151,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
               <AccordionItem value="conclusao" className="border border-[#E4DFD1] rounded-xl bg-white px-4 transition-all duration-200 hover:border-[#0E4A44]/30 data-[state=open]:border-[#0E4A44]/40 data-[state=open]:bg-[#FCFBF7] data-[state=open]:shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
                 <AccordionTrigger className="py-3 hover:no-underline [&>svg]:text-primary">
                   <TituloEtapa
-                    emoji="⚖️"
+                    icone={IconeLegal}
                     titulo="Conclusão"
                     descricao="Texto que encerra o relatório"
                     preenchida={!!conclusaoHtml}
@@ -3204,7 +3261,7 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
                 <div className="bg-white border border-[#E4DFD1] rounded-xl shadow-sm overflow-hidden">
                     <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#F1EEE4] bg-[#FAF8F3]">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-11 w-11 rounded-full flex items-center justify-center shrink-0 bg-[#E4EEEC]"><span className="text-[22px] leading-none" role="img" aria-hidden="true">✍️</span></div>
+                        <IconeAssinatura aria-hidden strokeWidth={1.5} className="h-8 w-8 shrink-0 text-petroleo" />
                         <div className="min-w-0">
                           <h3 className="font-serif font-bold text-[17px] text-[#262420] leading-tight">Assinaturas</h3>
                           <p className="text-xs text-[#6B6659]">Última etapa antes de gerar o relatório</p>
@@ -3519,6 +3576,19 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
         </AlertDialogContent>
       </AlertDialog>
 
+      {temAutoinspecao && (
+        <AutoinspecaoDialog
+          aberto={autoinspecaoAberta}
+          onOpenChange={setAutoinspecaoAberta}
+          inspecaoId={currentInspecaoId}
+          roteiroId={id}
+          link={autoinsp.link}
+          setLink={autoinsp.setLink}
+          atualizar={autoinsp.atualizar}
+          carregando={autoinsp.carregando}
+          onAplicarTodas={aplicarTodasDeclaracoes}
+        />
+      )}
       <CompartilharEdicaoDialog
         open={compartilharAberto}
         onOpenChange={setCompartilharAberto}

@@ -13,7 +13,8 @@ import { Autoridade } from "@/lib/types"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SelecionarAutoridadeParaFormulario } from "./selecionar-autoridade-dialog"
 import { RichTextEditor } from "./rich-text-editor"
-import { AssistenteIAFormDialog } from "./assistente-ia-form-dialog"
+import { RedacaoAutosDialog } from "./redacao-autos"
+import { RolDeInfracoes } from "./rol-de-infracoes"
 import { Textarea } from "./ui/textarea"
 import type { MunicipalityConfig } from "@/hooks/use-app-config"
 import { sanitizeHtml } from "@/lib/sanitize-html"
@@ -369,13 +370,15 @@ interface DocumentoOficialBodyProps {
   // (download em lote, anexar Auto de Infração ao PAS). Ausente (como nesse
   // caminho) é seguro: as linhas de assinatura ficam sem o atalho, que de
   // qualquer forma só aparece fora do modo de geração (`!isGeneratingPdf`).
-  currentUser?: { displayName?: string | null; assinaturaSalva?: string | null } | null;
+  currentUser?: { displayName?: string | null; assinaturaSalva?: string | null; municipioId?: string | null } | null;
   /** Documento travado para leitura (como isFinalized), MAS a própria linha
    *  de assinatura (a que bate com currentUser.displayName) continua ativa —
    *  usado no compartilhamento em modo "somente assinar" (ver
    *  CompartilharEdicaoDialog/modoCompartilhamento). Quem chama já passa
    *  isFinalized=true junto; este prop só reabre a exceção da própria linha. */
   permitirApenasMinhaAssinatura?: boolean;
+  /** Só no documento principal da tela: abre o rol de infrações sozinho num Auto de Infração novo. */
+  abrirRolDeInfracoes?: boolean;
 }
 
 // Brasão + identificação institucional, compacto — usado tanto no cabeçalho
@@ -451,6 +454,7 @@ export function DocumentoOficialBody({
   formRef, headerRef, onRequestSignature, onTipoTermoChange, onPrazoChange,
   showCnpjLookup = true, onCnpjLookup, isSearchingCnpj = false,
   onSubmit, livePageBreaks, currentUser, permitirApenasMinhaAssinatura = false,
+  abrirRolDeInfracoes = false,
 }: DocumentoOficialBodyProps) {
   const profile = currentUser;
   // Nome curto: os 3 campos (nome, cargo/conselho, documento) cabem numa linha
@@ -796,7 +800,17 @@ export function DocumentoOficialBody({
       </div>
       <div className="sub-header-row flex items-center justify-between">
         <span>3. FUNDAMENTAÇÃO E RELATO TÉCNICO</span>
-        {!isFinalized && !isGeneratingPdf && <AssistenteIAFormDialog onApply={(t, f) => { const ct = getValues('teor') || ""; setValue('teor', (ct && ct !== '<br>' ? ct + '<br>' : "") + t); if (f) { const cb = getValues('legislacaoBase') || ""; setValue('legislacaoBase', (cb && cb !== '<br>' ? cb + '; ' : "") + f); } }} />}
+        {!isFinalized && !isGeneratingPdf && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <RolDeInfracoes
+              municipioId={profile?.municipioId || undefined}
+              abrirAoIniciar={abrirRolDeInfracoes && tipoAutuacaoSelecionado === 'AUTO DE INFRAÇÃO' && !(getValues('legislacaoBase') || '').replace(/<[^>]*>|&nbsp;/g, '').trim()}
+              getBaseLegal={() => getValues('legislacaoBase') || ''}
+              setBaseLegal={(v) => setValue('legislacaoBase', v)}
+            />
+            <RedacaoAutosDialog onApply={(t, f) => { const ct = getValues('teor') || ""; setValue('teor', (ct && ct !== '<br>' ? ct + '<br>' : "") + t); if (f) { const cb = getValues('legislacaoBase') || ""; setValue('legislacaoBase', (cb && cb !== '<br>' ? cb + '; ' : "") + f); } }} />
+          </div>
+        )}
       </div>
       <div className="flex flex-col">
         <div className="campo-pdf p-2 border-b border-black/10"><span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('legislacaoBase')) : (watch('legislacaoBase') || "")} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight={isGeneratingPdf ? "0" : "1.2em"} /></div>

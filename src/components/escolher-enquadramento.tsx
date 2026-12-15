@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Check, Scale, Search, X } from "lucide-react"
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 
-export type IncisoInfracao = { id: string; label: string; lawTitle: string; texto: string };
+export type IncisoInfracao = { id: string; label: string; lawTitle: string; texto: string; pena?: string };
+
+/** "Lei Municipal nº 2.276/2017" → "Municipal · Art. 18". */
+function nomeDoRol(lawTitle: string, label: string): string {
+  const esfera = /municipal/i.test(lawTitle) ? "Municipal" : /estadual/i.test(lawTitle) ? "Estadual" : lawTitle.split(" - ")[0];
+  const artigo = label.match(/^Art\.\s*\d+/)?.[0];
+  return artigo ? `${esfera} · ${artigo}` : esfera;
+}
 
 /** Minúsculas e sem acento — o fiscal digita "responsavel" e precisa achar
  *  "responsável". */
@@ -45,14 +52,33 @@ export function EscolherEnquadramento({
 }) {
   const [busca, setBusca] = useState("");
   const [marcados, setMarcados] = useState<string[]>(selecionados);
+  // Um rol por lei (o municipal e o estadual), para o fiscal ler um código
+  // de cada vez, na ordem dos incisos.
+  const rois = useMemo(() => {
+    const m = new Map<string, { nome: string; total: number }>();
+    incisos.forEach((i) => {
+      const r = m.get(i.lawTitle);
+      if (r) r.total++; else m.set(i.lawTitle, { nome: nomeDoRol(i.lawTitle, i.label), total: 1 });
+    });
+    return [...m.entries()].map(([lei, r]) => ({ lei, ...r }));
+  }, [incisos]);
+  const [rol, setRol] = useState<string | null>(null);
+
+  // A cada abertura, parte do que está de fato escolhido: o que foi marcado e
+  // cancelado da última vez não volta.
+  useEffect(() => {
+    if (aberto) { setMarcados(selecionados); setBusca(""); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto]);
 
   const termo = normalizar(busca);
   const filtrados = useMemo(() => {
-    if (!termo) return incisos;
-    return incisos.filter(
+    const doRol = rol ? incisos.filter((i) => i.lawTitle === rol) : incisos;
+    if (!termo) return doRol;
+    return doRol.filter(
       (i) => normalizar(i.texto).includes(termo) || normalizar(i.label).includes(termo)
     );
-  }, [incisos, termo]);
+  }, [incisos, termo, rol]);
 
   const alternar = (id: string) =>
     setMarcados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -68,13 +94,32 @@ export function EscolherEnquadramento({
       <DialogContent className="rounded-xl sm:max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="font-semibold text-xl flex items-center gap-2">
-            <Scale className="h-5 w-5 text-[#0E4A44]" /> Escolher o enquadramento
+            <Scale className="h-5 w-5 text-[#0E4A44]" /> Rol de infrações
           </DialogTitle>
           <DialogDescription>
-            Busque pela conduta constatada — por exemplo "responsável técnico", "licença", "validade",
-            "receita". A citação sai exatamente como está na lei.
+            Marque os incisos que se aplicam. Para achar mais rápido, busque pela conduta, por exemplo
+            &quot;validade&quot;, &quot;licença&quot; ou &quot;responsável técnico&quot;. A citação sai exatamente como está na lei.
           </DialogDescription>
         </DialogHeader>
+
+        {rois.length > 1 && (
+          <div role="group" aria-label="Qual código" className="flex flex-wrap gap-2">
+            {[{ lei: null as string | null, nome: "Todos", total: incisos.length }, ...rois].map((r) => (
+              <button
+                key={r.lei ?? "todos"}
+                type="button"
+                aria-pressed={rol === r.lei}
+                onClick={() => setRol(r.lei)}
+                className={cn(
+                  "min-h-11 rounded-md border px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#0E4A44]/40",
+                  rol === r.lei ? "border-[#0E4A44] bg-[#0E4A44] text-white" : "border-[#E4DFD1] bg-white text-[#262420] hover:bg-[#FAF8F3]"
+                )}
+              >
+                {r.nome} <span className={rol === r.lei ? "text-white/75" : "text-[#6B6659]"}>({r.total})</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A39D8C]" />
@@ -118,8 +163,11 @@ export function EscolherEnquadramento({
                   className="mt-0.5 h-4 w-4 rounded border-[#C9C2AC] data-[state=checked]:bg-[#0E4A44] data-[state=checked]:border-[#0E4A44]"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold tracking-wide text-[#0E4A44]">{inciso.label}</p>
-                  <p className="text-xs text-[#3F3B33] leading-snug mt-0.5">{inciso.texto}</p>
+                  <p className="text-[13px] font-semibold tracking-wide text-[#0E4A44]">
+                    {inciso.label} <span className="font-normal text-[#6B6659]">· {inciso.lawTitle.split(" - ")[0]}</span>
+                  </p>
+                  <p className="text-sm text-[#3F3B33] leading-snug mt-0.5">{inciso.texto}</p>
+                  {inciso.pena && <p className="text-xs text-[#6B6659] mt-1">Pena: {inciso.pena}</p>}
                 </div>
               </label>
             );

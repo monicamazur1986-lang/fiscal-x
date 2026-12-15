@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { SentinelaMascot } from "@/components/brand-logo";
+import { MarcaComNome } from "@/components/brand-logo";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
@@ -116,28 +116,16 @@ export default function LoginPage() {
       <div className="w-full max-w-[920px] animate-in fade-in duration-300">
         <div className="lg:flex overflow-hidden rounded-2xl border border-linha bg-white shadow-flutuante">
 
-          {/* Painel da marca — só no computador. A arte do mascote já traz o
-              nome "Fiscal-X"; aqui fica só ela e uma assinatura curta. */}
-          <div className="relative hidden lg:flex lg:w-[44%] flex-col items-center justify-center gap-8 overflow-hidden bg-petroleo p-12 text-center">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_35%,rgba(255,255,255,0.10),transparent_70%)]" />
-
-            <div className="relative rounded-full bg-white p-1.5 ring-1 ring-white/20 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]">
-              <SentinelaMascot width={208} height={208} />
-            </div>
-
-            <div className="relative flex flex-col items-center gap-3">
-              <span className="h-px w-10 bg-dourado/70" />
-              <p className="font-serif text-lg italic text-white/85">Vigilância Sanitária Inteligente</p>
-            </div>
+          {/* Painel da marca — só no computador: a marca do sistema, o nome e
+              uma assinatura curta. */}
+          <div className="hidden lg:flex lg:w-[44%] items-center justify-center border-r border-linha bg-[#F7F7F7] p-10">
+            <MarcaComNome largura={300} />
           </div>
 
           {/* Formulário */}
           <div className="w-full lg:w-[56%] px-7 py-10 sm:px-12 sm:py-12 lg:px-14 lg:py-14 flex flex-col justify-center">
             <div className="mb-8 flex flex-col items-center lg:hidden">
-              <div className="rounded-full bg-white p-1 ring-1 ring-linha shadow-folha">
-                <SentinelaMascot width={88} height={88} simplified />
-              </div>
-              <p className="mt-3 font-serif text-sm italic text-grafite">Vigilância Sanitária Inteligente</p>
+              <MarcaComNome largura={220} />
             </div>
 
             <header className="mb-8 text-center lg:text-left">

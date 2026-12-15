@@ -23,14 +23,21 @@ const config = {
         serif: ["var(--font-serif)", "Georgia", "serif"],
       },
       colors: {
-        petroleo: { DEFAULT: "var(--petroleo)", escuro: "var(--petroleo-escuro)", claro: "var(--petroleo-claro)" },
-        dourado: { DEFAULT: "var(--dourado)", claro: "var(--dourado-claro)" },
-        tinta: "var(--tinta)",
-        grafite: "var(--grafite)",
-        pedra: "var(--pedra)",
-        linha: { DEFAULT: "var(--linha)", suave: "var(--linha-suave)" },
-        papel: { DEFAULT: "var(--papel)", claro: "var(--papel-claro)" },
-        colega: "var(--colega)",
+        // Hex direto (os mesmos de :root em globals.css), e não var(--x):
+        // com var() o Tailwind não consegue aplicar transparência e descarta
+        // em silêncio classes como bg-papel-claro/90 ou ring-petroleo/40 —
+        // foi isso que deixou o cabeçalho transparente sobre o papel de parede.
+        // Ao mudar uma cor, mude nos dois lugares.
+        petroleo: { DEFAULT: "#0E4A44", escuro: "#0B3A35", claro: "#E8F0EE" },
+        dourado: { DEFAULT: "#9C7A3C", claro: "#F6EFE1" },
+        tinta: "#262420",
+        grafite: "#6B6659",
+        pedra: "#A39D8C",
+        linha: { DEFAULT: "#E4DFD1", suave: "#F1EEE4" },
+        papel: { DEFAULT: "#F5F2EA", claro: "#FAF8F3" },
+        colega: "#7A4F9C",
+        "cartao-borda": "#D3DDD8",
+        faixa: "#EEF3F1",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

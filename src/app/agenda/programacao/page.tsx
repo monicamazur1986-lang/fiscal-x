@@ -28,7 +28,7 @@ function Conteudo() {
     <div className="flex flex-col flex-1 font-sans">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3 pb-4 mb-6 border-b border-linha">
         <h1 className="font-serif text-2xl text-tinta">Programação</h1>
-        <p className="hidden sm:block text-sm text-pedra">Inspeções combinadas com os colegas, semana a semana.</p>
+        <p className="hidden sm:block text-sm text-pedra">Mês a mês: com dia marcado e a verificar.</p>
         <Button type="button" onClick={() => setPedido({ n: Date.now() })} className="ml-auto h-9 gap-1.5 rounded-lg px-3.5">
           <Plus className="h-4 w-4" /> Programar
         </Button>

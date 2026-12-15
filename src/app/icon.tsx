@@ -4,12 +4,9 @@ export const runtime = 'edge'
 export const size = { width: 512, height: 512 }
 export const contentType = 'image/png'
 
-// Ícone do app (aba do navegador, PWA, atalho instalado) — mascote colorido
-// original sobre fundo branco, com moldura arredondada em verde
-// institucional padrão (#0E4A44), já embutido em app-icon-512.png. O fundo
-// aqui só aparece se a imagem não cobrir 100% da moldura; mantido em branco
-// por consistência. Ver public/app-icon-*.png (script de geração não
-// versionado, ver histórico de conversa).
+// Ícone do app (aba do navegador, PWA, atalho instalado) — a marca do
+// sistema, gerada de public/marca.png em app-icon-512.png por
+// scripts/gerar-icones-marca.mjs.
 export default function Icon() {
   return new ImageResponse(
     (

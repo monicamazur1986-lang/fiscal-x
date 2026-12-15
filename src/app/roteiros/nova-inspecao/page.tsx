@@ -21,7 +21,9 @@ import {
   Star,
   Pencil,
   Check,
+  Droplets,
 } from "lucide-react"
+import { CartaoIcone, FaixaCartoes } from "@/components/ui/cartao-icone"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { useCallback, useMemo, useState, type CSSProperties } from "react"
@@ -204,29 +206,20 @@ function RoteiroCardInner({ roteiro, palette, isMunicipal, trailing }: {
 }) {
   return (
     <div className="min-w-0 flex-1 flex items-center gap-4">
-      <div className={cn(
-        "h-11 w-11 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200",
-        palette.icon
-      )}>
-        <roteiro.icone className="h-5 w-5" />
-      </div>
+      {/* Cartões de traço: ícone de linha em petróleo, sem quadrado colorido. */}
+      <roteiro.icone aria-hidden strokeWidth={1.5} className="h-8 w-8 shrink-0 text-petroleo" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-serif text-[16px] text-[#262420] leading-snug line-clamp-2">{roteiro.titulo}</p>
+          <p className="text-[15px] font-semibold text-tinta leading-snug line-clamp-2">{roteiro.titulo}</p>
           {isMunicipal && (
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", palette.badge)}>
+            <span className="rounded-sm border border-petroleo/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-petroleo">
               município
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
-          <span className={cn("text-[11px] font-semibold rounded-md px-2 py-0.5", palette.badge)}>
-            {roteiro.itens} itens
-          </span>
-          <span className={cn("text-[11px] rounded-md px-2 py-0.5 font-medium", palette.chip)}>
-            {roteiro.base}
-          </span>
-        </div>
+        <p className="mt-1 text-xs text-grafite">
+          <span className="tabular-nums">{roteiro.itens} itens</span> · {roteiro.base}
+        </p>
       </div>
       {trailing}
     </div>
@@ -277,8 +270,7 @@ function RoteiroCard({ roteiro, editing, isFavorito, onToggleFavorito }: {
         {...attributes}
         {...listeners}
         className={cn(
-          "group flex items-center justify-between gap-4 px-4 py-3.5 cursor-grab active:cursor-grabbing select-none touch-none",
-          "bg-white"
+          "group flex items-center justify-between gap-4 rounded-md border border-dashed border-petroleo/50 bg-white px-4 py-3.5 cursor-grab active:cursor-grabbing select-none touch-none"
         )}
       >
         <RoteiroCardInner roteiro={roteiro} palette={palette} isMunicipal={isMunicipal} trailing={starButton} />
@@ -290,15 +282,14 @@ function RoteiroCard({ roteiro, editing, isFavorito, onToggleFavorito }: {
     <Link
       href={href}
       className={cn(
-        "group relative flex items-center justify-between gap-4 px-4 py-3.5 transition-all duration-200 hover:bg-[#FAF8F3] hover:shadow-[0_2px_8px_rgba(38,36,32,0.04)]",
-        "bg-white"
+        "group relative flex items-center justify-between gap-4 rounded-md border border-cartao-borda bg-white px-4 py-3.5 transition-colors hover:border-petroleo"
       )}
     >
       <RoteiroCardInner
         roteiro={roteiro}
         palette={palette}
         isMunicipal={isMunicipal}
-        trailing={<ChevronRight className="h-4 w-4 text-[#C9C2AC] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />}
+        trailing={<ChevronRight className="h-4 w-4 text-pedra shrink-0 transition-colors group-hover:text-petroleo" />}
       />
       <AbrindoIndicador tom="claro" />
     </Link>
@@ -319,7 +310,7 @@ function RoteiroSection({ items, editing, favoritosSet, onToggleFavorito, onDrag
   );
 
   const list = (
-    <div className="bg-white border border-[#E4DFD1] rounded-lg divide-y divide-[#F1EEE4] overflow-hidden shadow-[0_1px_2px_rgba(38,36,32,0.04),0_8px_24px_-12px_rgba(38,36,32,0.12)]">
+    <div className="space-y-2 rounded-lg bg-faixa p-3">
       {items.map((r) => (
         <RoteiroCard key={r.id} roteiro={r} editing={editing} isFavorito={favoritosSet.has(r.id)} onToggleFavorito={onToggleFavorito} />
       ))}
@@ -427,7 +418,7 @@ export default function RoteirosPage() {
       { id: 'servicos-saude', label: 'Serviços de Saúde', descricao: 'Clínicas, consultórios e odontologia', icone: Stethoscope, emoji: '🩺', cor: '#2F6668' },
       { id: 'medicamentos', label: 'Medicamentos', descricao: 'Farmácias e drogarias', icone: Pill, emoji: '💊', cor: '#3D5A73' },
       { id: 'estetica', label: 'Estética e Beleza', descricao: 'Salão, barbearia, tatuagem e clínica de estética', icone: Syringe, emoji: '💉', cor: '#8A4B5C' },
-      { id: 'agua', label: 'Água e Saneamento', descricao: 'Sistemas de abastecimento', icone: Building, emoji: '💧', cor: '#454680' },
+      { id: 'agua', label: 'Água e Saneamento', descricao: 'Sistemas de abastecimento', icone: Droplets, emoji: '💧', cor: '#454680' },
       { id: 'roi', label: 'ROIs — ANVISA', descricao: 'Avaliados por nota de 0 a 5, não por SIM/NÃO', icone: Radiation, emoji: '☢️', cor: '#6B4C80' },
       { id: 'outros', label: 'Outros', descricao: 'Roteiros ainda sem grupo definido', icone: ClipboardList, emoji: '📋', cor: '#524E45' },
     ];
@@ -604,8 +595,8 @@ export default function RoteirosPage() {
               <ChevronRight className="h-3.5 w-3.5 rotate-180" /> Todos os grupos
             </button>
 
-            <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#9C7A3C]">
-              <grupoSelecionado.icone className="h-3.5 w-3.5" />
+            <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-petroleo">
+              <grupoSelecionado.icone className="h-4 w-4" strokeWidth={1.75} />
               {grupoSelecionado.label}
             </h2>
 
@@ -628,49 +619,22 @@ export default function RoteirosPage() {
             />
           </div>
         ) : (
-          <div className="space-y-2">
-            {gruposMenu.map((grupo) => (
-              <button
-                key={grupo.id}
-                type="button"
-                onClick={() => setGrupoAberto(grupo.id)}
-                style={{
-                  // Variáveis CSS em vez de classes fixas: a cor vem do dado, e
-                  // o Tailwind só precisa saber que existe um hover. O selo do
-                  // ícone leva a cor sólida (não o tom pastel) — mesmo
-                  // tratamento do MenuHub, pra padronizar a "cara de app"
-                  // colorido em vez do ícone quase apagado que havia antes.
-                  ['--tom' as any]: `${grupo.cor}12`,
-                  ['--tom-hover' as any]: `${grupo.cor}22`,
-                  ['--tom-borda' as any]: `${grupo.cor}33`,
-                  ['--tom-texto' as any]: darkenHex(grupo.cor, 34),
-                  ['--sombra-icone' as any]: `${grupo.cor}52`,
-                }}
-                className="group w-full flex items-center gap-4 rounded-xl border border-[var(--tom-borda)] bg-[var(--tom)] px-4 py-4 text-left transition-all duration-200 hover:bg-[var(--tom-hover)] hover:shadow-[0_6px_18px_-10px_rgba(38,36,32,0.35)]"
-              >
-                <div
-                  style={{ backgroundColor: `${grupo.cor}1A`, boxShadow: `0 6px 16px -4px var(--sombra-icone)` }}
-                  className="h-12 w-12 rounded-full flex items-center justify-center shrink-0"
-                >
-                  <span className="text-[24px] leading-none" role="img" aria-hidden="true">{grupo.emoji}</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-serif font-bold text-[17px] leading-snug text-[#262420]">{grupo.label}</p>
-                    <span className="rounded-full px-2 py-[2px] text-[11px] font-bold tabular-nums leading-none text-white" style={{ backgroundColor: 'var(--tom-texto)' }}>
-                      {grupo.itens.length}
-                    </span>
-                  </div>
-                  {/* Mesma regra dos outros menus: a explicação só aparece ao
-                      passar o mouse ou encostar na tela. */}
-                  <p className="text-xs text-[#6B6659] leading-snug mt-0.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-active:opacity-100 group-focus-visible:opacity-100">
-                    {grupo.descricao}
-                  </p>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--tom-texto)] opacity-40 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </button>
-            ))}
-          </div>
+          <FaixaCartoes>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {gruposMenu.map((grupo) => (
+                <CartaoIcone
+                  key={grupo.id}
+                  icone={grupo.icone}
+                  titulo={grupo.label}
+                  descricao={grupo.descricao}
+                  extra={grupo.itens.length}
+                  onClick={() => setGrupoAberto(grupo.id)}
+                  seta
+                  className="h-full"
+                />
+              ))}
+            </div>
+          </FaixaCartoes>
         )}
         {filteredRoteiros.length === 0 && (
           <div className="bg-white border border-[#E4DFD1] rounded-lg py-16 flex flex-col items-center justify-center gap-2">
