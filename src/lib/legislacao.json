@@ -56,7 +56,7 @@
         "id": "mun-18-VIII",
         "label": "Art. 18, inciso VIII",
         "texto": "Extrair, produzir, fabricar, transformar, preparar, manipular, purificar, fracionar, embalar ou reembalar, importar, exportar, armazenar, expedir, transportar, comprar, vender, expor à venda, distribuir, ceder ou usar alimentos, produtos alimentícios, medicamentos, drogas, insumos farmacêuticos, de higiene, cosméticos, produtos para saúde, embalagens, saneantes, utensílios e aparelhos que interessam à saúde pública ou individual, sem registro no órgão sanitário competente e/ou contrariando o disposto na Legislação Sanitária.",
-        "pena": "advertência, apreensão ou inutilização do produto, cancelamento do registro do produto, suspensão da venda ou fabricação do produto, interdição, cassação da licença sanitária e/ou multa",
+        "pena": "advertência, apreensão ou inutilização do produto, cancelamento do registro do produto, suspensão da venda ou fabricação do produto, apreensão ou inutilização do produto, interdição, cassação da licença sanitária e/ou multa",
         "keywords": "produto sem registro alimento medicamento cosmético irregular"
       },
       {
@@ -181,7 +181,7 @@
       {
         "id": "mun-18-XXVI",
         "label": "Art. 18, inciso XXVI",
-        "texto": "Fazer propaganda de produtos alcoólicos e de cigarros, em bens públicos em áreas objeto de concessões e permissões, efetuadas pelo Poder Público, em eventos ou ocasiões especiais como festas tradicionais, ou eventos culturais e esportivos, salvo permissão extraordinária disciplinada por portaria do Poder Executivo Municipal.",
+        "texto": "Fazer propaganda de produtos alcoólicos e de cigarros, em bens públicos em áreas objeto de concessões e permissões, efetuadas pelo Poder Público. Em eventos, ou ocasiões especiais como festas tradicionais, ou eventos culturais e esportivos; a eventual permissão extraordinária de realização desta espécie de propaganda poderá ser disciplinada por portaria do Poder executivo Municipal.",
         "pena": "advertência, pena educativa, proibição e/ou suspensão de propaganda ou publicidade, contrapropaganda e multa",
         "keywords": "propaganda álcool cigarro bem público evento"
       },
@@ -287,7 +287,7 @@
         "id": "mun-18-XLI",
         "label": "Art. 18, inciso XLI",
         "texto": "Lavrar receituário, prontuários, laudos, atestados e outros com caligrafia ilegível e/ou em desobediência ao sistema de classificação internacional de doenças.",
-        "pena": "advertência, interdição, cassação da licença sanitária e/ou multa",
+        "pena": "advertência, pena educativa, interdição, cassação da licença sanitária e/ou multa",
         "keywords": "receituário prontuário caligrafia ilegível"
       },
       {
@@ -833,7 +833,7 @@
       {
         "id": "est-63-II",
         "label": "Art. 63, inciso II",
-        "texto": "Construir, instalar, empreender ou fazer funcionar atividade ou estabelecimento sujeito a fiscalização sanitária como laboratórios de produção de medicamento, droga ou insumo, cosméticos, produtos de higiene, dietéticos, correlatos ou quaisquer outros estabelecimentos que fabriquem alimentos, aditivos, bebidas, embalagens, saneantes e demais produtos que interessem à saúde pública, sem registro, licença ou autorização do órgão sanitário competente ou contrariando as normas legais pertinentes.",
+        "texto": "Construir, instalar, empreender ou fazer funcionar atividade ou estabelecimento sujeito a fiscalização sanitária como laboratórios de produção de medicamento, droga ou insumo, cosméticos, produtos de higiene, dietéticos, correlatos ou quaisquer outros estabelecimentos que fabriquem alimentos, aditivos para alimentos, bebidas, embalagens, saneantes e demais produtos que interessem à saúde pública, sem registro, licença ou autorização do órgão sanitário competente ou contrariando as normas legais pertinentes.",
         "pena": "advertência, suspensão, apreensão ou inutilização do produto, interdição, cassação da licença sanitária e/ou multa",
         "keywords": "fabrica industria laboratorio sem registro sem licenca produtos"
       },
@@ -848,7 +848,7 @@
         "id": "est-63-IV",
         "label": "Art. 63, inciso IV",
         "texto": "Extrair, produzir, fabricar, transformar, preparar, manipular, purificar, fracionar, embalar ou reembalar, importar, exportar, armazenar, expedir, transportar, comprar, vender, ceder ou utilizar alimentos, produtos dietéticos, de higiene, cosméticos, medicamentos, correlatos, embalagens, saneantes, utensílios e aparelhos que interessem à saúde pública ou individual, sem registro, licença ou autorização do órgão sanitário ou contrariando o disposto em legislação sanitária.",
-        "pena": "advertência, apreensão ou inutilização do produto, cancelamento do registro do produto, suspensão da venda ou fabricação do produto, interdição, cassação da licença sanitária e/ou multa",
+        "pena": "advertência, apreensão ou inutilização do produto, cancelamento do registro do produto, suspensão da venda ou fabricação do produto, apreensão ou inutilização do produto, interdição, cassação da licença sanitária e/ou multa",
         "keywords": "venda produto sem registro alimento medicamento cosmetico irregular"
       },
       {

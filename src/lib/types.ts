@@ -74,6 +74,8 @@ export type Intimacao = {
    *  Estava no schema e era gravado, mas faltava aqui. */
   itensApreendidos?: { produto: string; marcaLote: string; quantidade: string; unidade: string; extras?: Record<string, string> }[];
   itensApreendidosColunas?: string[];
+  /** Texto integral dos dispositivos citados (ver src/lib/transcricao-dispositivos.ts). */
+  dispositivosTranscritos?: import('@/lib/transcricao-dispositivos').DispositivoTranscrito[];
   /** Id do PAS (Processo Administrativo Sanitário) já aberto a partir deste
    * Auto de Infração — evita abrir um segundo PAS pro mesmo AI. */
   pasId?: string | null;

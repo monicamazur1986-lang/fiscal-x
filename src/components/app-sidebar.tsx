@@ -2,7 +2,7 @@
 "use client"
 
 import Link from "next/link"
-import { FileText, Home, CalendarDays, ClipboardList, MessageSquare, Library, ShieldAlert, Scale, PenLine } from "lucide-react"
+import { FileText, Home, CalendarDays, ClipboardList, MessageSquare, Library, ShieldAlert, Scale, Sparkles } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { SentinelaMascot } from "./brand-logo"
@@ -14,7 +14,7 @@ import { SentinelaMascot } from "./brand-logo"
 const navItems: { href: string; icon: typeof Home; label: string; emDesenvolvimento?: boolean }[] = [
   { href: "/dashboard", icon: Home, label: "Início" },
   { href: "/intimacoes", icon: FileText, label: "Autuações" },
-  { href: "/rascunho", icon: PenLine, label: "Redação de autos" },
+  { href: "/rascunho", icon: Sparkles, label: "Fiscal AI" },
   { href: "/recados", icon: MessageSquare, label: "Recados" },
   { href: "/agenda", icon: CalendarDays, label: "Agenda" },
   { href: "/roteiros", icon: ClipboardList, label: "Roteiros" },

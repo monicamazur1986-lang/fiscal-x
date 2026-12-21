@@ -5,6 +5,7 @@
  */
 import { artigosPorId, buscarEnquadramento, ehArtigoDeInfracao, ehIncisoCoringa } from '@/lib/enquadramento-sanitario';
 import { buildFundamentacaoFromArticles, normalizeLawPreferenceSelection, type LawPreferenceSelection } from '@/lib/legal-search';
+import { incisoDaAtividade, type CodigoAtividade } from '@/lib/atividades-infracoes';
 import { normalizeText } from '@/lib/text-normalize';
 
 export type TipoRedacao = 'intimação' | 'infração' | 'apreensão' | 'interdição';
@@ -38,12 +39,11 @@ const MEDIDA: Record<Exclude<TipoRedacao, 'infração'>, string> = {
 /** O texto do documento. Refeito sempre que muda a lista de artigos, para a
  *  citação e a fundamentação nunca dizerem coisas diferentes. */
 export function montarTexto(relato: string, tipo: TipoRedacao, artigos: ArtigoCitado[]): string {
-  const infracoes = buildFundamentacaoFromArticles(artigos.filter((a) => ehArtigoDeInfracao(a.id)));
-  const normas = buildFundamentacaoFromArticles(artigos.filter((a) => !ehArtigoDeInfracao(a.id)));
+  // A citação dos artigos NÃO entra no relato: vai para a base legal do
+  // documento, onde cada dispositivo aparece uma única vez.
+  void artigos;
   const fato = relatoLimpo(relato);
-  const base = infracoes
-    ? ` A conduta está prevista como infração sanitária em: ${infracoes}${normas ? `, em desacordo com: ${normas}` : ''}.`
-    : normas ? ` A situação está em desacordo com: ${normas}.` : '';
+  const base = '';
   return tipo === 'infração'
     ? `${abertura(relato)} ${fato}.${base} Diante do exposto, lavra-se este Auto de Infração.`
     : `${abertura(relato)} ${fato}.${base} ${MEDIDA[tipo]}`;
@@ -56,13 +56,19 @@ export function montarTexto(relato: string, tipo: TipoRedacao, artigos: ArtigoCi
  */
 const CONDUTAS: { quando: RegExp; incisos: string[] }[] = [
   { quando: /\bvencid|\bvalidade/, incisos: ['mun-18-XLIX', 'est-63-XI'] },
-  { quando: /\bsuj|\bimund|\bhigien|\bbarata|\bratos?\b|\broedor|\binseto|\bmosca|\bmofo|\bbolor/, incisos: ['mun-18-LXXXIII', 'mun-18-LXXXII', 'est-63-XL'] },
+  { quando: /\bsuj|\bimund|\bhigien|\basseio|\buniforme|\btouca|\badornos?\b|\bbarata|\bratos?\b|\broedor|\binseto|\bmosca|\bmofo|\bbolor/, incisos: ['mun-18-LXXXIII', 'mun-18-LXXXII', 'est-63-XL'] },
   { quando: /\brecus|\bimpedi|\bobstru|\bobst[ao]|\bdificult/, incisos: ['mun-18-CXIV', 'est-63-XXXVII'] },
   { quando: /\b(sem|falta de|ausencia de)( a| o)? (licenca|alvara)|\balvara vencid|\blicenca (sanitaria )?vencid/, incisos: ['mun-18-I', 'est-63-VIII'] },
   { quando: /\b(sem|falta de|ausencia d[eo])( o)? (responsavel tecnico|rt|farmaceutico)\b/, incisos: ['mun-18-IX', 'est-63-III'] },
-  { quando: /\btemperatura|\brefrigera|\bconservacao|\bgeladeira/, incisos: ['mun-18-LII', 'mun-18-LXI', 'est-63-XIII'] },
+  { quando: /\btemperatura|\brefrigera|\bgeladeira/, incisos: ['mun-18-LII', 'mun-18-LXI', 'est-63-XIII'] },
   { quando: /\breceita|\bprescricao/, incisos: ['mun-18-XXXVIII', 'est-63-XXXVIII'] },
-  { quando: /\bestragad|\bdeteriorad|\bcontaminad|\balterad/, incisos: ['mun-18-LX', 'est-63-XI'] },
+  { quando: /\bestragad|\bdeteriorad|\bcontaminad|\balterad|mau estado de conservacao|substancia proibida|aditivo proibid|\bformol|\bformaldeid/, incisos: ['mun-18-LX', 'est-63-XI'] },
+  // Produto sem registro, sem procedência ou de comercialização proibida
+  // (ex.: cigarro eletrônico, RDC 855/2024): "sem registro … e/ou contrariando
+  // o disposto na Legislação Sanitária".
+  { quando: /\bsem registro|\bsem notificacao|\bsem cadastro|\bprocedencia|\bclandestin|\bcomercializacao (e )?proibida|\bproibid[oa] (pela|de)|cigarro eletronic|\bvapes?\b|\bpods?\b|dispositivos? eletronicos? para fumar|\bformol/, incisos: ['mun-18-VIII', 'est-63-IV'] },
+  // Serviço de saúde funcionando sem projeto (PBA) aprovado.
+  { quando: /\bpba\b|projeto basico|projeto arquitet/, incisos: ['mun-18-IV', 'est-63-I'] },
   { quando: /\brotul/, incisos: ['mun-18-XLV', 'est-63-IX'] },
   { quando: /\breutiliz|\besteriliz|\bautoclave/, incisos: ['mun-18-XVII', 'mun-18-LXV', 'mun-18-LXIII'] },
 ];
@@ -71,17 +77,25 @@ const CONDUTAS: { quando: RegExp; incisos: string[] }[] = [
  * Artigos que podem servir para o relato. É só sugestão: nenhum entra no
  * documento sem o fiscal escolher, porque enquadramento errado anula o auto.
  */
-export function sugerirArtigos(relato: string, p: { base?: LawPreferenceSelection; municipioId?: string | null }): ArtigoCitado[] {
-  if (relato.trim().length < 12) return [];
-  const municipioId = p.municipioId || undefined;
+/** Incisos ligados direto à conduta relatada (regras de CONDUTAS), sem repetir. */
+export function incisosPorConduta(relato: string, p: { base?: LawPreferenceSelection; atividade?: CodigoAtividade | null } = {}): string[] {
   const soEstadual = normalizeLawPreferenceSelection(p.base).every((b) => b === 'estadual');
   const t = normalizeText(relato);
-  const diretos = CONDUTAS.filter((c) => c.quando.test(t)).flatMap((c) => c.incisos).filter((id) => !soEstadual || id.startsWith('est-'));
+  const ids = CONDUTAS.filter((c) => c.quando.test(t)).flatMap((c) => c.incisos)
+    .filter((id) => !soEstadual || id.startsWith('est-'))
+    .filter((id) => incisoDaAtividade(id, p.atividade ?? null));
+  return Array.from(new Set(ids));
+}
+
+export function sugerirArtigos(relato: string, p: { base?: LawPreferenceSelection; municipioId?: string | null; atividade?: CodigoAtividade | null }): ArtigoCitado[] {
+  if (relato.trim().length < 12) return [];
+  const municipioId = p.municipioId || undefined;
+  const diretos = incisosPorConduta(relato, p);
   const conhecidos = artigosPorId(diretos, { municipioId });
   // Com a conduta reconhecida, a busca por palavras só traria ruído. O inciso
   // genérico ("transgredir outras normas") fica de fora: citado sozinho
   // enfraquece o auto, e quem precisar dele o encontra na lista completa.
-  const lista = conhecidos.length > 0 ? conhecidos : buscarEnquadramento(relato, { pref: p.base, municipioId, limit: 6 }).filter((a) => !ehIncisoCoringa(a.id));
+  const lista = conhecidos.length > 0 ? conhecidos : buscarEnquadramento(relato, { pref: p.base, municipioId, limit: 12 }).filter((a) => !ehIncisoCoringa(a.id) && incisoDaAtividade(a.id, p.atividade ?? null));
   return lista
     .sort((a, b) => Number(b.id.startsWith('mun-')) - Number(a.id.startsWith('mun-')))
     .slice(0, 6)

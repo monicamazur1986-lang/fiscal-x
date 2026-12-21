@@ -262,6 +262,17 @@ export const intimacaoSchema = z.object({
     extras: z.record(z.string(), z.string()).optional().default({}),
   })).default([]),
   itensApreendidosColunas: z.array(z.string()).default([]),
+  // Texto integral dos dispositivos citados na base legal (ver
+  // src/lib/transcricao-dispositivos.ts). Sai no documento, em letra menor.
+  dispositivosTranscritos: z.array(z.object({
+    id: z.string(),
+    norma: z.string(),
+    caput: z.string().optional(),
+    dispositivo: z.string(),
+    texto: z.string(),
+    pena: z.string().optional(),
+    origem: z.enum(['rol', 'codigo', 'manual']),
+  })).optional().default([]),
   tipoTermo: z.string().default("TERMO DE INTIMAÇÃO"),
   status: z.enum(['finalizado', 'rascunho']).default('rascunho'),
   cnpj: z.string().optional().default(''),

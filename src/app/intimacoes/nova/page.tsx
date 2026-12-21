@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Intimacao } from "@/lib/types";
 import { ScrollText, Gavel, Lock, Unlock, PackageX, Trash2, Ban, Scale, ChevronRight, Loader2 } from "lucide-react";
 import { CartaoIcone, FaixaCartoes } from "@/components/ui/cartao-icone";
+import { dispositivosPorIds } from "@/lib/transcricao-dispositivos"
 
 // Mesmas opções de "termoOptions" (documento-oficial-body.tsx), agora como um
 // rol simples: o Auto de Infração primeiro (é o ponto de partida mais comum) e
@@ -114,6 +115,7 @@ function PreFilledForm() {
   // Dados vindos da Redação de autos
   const draftText = searchParams.get('draftText');
   const legalBase = searchParams.get('legalBase');
+  const dispositivos = searchParams.get('dispositivos');
   const reportType = searchParams.get('type');
 
   // Tipo escolhido na tela de seleção (nenhum conteúdo pré-preenchido, só o
@@ -124,10 +126,11 @@ function PreFilledForm() {
   let defaultValues: Partial<Intimacao> | undefined = undefined;
 
   // Prioridade 1: Dados da Redação de autos
-  if (draftText || legalBase) {
+  if (draftText || legalBase || dispositivos) {
     defaultValues = {
       teor: draftText || '',
       legislacaoBase: legalBase || '',
+      dispositivosTranscritos: dispositivosPorIds((dispositivos || '').split(',').filter(Boolean)),
       tipoTermo: reportType || 'TERMO DE INTIMAÇÃO',
       status: 'rascunho'
     };

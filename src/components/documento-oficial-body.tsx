@@ -13,8 +13,11 @@ import { Autoridade } from "@/lib/types"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SelecionarAutoridadeParaFormulario } from "./selecionar-autoridade-dialog"
 import { RichTextEditor } from "./rich-text-editor"
-import { RedacaoAutosDialog } from "./redacao-autos"
+import { RedacaoAutosDialog, tipoRedacaoDoTermo, type ModoRedacao } from "./redacao-autos"
 import { RolDeInfracoes } from "./rol-de-infracoes"
+import { TranscricaoDispositivos } from "./transcricao-dispositivos"
+import { dispositivosPorIds, ehDispositivoDeCodigo, sincronizarComRol } from "@/lib/transcricao-dispositivos"
+import { buildFundamentacaoFromArticles } from "@/lib/legal-search"
 import { Textarea } from "./ui/textarea"
 import type { MunicipalityConfig } from "@/hooks/use-app-config"
 import { sanitizeHtml } from "@/lib/sanitize-html"
@@ -377,8 +380,6 @@ interface DocumentoOficialBodyProps {
    *  CompartilharEdicaoDialog/modoCompartilhamento). Quem chama já passa
    *  isFinalized=true junto; este prop só reabre a exceção da própria linha. */
   permitirApenasMinhaAssinatura?: boolean;
-  /** Só no documento principal da tela: abre o rol de infrações sozinho num Auto de Infração novo. */
-  abrirRolDeInfracoes?: boolean;
 }
 
 // Brasão + identificação institucional, compacto — usado tanto no cabeçalho
@@ -454,7 +455,6 @@ export function DocumentoOficialBody({
   formRef, headerRef, onRequestSignature, onTipoTermoChange, onPrazoChange,
   showCnpjLookup = true, onCnpjLookup, isSearchingCnpj = false,
   onSubmit, livePageBreaks, currentUser, permitirApenasMinhaAssinatura = false,
-  abrirRolDeInfracoes = false,
 }: DocumentoOficialBodyProps) {
   const profile = currentUser;
   // Nome curto: os 3 campos (nome, cargo/conselho, documento) cabem numa linha
@@ -515,6 +515,8 @@ export function DocumentoOficialBody({
   const dataPreenchimento = format(preenchimentoAgora, 'dd/MM/yyyy');
   const horaPreenchimento = `${format(preenchimentoAgora, 'HH:mm')}h`;
   const tipoAutuacaoSelecionado = (watch('tipoTermo') || 'AUTO DE INFRAÇÃO').toUpperCase();
+  // Redação (guiada ou pelo Fiscal AI), aberta de dentro do botão Fiscal AI.
+  const [modoRedacao, setModoRedacao] = React.useState<ModoRedacao | null>(null);
 
   // Os ~7 blocos de nível superior do documento, num array (em vez de filhos
   // soltos em sequência) — só assim dá pra intercalar um LivePageHeader entre
@@ -804,16 +806,48 @@ export function DocumentoOficialBody({
           <div className="flex flex-wrap items-center justify-end gap-2">
             <RolDeInfracoes
               municipioId={profile?.municipioId || undefined}
-              abrirAoIniciar={abrirRolDeInfracoes && tipoAutuacaoSelecionado === 'AUTO DE INFRAÇÃO' && !(getValues('legislacaoBase') || '').replace(/<[^>]*>|&nbsp;/g, '').trim()}
-              getBaseLegal={() => getValues('legislacaoBase') || ''}
-              setBaseLegal={(v) => setValue('legislacaoBase', v)}
+              onEscolha={(artigos) => setValue('dispositivosTranscritos', sincronizarComRol(getValues('dispositivosTranscritos') || [], artigos))}
+              onRedigir={(modo) => setModoRedacao(modo)}
             />
-            <RedacaoAutosDialog onApply={(t, f) => { const ct = getValues('teor') || ""; setValue('teor', (ct && ct !== '<br>' ? ct + '<br>' : "") + t); if (f) { const cb = getValues('legislacaoBase') || ""; setValue('legislacaoBase', (cb && cb !== '<br>' ? cb + '; ' : "") + f); } }} />
+            <RedacaoAutosDialog
+              aberto={modoRedacao !== null}
+              onOpenChange={(v) => { if (!v) setModoRedacao(null); }}
+              modo={modoRedacao ?? 'guiado'}
+              tipoInicial={tipoRedacaoDoTermo(tipoAutuacaoSelecionado)}
+              onApply={(t, f, artigos) => {
+              const ct = getValues('teor') || ""; setValue('teor', (ct && ct !== '<br>' ? ct + '<br>' : "") + t);
+              // Incisos dos códigos vão para a lista (citados uma vez, com o
+              // texto); no campo livre só entra o que não tem transcrição.
+              const semTexto = buildFundamentacaoFromArticles((artigos || []).filter((a) => !ehDispositivoDeCodigo(a.id)));
+              const extra = artigos ? semTexto : f;
+              if (extra) { const cb = getValues('legislacaoBase') || ""; setValue('legislacaoBase', (cb && cb !== '<br>' ? cb + '; ' : "") + extra); }
+              // Incisos dos códigos escolhidos na redação entram também na transcrição.
+              const atuais = getValues('dispositivosTranscritos') || [];
+              const novos = dispositivosPorIds((artigos || []).map((a) => a.id).filter((id) => !atuais.some((d) => d.id === id)));
+              if (novos.length) setValue('dispositivosTranscritos', [...atuais, ...novos]);
+            }} />
           </div>
         )}
       </div>
       <div className="flex flex-col">
-        <div className="campo-pdf p-2 border-b border-black/10"><span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('legislacaoBase')) : (watch('legislacaoBase') || "")} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight={isGeneratingPdf ? "0" : "1.2em"} /></div>
+        {/* BASE LEGAL: cada dispositivo citado UMA vez, já com o texto integral
+            e a pena (lista dispositivosTranscritos), para o autuado ou o seu
+            advogado identificarem com facilidade. Abaixo, o texto livre para o
+            que não tem transcrição. Sem dispositivos, o campo é o de sempre. */}
+        {(watch('dispositivosTranscritos') || []).length > 0 || (!isFinalized && !isGeneratingPdf) ? (
+          <div className="p-2 border-b border-black/10">
+            <span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span>
+            <TranscricaoDispositivos
+              itens={watch('dispositivosTranscritos') || []}
+              onChange={(itens) => setValue('dispositivosTranscritos', itens)}
+              editavel={!isFinalized && !isGeneratingPdf}
+              municipioId={profile?.municipioId || undefined}
+            />
+            <div className="campo-pdf"><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('legislacaoBase')) : (watch('legislacaoBase') || "")} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight={isGeneratingPdf ? "0" : "1.2em"} /></div>
+          </div>
+        ) : (
+          <div className="campo-pdf p-2 border-b border-black/10"><span className="data-label">BASE LEGAL PARA AUTUAÇÃO:</span><RichTextEditor value={isGeneratingPdf ? compactarHtml(watch('legislacaoBase')) : (watch('legislacaoBase') || "")} onChange={(v) => setValue('legislacaoBase', v)} disabled={isFinalized} fontSize="10pt" minHeight={isGeneratingPdf ? "0" : "1.2em"} /></div>
+        )}
         {/* Relato circunstanciado da infracao e elemento do AUTO DE INFRACAO
             (Art. 555, III). Nos demais termos o campo muda de sentido: passa a
             descrever o objeto do ato — alcance da interdicao, motivo da

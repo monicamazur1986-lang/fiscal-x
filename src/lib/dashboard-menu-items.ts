@@ -1,4 +1,4 @@
-import { FileText, ClipboardList, CalendarDays, Library, Landmark, ShieldAlert, FileSignature, LifeBuoy, Scale, type LucideIcon, PenLine } from "lucide-react";
+import { FileText, ClipboardList, CalendarDays, Library, Landmark, ShieldAlert, FileSignature, LifeBuoy, Scale, type LucideIcon, PenLine, Sparkles } from "lucide-react";
 
 export interface DashboardMenuItem {
   href: string;
@@ -36,7 +36,7 @@ export interface DashboardMenuItem {
 // mão do cartão cheio que ajuda a localização.
 export const DASHBOARD_MENU_ITEMS: DashboardMenuItem[] = [
   { href: "/intimacoes", label: "Autuações", description: "Lavrar, retomar rascunho ou consultar autuações emitidas", icon: FileText, emoji: "🧾", color: "#1F7A5C" },
-  { href: "/rascunho", label: "Redação de autos", description: "Modelos prontos e artigos da legislação para o texto do auto", icon: PenLine, emoji: "✨", color: "#9C7A3C" },
+  { href: "/rascunho", label: "Fiscal AI", description: "Relato guiado e sugestão dos incisos certos para o auto", icon: Sparkles, emoji: "✨", color: "#9C7A3C" },
   { href: "/agenda", label: "Agenda", description: "Compromissos e inspeções do dia", icon: CalendarDays, emoji: "📅", color: "#3D5A73" },
   { href: "/roteiros", label: "Roteiros", description: "Checklists técnicos de inspeção", icon: ClipboardList, emoji: "📋", color: "#6B4C80" },
   { href: "/pas", label: "PAS", description: "Processo Administrativo Sanitário", icon: Scale, emoji: "⚖️", color: "#7A2E3B" },

@@ -1,5 +1,5 @@
 {
-  "version": "2.16.0",
+  "version": "2.17.0",
   "documents": [
     {
       "id": "codigo-sanitario-estadual-pr",
@@ -63,13 +63,13 @@
     },
     {
       "id": "rdc-67-2007-manipulacao",
-      "titulo": "RDC nº 67/2007 — Boas Práticas de Manipulação de Alimentos",
+      "titulo": "RDC nº 67/2007 — Boas Práticas de Manipulação de Medicamentos em Farmácias (Magistrais e Oficinais)",
       "path": "/documentos-biblioteca/rdc%2067%20manipulaca.pdf",
       "esfera": "federal",
       "categoria": "RDC",
-      "tema": "Alimentos e Bebidas",
-      "descricao": "Base regulatória para boas práticas em manipulação e processamento de alimentos, com foco em higiene, segurança e controle operacional.",
-      "keywords": "rdc 67, anvisa, manipulacao de alimentos, boas praticas, higiene, alimentos, processo"
+      "tema": "Farmácias e Medicamentos",
+      "descricao": "Boas Práticas de Manipulação de Preparações Magistrais e Oficinais para Uso Humano em farmácias: instalações, pessoal, controle de qualidade, rotulagem e dispensação de manipulados.",
+      "keywords": "rdc 67, anvisa, farmacia de manipulacao, manipulacao de medicamentos, magistral, oficinal, boas praticas, rotulagem, controle de qualidade"
     },
     {
       "id": "rdc-222-2018",

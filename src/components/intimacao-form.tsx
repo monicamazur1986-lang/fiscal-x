@@ -219,6 +219,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
             // por handleTipoTermoChange, e o documento abriria em branco.
             teor: defaultValues?.teor || atoTextoDoTipo(defaultValues?.tipoTermo || "TERMO DE INTIMAÇÃO", config.autuacaoTextos, profile?.municipioId),
             legislacaoBase: defaultValues?.legislacaoBase || "",
+            dispositivosTranscritos: defaultValues?.dispositivosTranscritos || [],
             recusouAssinar: defaultValues?.recusouAssinar || false,
             // O texto tem que nascer conforme o tipo: quem chega pelo card de
             // "Termo de Intimação" já entra com o tipo definido e nunca dispara
@@ -434,6 +435,7 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
             // o texto do próprio ato, não a descrição da infração.
             teor: objetoAnexo || main.teor,
             legislacaoBase: main.legislacaoBase,
+            dispositivosTranscritos: main.dispositivosTranscritos || [],
         });
         // Usa o replace() do próprio useFieldArray (em vez de incluir "autoridades"
         // no reset()) para o RHF gerar corretamente os ids internos de cada linha —
@@ -1049,7 +1051,6 @@ function FormContent({ defaultValues, intimacaoId }: { defaultValues?: Partial<I
                             isSearchingCnpj={isSearchingCnpj}
                             livePageBreaks={livePageBreaksMain}
                             currentUser={profile}
-                            abrirRolDeInfracoes
                         />
                     </FolhaEscalada>
 

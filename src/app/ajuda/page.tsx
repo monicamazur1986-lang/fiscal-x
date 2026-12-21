@@ -67,9 +67,9 @@ const DEFAULT_FAQ_SEED: { category: string; question: string; answer: string }[]
     answer: "Você define o número de dias e a base legal (lei ou resolução) na seção \"Prazo para Regularização e Anexos\", antes de baixar o PDF. Prudentópolis já vem com 30 dias e a Lei Municipal nº 2.276/2017 preenchidos por padrão.",
   },
   {
-    category: "Redação de autos",
-    question: "O que a Redação de autos faz?",
-    answer: "Põe o que você encontrou na forma do documento (intimação, auto de infração, apreensão ou interdição) e ajuda a achar o artigo da legislação. O sistema não usa inteligência artificial: o texto é montado com as suas palavras, e nenhum artigo entra sem você escolher.",
+    category: "Fiscal AI",
+    question: "O que o Fiscal AI faz?",
+    answer: "Ajuda a montar a descrição do fato e a escolher os incisos, de três jeitos: Manual (você escreve e escolhe), Preenchimento guiado (etapa por etapa, com revisão no fim e a opção de o Fiscal AI corrigir o texto) e Fiscal AI (você conta em poucas palavras e ele escreve). O Fiscal AI que escreve precisa de internet e usa um modelo da Anthropic (Claude); ele não pode inventar fatos — o que faltar vem marcado como [preencher] — e só escolhe incisos da lista oficial. As sugestões de incisos também podem usar um modelo pequeno no próprio aparelho (baixado uma vez, cerca de 120 MB). Nada entra no documento sem você revisar.",
   },
   {
     category: "Biblioteca",

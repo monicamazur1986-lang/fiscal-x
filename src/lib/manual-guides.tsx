@@ -65,7 +65,7 @@ export const MANUAL_GUIDES: ManualGuide[] = [
       },
       {
         title: "Descreva a irregularidade",
-        text: "Escreva o que foi constatado na inspeção. Se preferir, toque em \"Ajuda para redigir\": você conta o fato, escolhe o artigo e o texto entra pronto no campo.",
+        text: "Escreva o que foi constatado na inspeção. Se preferir, toque em \"Fiscal AI\" e escolha: \"Manual\" (você escreve e marca os incisos no rol), \"Preenchimento guiado\" (responde etapa por etapa e, no fim, pode pedir ao Fiscal AI para corrigir o texto) ou \"Fiscal AI\" (conta em poucas palavras e ele escreve o relato e aponta os incisos). Em todos, você revisa antes de pôr no documento.",
         scene: <CenaFormulario titulo="Nova Autuação" campos={3} destaqueIndex={2} botaoLabel="Continuar" />,
       },
       {
@@ -174,7 +174,7 @@ export const MANUAL_GUIDES: ManualGuide[] = [
   },
   {
     slug: "fiscal-ai",
-    label: "Redação de autos",
+    label: "Fiscal AI",
     description: "Como transformar o que foi encontrado na vistoria no texto do auto, com o artigo certo.",
     icon: CORES_MENU["fiscal-ai"].icon,
     color: CORES_MENU["fiscal-ai"].cor,
@@ -182,21 +182,21 @@ export const MANUAL_GUIDES: ManualGuide[] = [
       {
         title: "Escolha o documento",
         text: "Intimação, Auto de Infração, Apreensão ou Interdição.",
-        scene: <CenaFormulario titulo="Redação de autos" campos={1} destaqueIndex={0} botaoLabel="Continuar" />,
+        scene: <CenaFormulario titulo="Fiscal AI" campos={1} destaqueIndex={0} botaoLabel="Continuar" />,
       },
       {
         title: "Conte o que foi encontrado",
         text: "Escreva ou dite com suas palavras. O texto se monta na hora, na forma do documento.",
-        scene: <CenaFormulario titulo="Redação de autos" campos={2} destaqueIndex={1} botaoLabel="Continuar" />,
+        scene: <CenaFormulario titulo="Fiscal AI" campos={2} destaqueIndex={1} botaoLabel="Continuar" />,
       },
       {
         title: "Escolha o artigo",
-        text: "O sistema mostra artigos parecidos com o seu relato, mas só entra o que você escolher. Leia antes de usar: enquadramento errado anula o auto. Também dá para buscar por palavra ou ver a lista de incisos.",
+        text: "Escolha a atividade do estabelecimento e, se quiser, ligue o Fiscal AI (baixa uma vez, cerca de 120 MB, e depois funciona sem internet). Ele mostra os incisos mais prováveis, mas só entra o que você escolher. Leia antes de usar: enquadramento errado anula o auto. Também dá para buscar por palavra ou ver a lista de incisos.",
         scene: <CenaBusca titulo="Artigos" destaque="resultado" />,
       },
       {
         title: "Leve para a autuação",
-        text: "Toque em \"Levar para a autuação\": a tela de Nova Autuação abre com o texto e a base legal preenchidos. Dentro da autuação, o mesmo recurso está em \"Ajuda para redigir\".",
+        text: "Toque em \"Levar para a autuação\": a tela de Nova Autuação abre com o texto e a base legal preenchidos. Dentro da autuação, o mesmo recurso está no botão \"Fiscal AI\", com as opções \"Manual\", \"Preenchimento guiado\" e \"Fiscal AI\".",
         scene: <CenaFormulario titulo="Texto pronto" campos={1} botaoLabel="Levar para a autuação" destaqueBotao />,
       },
     ],

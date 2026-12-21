@@ -83,6 +83,7 @@ import {
   PAS_FASE_APOS_PECA,
 } from "@/lib/pas-textos-padrao"
 import { escaparHtml, quadro, type ItemQuadro } from "@/lib/pas-quadros"
+import { baseLegalComDispositivos } from "@/lib/transcricao-dispositivos"
 import { PARTES_RELATORIO, buscarNaoConformidades, comporRelatorio, lerRelatorio, relatorioInicial, relatorioVazio, temConteudo, textoDeHtml, type TextoRelatorio } from "@/lib/pas-relatorio"
 import { diasDesde, haDias } from "@/lib/pas-situacao"
 import { cn, normalizeId } from "@/lib/utils"
@@ -1078,7 +1079,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
     numeroAI,
     autuado: pas.estabelecimento.fantasia,
     teor: textoDeHtml(autoInfracao?.teor),
-    legislacao: textoDeHtml(autoInfracao?.legislacaoBase),
+    legislacao: textoDeHtml(baseLegalComDispositivos(autoInfracao?.legislacaoBase, autoInfracao?.dispositivosTranscritos)),
     relatorio: pecas.find(p => p.tipo === 'relatorio_instrucao')?.numero,
     defesa: pas.defesa ? `O autuado apresentou defesa em ${format(new Date(pas.defesa.recebidaEm), "dd/MM/yyyy")} (${pas.defesa.tempestividade}).` : 'O autuado não apresentou defesa no prazo.',
   }));
@@ -1561,7 +1562,7 @@ export default function PasDetalhePage({ params }: { params: Promise<{ id: strin
         autuado: pas.estabelecimento.fantasia,
         dataAuto: autoInfracao?.dataIntimacao ? format(new Date(autoInfracao.dataIntimacao), "dd/MM/yyyy") : undefined,
         teor: autoInfracao?.teor,
-        legislacao: autoInfracao?.legislacaoBase,
+        legislacao: baseLegalComDispositivos(autoInfracao?.legislacaoBase, autoInfracao?.dispositivosTranscritos),
         termo: termoVinculado,
         naoConformidades,
         documentos: pecasDe('documento_origem').map(p => ({ numero: p.numero, titulo: p.titulo })),
