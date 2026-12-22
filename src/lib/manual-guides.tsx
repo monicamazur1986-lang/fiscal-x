@@ -128,7 +128,7 @@ export const MANUAL_GUIDES: ManualGuide[] = [
     steps: [
       {
         title: "Escolha um modelo",
-        text: "Em Docfacil, escolha um dos modelos disponíveis (Ofício, Memorando, Circular). Os modelos com a marca \"Padrão do sistema\" valem para qualquer município — toque em \"Duplicar\" se quiser criar sua própria versão editável a partir de um deles.",
+        text: "Em Docfacil, toque em \"Novo Documento\" e escolha um dos modelos (Ofício, Memorando, Circular). Os começados ficam em \"Rascunhos\" e os emitidos em \"Documentos Finalizados\", com pastas e lixeira. Os modelos com a marca \"Padrão do sistema\" valem para qualquer município — toque em \"Duplicar\" se quiser criar sua própria versão editável a partir de um deles.",
         scene: <CenaCartoes titulo="Docfacil" itens={[{ cor: "#454680" }, { cor: "#454680" }, { cor: "#454680" }, { cor: "#9C7A3C" }]} destaqueIndex={0} />,
       },
       {
@@ -140,6 +140,11 @@ export const MANUAL_GUIDES: ManualGuide[] = [
         title: "Preencha os campos destacados",
         text: "O corpo do modelo já vem com a estrutura pronta e os trechos que precisam de substituição destacados — normalmente nome do destinatário, assunto e o teor específico do seu caso.",
         scene: <CenaTimbre destaque="corpo" />,
+      },
+      {
+        title: "Redação guiada (para quem, o quê, quando, onde)",
+        text: "Na tela de redação, toque em \"Redação guiada\" e responda às perguntas: para quem, o quê, quando, onde, prazo, referência e anexos. O ofício sai montado no padrão oficial, com tratamento, saudação, fecho e assinatura certos. No final, \"Fiscal AI: corrigir e ajustar\" revisa a redação sem inventar fatos.",
+        scene: <CenaFormulario titulo="Redação guiada" campos={3} botaoLabel="Pôr no documento" destaqueBotao />,
       },
       {
         title: "Salve e gere o documento",

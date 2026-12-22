@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -16,14 +17,11 @@ import {
 import { cn } from "@/lib/utils"
 
 /** As etapas do preenchimento guiado que dizem respeito a cada infração. */
-export type EtapaOcorrencia = 'conduta' | 'irregularidade' | 'local' | 'termo' | 'risco';
+export type EtapaOcorrencia = 'fato' | 'detalhes';
 
 export const TITULO_ETAPA: Record<EtapaOcorrencia, { titulo: string; dica: string }> = {
-  conduta: { titulo: 'O que o estabelecimento fazia?', dica: 'Marque só o que você viu.' },
-  irregularidade: { titulo: 'O quê, e qual a irregularidade?', dica: 'Primeiro o produto, serviço ou local; depois marque a irregularidade.' },
-  local: { titulo: 'Onde, e quais itens?', dica: 'Opcional. Um produto por linha; se forem muitos, cite 1 ou 2 e informe o termo na próxima etapa.' },
-  termo: { titulo: 'Houve apreensão ou interdição?', dica: 'Opcional. Informe o número do termo.' },
-  risco: { titulo: 'Qual o risco sanitário?', dica: 'Escolha uma frase e ajuste se precisar.' },
+  fato: { titulo: 'O que foi constatado?', dica: 'Marque o que o estabelecimento fazia, diga o quê e qual a irregularidade.' },
+  detalhes: { titulo: 'Detalhes', dica: 'Tudo opcional. Preencha o que ajudar a individualizar a infração.' },
 };
 
 const Chip = ({ marcado, destaque, onClick, children }: { marcado: boolean; destaque?: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -51,9 +49,11 @@ export function CamposOcorrencia({ o, onChange, etapa }: {
   onChange: (parte: Partial<OcorrenciaRelato>) => void;
   etapa: EtapaOcorrencia;
 }) {
-  if (etapa === 'conduta') {
+  if (etapa === 'fato') {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Rotulo>O que o estabelecimento fazia?</Rotulo>
         <div className="flex flex-wrap gap-2">
           {VERBOS_CONDUTA.map((v) => {
             const marcado = o.verbos.includes(v);
@@ -62,12 +62,6 @@ export function CamposOcorrencia({ o, onChange, etapa }: {
         </div>
         <Input value={o.outroVerbo} onChange={(e) => onChange({ outroVerbo: e.target.value })} placeholder="Outra conduta (opcional)" className="h-11 text-base sm:text-sm" />
       </div>
-    );
-  }
-
-  if (etapa === 'irregularidade') {
-    return (
-      <div className="space-y-4">
         <div className="space-y-1.5">
           <Rotulo>O quê?</Rotulo>
           <Input value={o.oQue} onChange={(e) => onChange({ oQue: e.target.value })} placeholder="Ex.: cigarro eletrônico; produto cosmético; consultório odontológico" className="h-11 text-base sm:text-sm" />
@@ -86,10 +80,26 @@ export function CamposOcorrencia({ o, onChange, etapa }: {
     );
   }
 
-  if (etapa === 'local') {
-    const base = o.itens.length > 0 ? o.itens : [itemVazio()];
-    return (
-      <div className="space-y-4">
+  return <Detalhes o={o} onChange={onChange} />;
+}
+
+/** Onde, itens, termo (só se houve) e risco — tudo opcional, numa tela. */
+function Detalhes({ o, onChange }: { o: OcorrenciaRelato; onChange: (parte: Partial<OcorrenciaRelato>) => void }) {
+  const [comTermo, setComTermo] = useState(!!o.termoNumero);
+  const [todasFrases, setTodasFrases] = useState(false);
+  const sugeridos = riscosSugeridos(o);
+  // A frase de risco sugerida já vem marcada (uma vez); o fiscal troca ou apaga.
+  const riscoAutomatico = useRef(false);
+  useEffect(() => {
+    if (riscoAutomatico.current || o.risco || sugeridos.length === 0) return;
+    const r = RISCOS_SANITARIOS.find((x) => x.id === sugeridos[0]);
+    if (r) { riscoAutomatico.current = true; onChange({ risco: r.frase }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sugeridos.join()]);
+  const base = o.itens.length > 0 ? o.itens : [itemVazio()];
+  const riscos = [...RISCOS_SANITARIOS].sort((a, b) => Number(sugeridos.includes(b.id)) - Number(sugeridos.includes(a.id)));
+  return (
+      <div className="space-y-5">
         <div className="space-y-1.5">
           <Rotulo>Onde?</Rotulo>
           <Input value={o.local} onChange={(e) => onChange({ local: e.target.value })} placeholder="Ex.: na prateleira de venda ao público" className="h-11 text-base sm:text-sm" />
@@ -116,34 +126,36 @@ export function CamposOcorrencia({ o, onChange, etapa }: {
         </div>
         <div className="space-y-1.5">
           <Rotulo>O que mais foi visto?</Rotulo>
-          <Input value={o.detalhes} onChange={(e) => onChange({ detalhes: e.target.value })} placeholder="Opcional. Ex.: consultório em atividade, com atendimento a pacientes" className="h-11 text-base sm:text-sm" />
+          <Input value={o.detalhes} onChange={(e) => onChange({ detalhes: e.target.value })} placeholder="Ex.: consultório em atividade, com atendimento a pacientes" className="h-11 text-base sm:text-sm" />
         </div>
-      </div>
-    );
-  }
 
-  if (etapa === 'termo') {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        {(['Apreensão', 'Interdição'] as const).map((t) => (
-          <Chip key={t} marcado={o.termoTipo === t} onClick={() => onChange({ termoTipo: t })}>Termo de {t}</Chip>
-        ))}
-        <Input value={o.termoNumero} onChange={(e) => onChange({ termoNumero: e.target.value })} placeholder="nº (ex.: 12/2026)" aria-label="Número do termo" className="h-10 w-40 text-base sm:text-sm" />
-      </div>
-    );
-  }
+        <div className="space-y-2">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-tinta">
+            <input type="checkbox" checked={comTermo} onChange={(e) => { setComTermo(e.target.checked); if (!e.target.checked) onChange({ termoNumero: '' }); }} className="h-5 w-5 accent-[#1E4D4A]" />
+            Houve apreensão ou interdição
+          </label>
+          {comTermo && (
+            <div className="flex flex-wrap items-center gap-2 pl-7">
+              {(['Apreensão', 'Interdição'] as const).map((t) => (
+                <Chip key={t} marcado={o.termoTipo === t} onClick={() => onChange({ termoTipo: t })}>Termo de {t}</Chip>
+              ))}
+              <Input value={o.termoNumero} onChange={(e) => onChange({ termoNumero: e.target.value })} placeholder="nº (ex.: 12/2026)" aria-label="Número do termo" className="h-10 w-40 text-base sm:text-sm" />
+            </div>
+          )}
+        </div>
 
-  // risco
-  const sugeridos = riscosSugeridos(o);
-  const riscos = [...RISCOS_SANITARIOS].sort((a, b) => Number(sugeridos.includes(b.id)) - Number(sugeridos.includes(a.id)));
-  return (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
+      <Rotulo>Risco sanitário</Rotulo>
       <div className="flex flex-wrap gap-2">
-        {riscos.map((r) => (
+        {riscos.filter((r) => todasFrases || sugeridos.length === 0 || sugeridos.includes(r.id) || o.risco === r.frase).map((r) => (
           <Chip key={r.id} marcado={o.risco === r.frase} destaque={sugeridos.includes(r.id)} onClick={() => onChange({ risco: o.risco === r.frase ? '' : r.frase })}>{r.rotulo}</Chip>
         ))}
+        {!todasFrases && sugeridos.length > 0 && (
+          <button type="button" onClick={() => setTodasFrases(true)} className="min-h-10 px-2 text-sm text-petroleo underline-offset-2 hover:underline">Outras frases</button>
+        )}
       </div>
       <Textarea value={o.risco} onChange={(e) => onChange({ risco: e.target.value })} placeholder="A irregularidade expõe a risco a saúde pública, pois…" className="min-h-20 text-base sm:text-sm" />
     </div>
+      </div>
   );
 }

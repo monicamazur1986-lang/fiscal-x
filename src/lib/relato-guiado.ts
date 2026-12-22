@@ -135,7 +135,9 @@ function montarOcorrencia(o: OcorrenciaRelato): string {
     // "Verificou-se:" concorda com um item ou com vários ("2 frascos" num item só).
     frases.push(`Verificou-se${local ? `, ${local}` : ''}: ${itens.join('; ')}`);
   } else if (local || detalhes) {
-    frases.push(`Constatou-se${local ? `, ${local},` : ''} ${detalhes || 'a irregularidade descrita'}`.replace(/,\s*$/, ''));
+    // Só o local: a frase diz onde, sem inventar descrição.
+    if (!detalhes) frases.push(`A irregularidade foi constatada ${local}`);
+    else frases.push(`Constatou-se${local ? `, ${local},` : ''} ${detalhes}`);
   }
   if (termoNumero) {
     const ato = o.termoTipo === 'Interdição' ? 'interditados' : 'apreendidos';

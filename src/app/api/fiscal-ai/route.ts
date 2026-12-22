@@ -10,6 +10,7 @@ import { listarArtigosDeInfracao } from "@/lib/enquadramento-sanitario";
 import { INSTRUCOES, RespostaFiscalAi, montarPedido, type AcaoFiscalAi } from "@/lib/fiscal-ai-redacao";
 import { getDefaultLawPreference } from "@/lib/legal-search";
 import { incisosPorConduta } from "@/lib/redacao-autos";
+import { INSTRUCOES_OFICIO, RespostaOficio, montarPedidoOficio } from "@/lib/oficio-redacao";
 
 /**
  * FISCAL AI — redação do relato (opções "IA corrige" do preenchimento guiado
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
   if (!dentroDoLimite(uid)) return erro("Limite de pedidos ao Fiscal AI nesta hora atingido. Tente mais tarde.", 429);
 
   const corpo = await req.json().catch(() => null);
+  if (corpo?.acao === "oficio") return revisarOficio(corpo);
   const acao: AcaoFiscalAi = corpo?.acao === "corrigir" ? "corrigir" : "redigir";
   const tipo = ["infração", "intimação", "apreensão", "interdição"].includes(corpo?.tipo) ? corpo.tipo : "infração";
   const relato = String(corpo?.relato || "").slice(0, 4000).trim();
@@ -100,17 +102,56 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       relato: saida.relato.trim(),
       incisos: Array.from(new Set(saida.incisos.filter((id) => validos.has(id)))).slice(0, 6),
-      pendencias: saida.pendencias.filter(Boolean).slice(0, 8),
+      pendencias: saida.pendencias.filter((p) => p && !/\b(mun|est)-\d+-|\binciso|digita|atividade do estabelecimento/i.test(p)).slice(0, 3),
       // Não deveria acontecer; registrado para conferência.
       descartados: descartados.length,
     });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return erro("Muitos pedidos ao Fiscal AI agora. Tente em instantes.", 429);
-    if (e instanceof Anthropic.AuthenticationError) return erro("Chave do Fiscal AI inválida no servidor.", 503);
-    if (e instanceof Anthropic.APIConnectionError) return erro("Sem conexão com o Fiscal AI. Verifique a internet.", 503);
-    if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return erro("O Fiscal AI está sem créditos na conta da Anthropic. Avise a coordenação; enquanto isso, use o preenchimento guiado ou o manual.", 503);
-    if (e instanceof Anthropic.APIError) return erro(`Fiscal AI indisponível (${e.status}).`, 502);
-    console.error("[fiscal-ai]", e);
-    return erro("Falha inesperada no Fiscal AI.", 500);
+    return erroDaApi(e);
   }
+}
+
+/** Doc Fácil: revisão do corpo do ofício montado pela redação guiada. */
+async function revisarOficio(corpo: Record<string, unknown>) {
+  const texto = String(corpo.corpo || "").slice(0, 6000).trim();
+  if (texto.length < 8) return erro("Escreva um pouco mais antes de pedir a revisão.", 400);
+  const campo = (k: string, n = 300) => String(corpo[k] || "").slice(0, n).trim();
+  const client = new Anthropic();
+  try {
+    const resposta = await client.messages.parse({
+      model: MODELO,
+      max_tokens: 6000,
+      output_config: { effort: "medium", format: zodOutputFormat(RespostaOficio) },
+      system: [{ type: "text", text: INSTRUCOES_OFICIO, cache_control: { type: "ephemeral" } }],
+      messages: [{
+        role: "user",
+        content: montarPedidoOficio({
+          tipoDocumento: campo("tipoDocumento", 40) || "Ofício",
+          tratamento: campo("tratamento", 40) === "Vossa Excelência" ? "Vossa Excelência" : "Vossa Senhoria",
+          destinatario: campo("destinatario"),
+          assunto: campo("assunto"),
+          finalidade: campo("finalidade", 40),
+          corpo: texto,
+        }),
+      }],
+    });
+    if (resposta.stop_reason === "refusal") return erro("O Fiscal AI não conseguiu revisar este texto.", 422);
+    if (resposta.stop_reason === "max_tokens" || !resposta.parsed_output) return erro("O Fiscal AI não terminou a resposta. Tente de novo.", 502);
+    const saida = resposta.parsed_output;
+    // Por garantia: vocativo, fecho e assinatura são do sistema.
+    const paragrafos = saida.paragrafos.map((p) => p.trim()).filter((p) => p && !/^(atenciosamente|respeitosamente|senhora?\b.*,$|excelent[ií]ssim)/i.test(p));
+    return NextResponse.json({ paragrafos, pendencias: saida.pendencias.filter(Boolean).slice(0, 3) });
+  } catch (e) {
+    return erroDaApi(e);
+  }
+}
+
+function erroDaApi(e: unknown) {
+  if (e instanceof Anthropic.RateLimitError) return erro("Muitos pedidos ao Fiscal AI agora. Tente em instantes.", 429);
+  if (e instanceof Anthropic.AuthenticationError) return erro("Chave do Fiscal AI inválida no servidor.", 503);
+  if (e instanceof Anthropic.APIConnectionError) return erro("Sem conexão com o Fiscal AI. Verifique a internet.", 503);
+  if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message)) return erro("O Fiscal AI está sem créditos na conta da Anthropic. Avise a coordenação; enquanto isso, use o preenchimento guiado ou o manual.", 503);
+  if (e instanceof Anthropic.APIError) return erro(`Fiscal AI indisponível (${e.status}).`, 502);
+  console.error("[fiscal-ai]", e);
+  return erro("Falha inesperada no Fiscal AI.", 500);
 }

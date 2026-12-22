@@ -65,7 +65,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
     try {
       await salvarModelo({ tipo, descricao: descricao.trim(), tags, conteudo: conteudoParaSalvar }, isNovo ? undefined : id);
       toast({ title: "Modelo salvo" });
-      router.replace("/docfacil");
+      router.replace("/docfacil/novo");
     } catch (e) {
       toast({ variant: "destructive", title: "Erro ao salvar modelo" });
     } finally {
@@ -102,7 +102,7 @@ export default function ModeloDocfacilPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex-1 bg-white">
       <DocfacilTopbar
-        backHref="/docfacil"
+        backHref="/docfacil/novo"
         title={isNovo ? "Novo Modelo" : "Editar Modelo"}
         actions={
           <div className="flex items-center gap-2">

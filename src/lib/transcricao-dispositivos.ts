@@ -77,7 +77,33 @@ export function sincronizarComRol(atuais: DispositivoTranscrito[], escolhidos: L
 }
 
 /** Agrupa por norma + caput, na ordem em que aparecem, para não repetir o caput a cada inciso. */
-export function agruparPorNorma(itens: DispositivoTranscrito[]): { chave: string; norma: string; caput?: string; itens: DispositivoTranscrito[] }[] {
+/** Valor de um número romano ("XLIX" → 49); 0 se não for. */
+function romano(s: string): number {
+  const v: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  const m = /([IVXLCDM]+)\s*$/i.exec(s.trim());
+  if (!m) return 0;
+  const l = m[1].toUpperCase();
+  let n = 0;
+  for (let i = 0; i < l.length; i++) n += v[l[i]] < (v[l[i + 1]] || 0) ? -v[l[i]] : v[l[i]];
+  return n;
+}
+
+/**
+ * Ordem fixa no documento, qualquer que seja a ordem em que o fiscal escolheu:
+ * primeiro a Lei Municipal, depois a Estadual, depois as demais normas (na
+ * ordem em que entraram); dentro de cada lei, os incisos em ordem crescente.
+ */
+export function ordenarDispositivos(itens: DispositivoTranscrito[] = []): DispositivoTranscrito[] {
+  const esfera = (d: DispositivoTranscrito) => (d.id.startsWith('mun-') ? 0 : d.id.startsWith('est-') ? 1 : 2);
+  return itens
+    .map((d, i) => ({ d, i }))
+    .sort((a, b) => esfera(a.d) - esfera(b.d)
+      || (esfera(a.d) < 2 ? romano(a.d.dispositivo) - romano(b.d.dispositivo) : a.i - b.i))
+    .map((x) => x.d);
+}
+
+export function agruparPorNorma(lista: DispositivoTranscrito[]): { chave: string; norma: string; caput?: string; itens: DispositivoTranscrito[] }[] {
+  const itens = ordenarDispositivos(lista);
   const grupos: { chave: string; norma: string; caput?: string; itens: DispositivoTranscrito[] }[] = [];
   for (const d of itens) {
     const chave = `${d.norma}::${d.caput || ''}`;
@@ -96,7 +122,7 @@ export function agruparPorNorma(itens: DispositivoTranscrito[]): { chave: string
  */
 export function citarDispositivos(itens: DispositivoTranscrito[] = []): string {
   const grupos: { chave: string; partes: string[] }[] = [];
-  for (const d of itens) {
+  for (const d of ordenarDispositivos(itens)) {
     const art = d.caput?.match(/^Art\.\s*(\d+)/)?.[1];
     const chave = art ? `${d.norma}, art. ${art}` : d.norma;
     const parte = art ? d.dispositivo.replace(/^Inciso\s+/i, '') : d.dispositivo;

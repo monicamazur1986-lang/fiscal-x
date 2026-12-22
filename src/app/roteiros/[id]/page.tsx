@@ -418,6 +418,15 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
   // continuar preenchendo, senão os dois textos se alternam a cada
   // salvamento e ninguém entende o que aconteceu.
   const carimboDoColega = inspecaoAtual?.updatedBy && inspecaoAtual.updatedBy !== profile?.uid ? String(inspecaoAtual.updatedAt || '') : '';
+  // O carimbo que já estava gravado quando o roteiro abriu NÃO é alteração
+  // "enquanto você estava aqui": a tela foi carregada justamente dessa versão.
+  // Sem essa linha de base, o colega que abria o roteiro compartilhado (para
+  // editar junto ou só assinar) já dava de cara com o balão "Fulano alterou
+  // este roteiro", que não sumia. Mesma correção de intimacao-form.tsx.
+  const carimboInicialRef = useRef<{ id: string; carimbo: string } | null>(null);
+  if (inspecaoAtual?.id && carimboInicialRef.current?.id !== inspecaoAtual.id) {
+    carimboInicialRef.current = { id: inspecaoAtual.id, carimbo: carimboDoColega };
+  }
   // Status da inspeção carregada — null enquanto é uma inspeção nova/em
   // branco, ainda sem nenhum save. Controla, na visualização do relatório, se
   // mostra "Finalizar e Exportar" (rascunho) ou só "Exportar" (já concluída,
@@ -521,19 +530,6 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
     if (souAssinanteApenasInspecao) setView('report');
   }, [souAssinanteApenasInspecao]);
 
-  // Vigia de edição simultânea — mesmo mecanismo de intimacao-form.tsx (ver
-  // carimboDoColega, definido mais acima). Fica depois da declaração de
-  // `view` de propósito: o efeito lê esse estado.
-  useEffect(() => {
-    if (!carimboDoColega || view === 'report') return;
-    const quando = (() => {
-      const d = new Date(carimboDoColega);
-      return isNaN(d.getTime()) ? 'agora há pouco' : `às ${format(d, "HH:mm")}`;
-    })();
-    bloqueiaAutosaveRef.current = true;
-    setAlteracaoDoColega({ nome: inspecaoAtual?.updatedByName || 'Um colega', quando });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carimboDoColega, view]);
 
   // Encaixe da folha A4 na tela — ver use-escala-folha.ts. Só liga quando a
   // prévia do relatório está aberta.
@@ -930,15 +926,18 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
   // chamada por outro caminho.
   const jaCarregouPorUrlRef = useRef(false);
 
-  const carregarInspecao = useCallback((inspecao: Inspecao) => {
+  const carregarInspecao = useCallback((inspecao: Inspecao, opcoes?: { acompanhando?: boolean }) => {
     if (!inspecao.checklistData) return;
+    // acompanhando = só trazer o que o colega salvou, sem mexer na tela em que
+    // a pessoa está (nem na seção aberta, nem no endereço).
+    const acompanhando = !!opcoes?.acompanhando;
     const cd = inspecao.checklistData;
     const carregadaIdData = cd.idData || {};
     setAnswers(cd.answers || {});
     setObservations(cd.observations || {});
     setOrientacaoNoRelatorio(cd.orientacaoNoRelatorio || {});
     setPerfilServico(cd.perfilServico || []);
-    setPerfilAberto(!(cd.perfilServico && cd.perfilServico.length));
+    if (!acompanhando) setPerfilAberto(!(cd.perfilServico && cd.perfilServico.length));
     setMarcadosParaDepois(cd.marcadosParaDepois || []);
     setItemPhotos(cd.itemPhotos || {});
     setCustomItems(cd.customItems || []);
@@ -965,14 +964,41 @@ function RoteiroChecklist({ id, checklistCompleto }: { id: string; checklistComp
     // Concluída reabre direto na visualização do relatório (é o que dá pra
     // fazer com ela agora — rever/baixar o PDF de novo); rascunho volta pro
     // formulário de preenchimento.
-    setView(inspecao.status === 'concluido' ? 'report' : 'checklist');
+    if (!acompanhando || inspecao.status === 'concluido') setView(inspecao.status === 'concluido' ? 'report' : 'checklist');
     isDirtyRef.current = false;
     ignorarSujeiraAteRef.current = Date.now() + 500;
+    if (acompanhando) return;
     // Esta inspeção acabou de ser carregada aqui: marca a trava para o efeito
     // da URL não repetir o carregamento quando vir o ?inspecaoId= aparecer.
     jaCarregouPorUrlRef.current = true;
     router.replace(`/roteiros/${id}?inspecaoId=${inspecao.id}`, { scroll: false });
   }, [config, id, isRoi, profile?.roteiroTextos, router]);
+
+  // ACOMPANHAR O COLEGA. Quando o outro fiscal salva (o snapshot do Firestore
+  // chega sozinho em `inspecoes`), quem está com o roteiro aberto recebe a
+  // versão dele em silêncio — sem mensagem e sem recarregar — desde que não
+  // tenha nada próprio por salvar. Só quando há alteração local ainda não
+  // gravada (os dois mexeram ao mesmo tempo) aparece o aviso, porque aí trazer
+  // a versão do colega apagaria o que a pessoa escreveu. Quem só assina nunca
+  // vê aviso: não edita nada, só acompanha.
+  useEffect(() => {
+    if (!carimboDoColega || !inspecaoAtual) return;
+    if (carimboDoColega === carimboInicialRef.current?.carimbo) return;
+    if (!isDirtyRef.current || souAssinanteApenasInspecao || view === 'report') {
+      carregarInspecao(inspecaoAtual, { acompanhando: true });
+      carimboInicialRef.current = { id: inspecaoAtual.id, carimbo: carimboDoColega };
+      bloqueiaAutosaveRef.current = false;
+      setAlteracaoDoColega(null);
+      return;
+    }
+    const quando = (() => {
+      const d = new Date(carimboDoColega);
+      return isNaN(d.getTime()) ? 'agora há pouco' : `às ${format(d, "HH:mm")}`;
+    })();
+    bloqueiaAutosaveRef.current = true;
+    setAlteracaoDoColega({ nome: inspecaoAtual?.updatedByName || 'Um colega', quando });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carimboDoColega, view, souAssinanteApenasInspecao]);
 
   // Reseta pra uma inspeção nova em branco — nem toca no que já está salvo
   // (diferente do antigo "Novo Zero", que apagava o rascunho anterior; agora

@@ -47,8 +47,8 @@ const DOCUMENTOS = [
   { id: 'interdição', rotulo: 'Interdição', icone: Lock },
 ] as const;
 
-type Etapa = 'documento' | 'fato' | 'relato-curto' | EtapaOcorrencia | 'revisao';
-const ETAPAS_DA_INFRACAO: EtapaOcorrencia[] = ['conduta', 'irregularidade', 'local', 'termo', 'risco'];
+type Etapa = 'fato-livre' | 'relato-curto' | EtapaOcorrencia | 'revisao';
+const ETAPAS_DA_INFRACAO: EtapaOcorrencia[] = ['fato', 'detalhes'];
 
 const Passo = ({ n, titulo, dica, children }: { n?: number; titulo: string; dica?: string; children: React.ReactNode }) => (
   <section className="rounded-lg border border-cartao-borda bg-white p-4 sm:p-5">
@@ -60,8 +60,11 @@ const Passo = ({ n, titulo, dica, children }: { n?: number; titulo: string; dica
   </section>
 );
 
-export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, tipoInicial = 'intimação', modo = 'guiado' }: {
+export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, tipoInicial = 'intimação', modo = 'guiado', escolherDocumento = false }: {
   rotuloUsar: string;
+  /** Mostra a escolha do documento (página Fiscal AI). No auto, o próprio
+   *  formulário já diz qual é o documento. */
+  escolherDocumento?: boolean;
   tipoInicial?: TipoRedacao;
   modo?: ModoRedacao;
   onUsar: (r: { tipo: TipoRedacao; texto: string; fundamentacao: string; artigos: ArtigoCitado[] }) => void;
@@ -75,7 +78,7 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
   const [relato, setRelato] = useState("");
   const [ocorrencias, setOcorrencias] = useState<OcorrenciaRelato[]>([ocorrenciaVazia()]);
   const [atual, setAtual] = useState(0);
-  const [etapa, setEtapa] = useState<Etapa>('documento');
+  const [etapa, setEtapa] = useState<Etapa>(modo === 'ia' ? 'relato-curto' : tipoInicial === 'infração' ? 'fato' : 'fato-livre');
   const [artigos, setArtigos] = useState<ArtigoCitado[]>([]);
   const [daIa, setDaIa] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
@@ -91,8 +94,8 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
 
   const guiadoInfracao = modo === 'guiado' && tipo === 'infração';
   const etapas: Etapa[] = modo === 'manual' ? [] : modo === 'ia'
-    ? ['documento', 'relato-curto', 'revisao']
-    : guiadoInfracao ? ['documento', ...ETAPAS_DA_INFRACAO, 'revisao'] : ['documento', 'fato', 'revisao'];
+    ? ['relato-curto', 'revisao']
+    : guiadoInfracao ? [...ETAPAS_DA_INFRACAO, 'revisao'] : ['fato-livre', 'revisao'];
   const indice = Math.max(0, etapas.indexOf(etapa));
 
   const { gravando, alternar } = useDitadoPorVoz({
@@ -233,7 +236,7 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
             key={d.id}
             type="button"
             aria-pressed={tipo === d.id}
-            onClick={() => { setTipo(d.id); setTextoEditado(null); }}
+            onClick={() => { setTipo(d.id); setTextoEditado(null); if (modo === 'guiado') setEtapa(d.id === 'infração' ? 'fato' : 'fato-livre'); }}
             className={cn("flex min-h-12 items-center justify-center gap-2 rounded-md border px-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-petroleo/40", tipo === d.id ? "border-petroleo bg-petroleo text-white" : "border-cartao-borda bg-white text-tinta hover:bg-faixa")}
           >
             <d.icone aria-hidden strokeWidth={1.75} className="h-4 w-4 shrink-0" /> {d.rotulo}
@@ -280,8 +283,8 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
         {modo === 'manual' && seletorAtividade}
         {local.estado === 'desligado' && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <p className="flex-1 text-sm text-grafite"><Sparkles aria-hidden className="mr-1 inline h-4 w-4 text-dourado" /> Sugestões mais precisas pelo sentido do relato: baixa uma única vez (cerca de 120 MB; use o Wi-Fi) e depois funciona sem internet.</p>
-            <Button type="button" variant="outline" onClick={ligarLocal} className="min-h-11 gap-2 rounded-md"><Sparkles className="h-4 w-4" /> Ligar sugestões</Button>
+            <p className="flex-1 text-sm text-grafite">Sugestões mais precisas: baixa uma vez (120 MB, use o Wi-Fi).</p>
+            <Button type="button" variant="outline" size="sm" onClick={ligarLocal} className="h-10 gap-2 rounded-md"><Sparkles className="h-4 w-4" /> Ligar sugestões</Button>
           </div>
         )}
         {local.estado === 'baixando' && (
@@ -290,7 +293,7 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
             <div className="h-2 overflow-hidden rounded-full bg-cartao-borda"><div className="h-full bg-petroleo transition-all" style={{ width: `${Math.round(local.progresso * 100)}%` }} /></div>
           </div>
         )}
-        {local.estado === 'pronto' && <p className="text-sm text-grafite"><Sparkles aria-hidden className="mr-1 inline h-4 w-4 text-dourado" /> Sugestões ligadas: só incisos da lista oficial. Leia cada um antes de usar.</p>}
+        {local.estado === 'pronto' && <p className="text-xs text-grafite"><Sparkles aria-hidden className="mr-1 inline h-3.5 w-3.5 text-dourado" /> Sugestões ligadas (só incisos da lista oficial).</p>}
         {local.estado === 'erro' && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <p className="flex-1 text-sm text-grafite">Não foi possível preparar as sugestões agora. Na primeira vez é preciso internet.</p>
@@ -375,9 +378,9 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
 
   // O que falta para seguir adiante (só o essencial; o resto é opcional).
   const falta = (() => {
-    if (etapa === 'conduta' && o.verbos.length === 0 && !o.outroVerbo.trim()) return 'Marque o que o estabelecimento fazia.';
-    if (etapa === 'irregularidade' && !o.oQue.trim()) return 'Diga o quê (produto, serviço ou local).';
-    if (etapa === 'fato' && relato.trim().length < 12) return 'Conte o que foi encontrado.';
+    if (etapa === 'fato' && o.verbos.length === 0 && !o.outroVerbo.trim()) return 'Marque o que o estabelecimento fazia.';
+    if (etapa === 'fato' && !o.oQue.trim()) return 'Diga o quê (produto, serviço ou local).';
+    if (etapa === 'fato-livre' && relato.trim().length < 12) return 'Conte o que foi encontrado.';
     return null;
   })();
 
@@ -395,12 +398,11 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
     setOcorrencias((l) => [...l, ocorrenciaVazia()]);
     setAtual(ocorrencias.length);
     setTextoEditado(null);
-    irPara('conduta');
+    irPara('fato');
   };
 
   const tituloEtapa: Record<Etapa, { titulo: string; dica?: string }> = {
-    documento: { titulo: 'Qual documento e qual atividade?', dica: 'A atividade restringe as sugestões aos incisos que se aplicam a ela.' },
-    fato: { titulo: 'O que foi encontrado?' },
+    'fato-livre': { titulo: 'O que foi encontrado?' },
     'relato-curto': { titulo: 'Conte em poucas palavras', dica: 'Diga o que viu, onde, quais produtos (quantidade, marca, lote, validade) e se houve apreensão. O Fiscal AI não inventa: o que faltar ele marca para você completar.' },
     revisao: { titulo: 'Revise o texto e os incisos', dica: 'Leia com atenção. Você pode corrigir o texto à vontade; só entra no documento o que estiver aqui.' },
     ...TITULO_ETAPA,
@@ -430,11 +432,15 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
       )}
 
       <Passo titulo={(ehDaInfracao && ocorrencias.length > 1 ? `Infração ${atual + 1} — ` : '') + tituloEtapa[etapa].titulo} dica={tituloEtapa[etapa].dica}>
-        {etapa === 'documento' && escolhaDocumento}
-        {etapa === 'fato' && campoRelatoLivre("O que foi encontrado", "Ex.: medicamentos vencidos na prateleira de venda ao público.")}
+        {indice === 0 && (
+          <div className="mb-4 space-y-3 border-b border-cartao-borda pb-4">
+            {escolherDocumento ? escolhaDocumento : seletorAtividade}
+          </div>
+        )}
+        {etapa === 'fato-livre' && campoRelatoLivre("O que foi encontrado", "Ex.: medicamentos vencidos na prateleira de venda ao público.")}
         {etapa === 'relato-curto' && campoRelatoLivre("Relato curto", "Ex.: tabacaria vendendo 3 vapes Side na prateleira do caixa, sem nota; apreendidos no Termo 12/2026.")}
-        {ehDaInfracao && <CamposOcorrencia o={o} onChange={mudarOcorrencia} etapa={etapa as EtapaOcorrencia} />}
-        {etapa === 'risco' && (
+        {ehDaInfracao && <CamposOcorrencia key={`${atual}-${etapa}`} o={o} onChange={mudarOcorrencia} etapa={etapa as EtapaOcorrencia} />}
+        {etapa === 'fato' && (
           <Button type="button" variant="outline" onClick={outraInfracao} className="mt-4 min-h-11 gap-2 rounded-md">
             <Plus className="h-4 w-4" /> Houve outra infração? Adicionar
           </Button>
@@ -471,7 +477,7 @@ export function RedacaoAutos({ rotuloUsar, onUsar, maiusculasDeInicio = false, t
               {erroIa && <p role="alert" className="text-sm text-red-700">{erroIa}</p>}
               {pendencias.length > 0 && (
                 <div className="rounded-md border border-dourado bg-dourado/10 p-3 text-sm text-tinta">
-                  <p className="font-medium">Confira antes de usar:</p>
+                  <p className="font-medium">Falta completar:</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{pendencias.map((p, k) => <li key={k}>{p}</li>)}</ul>
                 </div>
               )}

@@ -3,7 +3,8 @@
 import { use, useCallback, useEffect, useRef, useState } from "react"
 import { FolhaEscalada } from "@/components/folha-escalada"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Download, FileText, Loader2, Save, Trash2, History, Eraser, Folder as FolderIcon, CheckCircle2 } from "lucide-react"
+import { Download, FileText, Loader2, Save, Trash2, History, Eraser, Folder as FolderIcon, CheckCircle2, Wand2 } from "lucide-react"
+import { OficioGuiadoDialog } from "@/components/docfacil/oficio-guiado"
 import { DocfacilTopbar } from "@/components/docfacil/docfacil-topbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +24,8 @@ import type { DocfacilDocumento, DocfacilTipo } from "@/lib/types"
 // pra "sem seleção"), então "root" representa "sem pasta" e é convertido
 // pra "" só na hora de gravar/comparar com o resto do app.
 const SEM_PASTA = "root";
+
+const TIPO_NOME: Record<DocfacilTipo, string> = { oficio: "Ofício", memorando: "Memorando", circular: "Circular" };
 
 const TIPO_LABEL: Record<DocfacilTipo, string> = {
   oficio: "OFÍCIO",
@@ -63,6 +66,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
   // próprio rascunho assim que o primeiro autosave/"Salvar Rascunho" ocorrer.
   const [currentDocumentoId, setCurrentDocumentoId] = useState<string | null>(null);
   const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false);
+  const [guiadoAberto, setGuiadoAberto] = useState(false);
   const [draftToResume, setDraftToResume] = useState<DocfacilDocumento | null>(null);
   const hasCheckedDraftRef = useRef(false);
 
@@ -227,7 +231,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
       setDocumentoEmitido(atualizado);
       await downloadPdf();
       toast({ title: "Ofício finalizado", description: "O documento foi concluído e o PDF foi baixado." });
-      router.replace('/docfacil');
+      router.replace('/docfacil/finalizados');
     } catch (e) {
       console.error("Erro ao finalizar documento:", e);
       toast({ variant: "destructive", title: "Erro ao finalizar documento" });
@@ -319,7 +323,7 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
   return (
     <div className="flex-1 bg-white">
       <DocfacilTopbar
-        backHref="/docfacil"
+        backHref="/docfacil/novo"
         title={`Gerar ${TIPO_LABEL[modelo.tipo]}`}
         subtitle={`A partir do modelo: ${modelo.descricao}`}
         actions={
@@ -341,6 +345,9 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
 
       <div className="max-w-6xl mx-auto w-full py-6 space-y-4 pb-40">
         <div className="flex flex-wrap items-center gap-3 px-4 sm:px-0">
+          <Button type="button" onClick={() => setGuiadoAberto(true)} size="sm" variant="outline" className="h-8 gap-1.5 rounded-md text-xs font-medium border-[#E4DFD1]">
+            <Wand2 className="h-3.5 w-3.5 text-[#9C7A3C]" /> Redação guiada
+          </Button>
           <Input
             value={destinatario}
             onChange={(e) => setDestinatario(e.target.value.toUpperCase())}
@@ -369,6 +376,18 @@ export default function GerarDocumentoPage({ params }: { params: Promise<{ model
 
         <DocfacilEditor defaultValue={conteudo} onChange={setConteudo} forceContent={conteudo} />
       </div>
+
+      <OficioGuiadoDialog
+        aberto={guiadoAberto}
+        onOpenChange={setGuiadoAberto}
+        tipoDocumento={TIPO_NOME[modelo.tipo]}
+        onApply={({ destinatario: dest, assunto: ass, html }) => {
+          if (dest) setDestinatario(dest);
+          if (ass) setAssunto(ass);
+          setConteudo(html);
+          isDirtyRef.current = true;
+        }}
+      />
 
       <Dialog open={isResumeDialogOpen} onOpenChange={setIsResumeDialogOpen}>
         <DialogContent className="rounded-xl sm:max-w-md border-none shadow-flutuante bg-white overflow-hidden p-0">

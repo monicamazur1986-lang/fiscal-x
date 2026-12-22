@@ -55,7 +55,7 @@ export default function VisualizarDocumentoPage({ params }: { params: Promise<{ 
   return (
     <div className="flex-1 bg-white">
       <DocfacilTopbar
-        backHref="/docfacil"
+        backHref="/docfacil/finalizados"
         title={`${TIPO_LABEL[documento.tipo]} Nº ${documento.numero}`}
         actions={
           <Button onClick={downloadPdf} disabled={isDownloading} size="sm" className="h-9 rounded-md gap-1.5 text-xs font-medium">

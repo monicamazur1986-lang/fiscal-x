@@ -54,6 +54,7 @@ export default function RedacaoPage() {
         key={modo}
         modo={modo}
         tipoInicial="infração"
+        escolherDocumento
         maiusculasDeInicio
         rotuloUsar="Levar para a autuação"
         onUsar={({ tipo, texto, artigos }) => {

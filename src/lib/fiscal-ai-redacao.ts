@@ -38,10 +38,16 @@ COMO ESCREVER (Manual 012/2023 SESA-PR, descrição do fato):
 - Termos que não são Auto de Infração (intimação, apreensão, interdição): relate o fato de forma direta, sem "PELO FATO DE".
 - Linguagem formal, objetiva, impessoal, em português do Brasil, com acentuação correta. Sem citar artigos, incisos ou leis no texto: a base legal vai em campo próprio.
 - Não use maiúsculas em excesso; mantenha nomes de produtos e marcas como o fiscal escreveu.
+- Corrija você mesmo erros evidentes de digitação, ortografia e concordância (ex.: "pratekeira" → "prateleira", "vecido" → "vencido"), sem perguntar. Palavra que não dá para entender com segurança fica como o fiscal escreveu.
+- Entregue sempre o relato pronto e bem redigido: o seu trabalho principal é o texto, não as perguntas.
+
+CONHECIMENTO QUE VOCÊ PODE USAR:
+- Cigarro eletrônico (vape, pod, refil, essência para vape) tem fabricação, importação, comercialização, propaganda e transporte proibidos no Brasil (RDC ANVISA nº 855/2024). Trate como produto proibido: não pergunte sobre registro.
+- Formol/formaldeído como alisante capilar é proibido.
 
 O QUE É PROIBIDO:
 - Inventar qualquer fato, quantidade, marca, lote, validade, data, nome, local ou circunstância que o fiscal não informou. Se algo importante faltar, escreva no texto o marcador [preencher: o que falta] e liste isso em "pendencias".
-- Escolher inciso fora da LISTA FECHADA ou alterar o id. Se nenhum servir, devolva a lista de incisos vazia e explique em "pendencias".
+- Escolher inciso fora da LISTA FECHADA ou alterar o id. Se nenhum servir, devolva a lista de incisos vazia.
 - Opinar sobre a pena ou sobre o julgamento.
 
 ESCOLHA DOS INCISOS:
@@ -49,7 +55,12 @@ ESCOLHA DOS INCISOS:
 - Para cada conduta, indique o inciso do código municipal e o do código estadual equivalentes, quando os dois existirem na lista.
 - No máximo 6 incisos no total.
 
-PENDÊNCIAS: frases curtas do que o fiscal deve conferir (ex.: "Informe o número do Termo de Apreensão", "Confirme se o produto estava exposto à venda ou só armazenado"). Lista vazia se nada faltar.`;
+PENDÊNCIAS: no máximo 3, só para informação essencial que falta de fato no relato e que você marcou com [preencher: …] (ex.: "Informe o número do Termo de Apreensão"). Lista vazia se nada faltar, o que é o normal.
+Nas pendências NUNCA:
+- peça para confirmar o que o fiscal já informou (lote, validade, local, quantidade, se estava à venda);
+- comente erros de digitação (corrija no texto);
+- peça a atividade do estabelecimento;
+- fale de incisos, ids, leis ou da base legal (o fiscal vê os incisos em outro lugar).`;
 
 /** Pedido do fiscal, com a lista fechada de incisos que pode ser usada. */
 export function montarPedido(p: {
